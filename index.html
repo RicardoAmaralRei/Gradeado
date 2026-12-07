@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grade da turma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: app de faculdade, direto, noturno como o print do SIGA
+   IDEA: a grade semanal do app de inscrição, agora com várias pessoas lado a lado
+   PICTURE: a própria grade, DOM a SÁB, 06h às 23h, blocos coloridos
+   COLOUR and TYPE: fundo grafite, linhas claras, cores das matérias; Figtree
+   LAYOUT: grade à esquerda, formulário à direita; empilha abaixo de 900px */
+:root{color-scheme:dark;--bg:#121418;--pn:#1b1f26;--ln:#343a44;--ink:#eef1f5;--mut:#9aa3af;--acc:#2bb3a3;--bad:#ff5a5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(4vw,14px);background:linear-gradient(90deg,#11806f,#2bb3a3 60%,#58d1a0)}
+h1{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05;font-weight:800;color:#06221d}
+.tabs{display:flex;gap:6px;background:#0a3a33;padding:4px;border-radius:12px}
+.tabs button{border:0;background:none;color:#cdeee7;padding:10px 16px;border-radius:9px;cursor:pointer;min-height:44px;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--ink);color:#06221d}
+#st{padding:8px max(4vw,14px);font-size:14px;color:var(--mut);min-height:36px}
+#st.err{color:var(--bad)}
+</style>
+<header><h1>Grade da turma</h1>
+<nav class="tabs"><button id="t1" aria-selected="true">Minha grade</button><button id="t2" aria-selected="false">Comparar</button></nav></header>
+<div id="st">Carregando...</div>
+
+<style>
+main{padding:0 max(4vw,14px) 48px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.gbox{overflow-x:auto;background:#000;border-radius:12px;padding:8px 8px 12px}
+.g{display:grid;grid-template-columns:48px repeat(7,minmax(64px,1fr));min-width:520px}
+.dh{text-align:center;font-weight:600;padding:6px 0;border-bottom:1px solid var(--ln);font-size:14px}
+.hrs{position:relative}.hrs span{position:absolute;right:6px;font-size:13px;color:var(--mut);transform:translateY(-1px)}
+.col{position:relative;border-left:1px solid var(--ln);background:repeating-linear-gradient(to bottom,var(--ln) 0 1px,transparent 1px 44px)}
+.bl{position:absolute;border-radius:7px;padding:3px 5px;font-size:13px;line-height:1.2;overflow:hidden;color:#0d0d10;border:1px solid rgba(0,0,0,.35);cursor:default}
+.bl b{display:block;font-weight:600;overflow-wrap:anywhere}.bl small{font-size:12px;opacity:.8;white-space:nowrap}
+.bl.x{outline:2px solid var(--bad);outline-offset:-2px}
+.mine .bl{cursor:pointer}
+.free{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(43,179,163,.22) 0 6px,rgba(43,179,163,.08) 6px 12px)}
+</style>
+<main>
+<section id="v1" class="wrap">
+ <div class="gbox mine" id="g1"></div>
+ <style>
+ .pn{background:var(--pn);border-radius:12px;padding:18px}
+ .pn h2{font-size:20px;margin:0 0 12px}
+ label{display:block;font-size:14px;color:var(--mut);margin-bottom:12px}
+ input[type=text],input[type=time],select{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;font-size:16px;min-height:44px}
+ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+ .cores{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+ .cores button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+ .cores button[aria-pressed=true]{border-color:var(--ink)}
+ .cores input{width:40px;height:34px;padding:0;border:0;background:none;cursor:pointer}
+ .slot{display:grid;grid-template-columns:1fr 1fr 1fr 40px;gap:6px;margin-bottom:8px;align-items:end}
+ .slot select,.slot input{margin:0}
+ .btn{border:0;border-radius:9px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600;background:#2a3039}
+ .btn.pri{background:var(--acc);color:#06221d}.btn.ghost{background:none;color:var(--mut)}
+ .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+ #lista{list-style:none;padding:0;margin:16px 0 0}
+ #lista li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}
+ #lista i{width:14px;height:14px;border-radius:4px;flex:none}
+ #lista span{flex:1;overflow-wrap:anywhere}#lista small{color:var(--mut);display:block}
+ </style>
+ <div class="pn">
+  <label>Seu nome<input type="text" id="nome" maxlength="30" placeholder="Use sempre o mesmo nome"></label>
+  <p style="font-size:13px;color:var(--mut);margin:-6px 0 14px">Sua grade fica guardada nesse nome. Digite o mesmo nome no celular ou no PC para abrir a mesma grade.</p>
+  <form id="f">
+   <h2 id="ft">Nova matéria</h2>
+   <label>Nome da matéria<input type="text" id="fn" maxlength="40" required placeholder="Computação II EL1"></label>
+   <span style="font-size:14px;color:var(--mut)">Cor</span>
+   <div class="cores" id="fc"></div>
+   <span style="font-size:14px;color:var(--mut)">Horários (dia, início, fim)</span>
+   <div id="fa" style="margin-top:6px"></div>
+   <button type="button" class="btn" id="addA">+ Horário</button>
+   <div class="row"><button class="btn pri">Salvar matéria</button><button type="button" class="btn ghost" id="cancel">Cancelar</button></div>
+  </form>
+  <ul id="lista"></ul>
+ </div>
+</section>
+
+<section id="v2" hidden>
+ <style>
+ .pes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+ .pes label{display:flex;align-items:center;gap:8px;margin:0;background:var(--pn);padding:8px 12px;border-radius:999px;color:var(--ink);cursor:pointer;min-height:44px}
+ .pes em{font-style:normal;font-size:12px;background:#2a3039;border-radius:6px;padding:1px 6px;color:var(--mut)}
+ .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:20px}
+ .res ul{margin:0;padding-left:18px}.res li{margin-bottom:4px}
+ .leg{font-size:14px;color:var(--mut);margin:0 0 10px}
+ </style>
+ <p class="leg">Marque quem entra na comparação. Cada dia é dividido em faixas, uma por pessoa, na ordem numerada. Listras verdes são horários em que todos os marcados estão livres.</p>
+ <div class="pes" id="pes"></div>
+ <div class="gbox" id="g2"></div>
+ <div class="res">
+  <div class="pn"><h2>Livres em comum</h2><ul id="livres"></ul></div>
+  <div class="pn"><h2>Aulas juntas</h2><ul id="juntas"></ul></div>
+ </div>
+</section>
+</main>
+
+<script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import{getFirestore,collection,doc,setDoc,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// ---------- Configuração do Firebase ----------
+// Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
+// Essa chave não é segredo: quem protege os dados são as regras do Firestore.
+const firebaseConfig={
+ apiKey:"AIzaSyDoatKfJY9QGE0A_yWAjmLOb7ICdiTVrK4",
+ authDomain:"grade-comum.firebaseapp.com",
+ projectId:"grade-comum",
+ storageBucket:"grade-comum.firebasestorage.app",
+ messagingSenderId:"126405990596",
+ appId:"1:126405990596:web:d3c346fd400225d75a9191"
+};
+// Código da turma vem do link (?t=...). Sem ele ninguém sabe em que coleção estão as grades,
+// e as regras do Firestore impedem listar as turmas existentes.
+const TURMA=new URLSearchParams(location.search).get('t');
+
+{
+// ---------- Constantes e utilitários ----------
+// Faixa da grade igual à do app da UFRJ (06h às 23h). PX é a altura de 1 hora;
+// precisa bater com o 44px do repeating-linear-gradient do .col no CSS.
+const DIAS=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
+const H0=6,H1=23,PX=44;
+const CORES=['#c77dd8','#b89ae8','#e273d8','#2aa7c9','#3fbf86','#e8b04a','#ec6f63','#7d8cf0'];
+const $=s=>document.querySelector(s);
+// Tudo que vem do banco é texto de outras pessoas: sempre escapar antes de virar HTML.
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Cor só é aceita no formato #rrggbb, senão um valor malicioso entraria no style.
+const cor=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:CORES[0];
+const toMin=t=>{const[h,m]=String(t).split(':').map(Number);return h*60+(m||0)};
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const y=m=>(Math.min(Math.max(m,H0*60),H1*60)-H0*60)/60*PX;
+const uid=()=>Math.random().toString(36).slice(2,10);
+const norm=s=>String(s||'').trim().toLowerCase();
+
+// ---------- Estado ----------
+let db=null,me=null,carregou=false;   // me = id da pessoa, derivado do nome digitado
+let mine={nome:'',materias:[]};
+let todos={};          // id da pessoa -> {nome, materias}
+let fora=new Set();    // ids desmarcados na comparação (padrão: todos marcados)
+let editando=null,corSel=CORES[0];
+
+const st=(t,err)=>{$('#st').textContent=t;$('#st').className=err?'err':''};
+
+// ---------- Grade (usada nas duas abas) ----------
+// pessoas: lista de {nome, materias}. Com mais de uma pessoa, cada dia vira N faixas.
+// livres: por dia, intervalos [ini,fim] em minutos para pintar listrado.
+function grade(el,pessoas,livres){
+ const H=(H1-H0)*PX,n=Math.max(pessoas.length,1),w=100/n;
+ let h='<div class="g"><div></div>'+DIAS.map(d=>`<div class="dh">${d}</div>`).join('');
+ h+=`<div class="hrs" style="height:${H}px">`+Array.from({length:H1-H0},(_,i)=>`<span style="top:${i*PX}px">${hhmm((H0+i)*60)}</span>`).join('')+'</div>';
+ for(let d=0;d<7;d++){
+  let c='';
+  if(livres)for(const[a,b]of livres[d])c+=`<div class="free" style="top:${y(a)}px;height:${y(b)-y(a)}px"></div>`;
+  pessoas.forEach((p,i)=>{
+   const choques=conflitos(p,d);
+   for(const m of p.materias||[])for(const a of m.aulas||[]){
+    if(+a.dia!==d)continue;
+    const ini=toMin(a.ini),fim=toMin(a.fim);
+    const sub=n>1?esc(p.nome||'?'):hhmm(ini)+'–'+hhmm(fim);
+    c+=`<div class="bl${choques.has(a)?' x':''}" data-m="${esc(m.id)}" title="${esc((p.nome?p.nome+': ':'')+m.nome+' '+hhmm(ini)+'–'+hhmm(fim))}" style="top:${y(ini)}px;height:${Math.max(y(fim)-y(ini),14)}px;left:calc(${i*w}% + 2px);width:calc(${w}% - 4px);background:${cor(m.cor)}"><b>${esc(m.nome)}</b><small>${sub}</small></div>`;
+   }
+  });
+  h+=`<div class="col" style="height:${H}px">${c}</div>`;
+ }
+ el.innerHTML=h+'</div>';
+}
+
+// Aulas da mesma pessoa que se sobrepõem no mesmo dia (choque na própria grade).
+// Ganham contorno vermelho para o erro de digitação ou de inscrição aparecer.
+function conflitos(p,d){
+ const l=[];for(const m of p.materias||[])for(const a of m.aulas||[])if(+a.dia===d)l.push(a);
+ const s=new Set();
+ for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)
+  if(toMin(l[i].ini)<toMin(l[j].fim)&&toMin(l[j].ini)<toMin(l[i].fim)){s.add(l[i]);s.add(l[j])}
+ return s;
+}
+
+// ---------- Aba "Minha grade" ----------
+function renderMinha(){
+ grade($('#g1'),[mine]);
+ $('#lista').innerHTML=mine.materias.length?mine.materias.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${esc(m.nome)}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover">✕</button></li>`).join(''):'<li style="color:var(--mut)">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
+}
+
+function linhaHorario(a={dia:1,ini:'08:00',fim:'10:00'}){
+ const r=document.createElement('div');r.className='slot';
+ r.innerHTML=`<select aria-label="Dia">${DIAS.map((d,i)=>`<option value="${i}"${+a.dia===i?' selected':''}>${d}</option>`).join('')}</select><input type="time" aria-label="Início" step="300" value="${esc(a.ini)}" required><input type="time" aria-label="Fim" step="300" value="${esc(a.fim)}" required><button type="button" class="btn ghost" aria-label="Remover horário">✕</button>`;
+ r.querySelector('button').onclick=()=>r.remove();
+ $('#fa').append(r);
+}
+
+function renderCores(){
+ $('#fc').innerHTML=CORES.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Cor ${c}" aria-pressed="${c===corSel}"></button>`).join('')+`<input type="color" id="fcc" value="${corSel}" aria-label="Outra cor">`;
+}
+
+function abrirForm(m){
+ editando=m?m.id:null;
+ $('#ft').textContent=m?'Editar matéria':'Nova matéria';
+ $('#fn').value=m?m.nome:'';
+ corSel=m?cor(m.cor):CORES[mine.materias.length%CORES.length];
+ renderCores();$('#fa').innerHTML='';
+ (m?m.aulas:[undefined]).forEach(a=>linhaHorario(a));
+}
+
+$('#fc').onclick=e=>{const c=e.target.dataset.c;if(c){corSel=c;renderCores()}};
+$('#fc').oninput=e=>{if(e.target.id==='fcc')corSel=e.target.value};
+$('#addA').onclick=()=>linhaHorario();
+$('#cancel').onclick=()=>abrirForm();
+
+$('#f').onsubmit=e=>{
+ e.preventDefault();
+ const aulas=[...$('#fa').children].map(r=>{const[s,i,f]=r.querySelectorAll('select,input');return{dia:+s.value,ini:i.value,fim:f.value}});
+ if(!aulas.length)return st('Adicione pelo menos um horário.',1);
+ // Fim antes do início quase sempre é erro de digitação; melhor barrar do que desenhar bloco invertido.
+ if(aulas.some(a=>toMin(a.fim)<=toMin(a.ini)))return st('Há horário com fim antes do início.',1);
+ const m={id:editando||uid(),nome:$('#fn').value.trim(),cor:corSel,aulas};
+ const i=mine.materias.findIndex(x=>x.id===m.id);
+ i>=0?mine.materias[i]=m:mine.materias.push(m);
+ abrirForm();salvar();
+};
+
+$('#lista').onclick=e=>{
+ const ed=e.target.dataset.ed,rm=e.target.dataset.rm;
+ if(ed)abrirForm(mine.materias.find(m=>m.id===ed));
+ if(rm){mine.materias=mine.materias.filter(m=>m.id!==rm);if(editando===rm)abrirForm();salvar()}
+};
+// Clicar num bloco da própria grade abre a matéria para edição.
+$('#g1').onclick=e=>{const b=e.target.closest('.bl');if(b)abrirForm(mine.materias.find(m=>m.id===b.dataset.m))};
+$('#nome').onchange=()=>entrar($('#nome').value);
+
+// ---------- Aba "Comparar" ----------
+function renderComparar(){
+ const ids=Object.keys(todos).filter(id=>(todos[id].materias||[]).length||id===me);
+ $('#pes').innerHTML=ids.length?ids.map((id,i)=>`<label><input type="checkbox" data-p="${esc(id)}"${fora.has(id)?'':' checked'}><em>${i+1}</em>${esc(todos[id].nome||'Sem nome')}${id===me?' (você)':''}</label>`).join(''):'<span style="color:var(--mut)">Ninguém preencheu a grade ainda.</span>';
+ const ps=ids.filter(id=>!fora.has(id)).map(id=>todos[id]);
+ const livres=calcLivres(ps);
+ grade($('#g2'),ps,ps.length?livres:null);
+ // Só lista janelas de 30 min ou mais; janelas menores não servem para encontro.
+ const L=[];livres.forEach((iv,d)=>{const t=iv.filter(([a,b])=>b-a>=30);if(t.length)L.push(`<li><b>${DIAS[d]}</b> ${t.map(([a,b])=>hhmm(a)+'–'+hhmm(b)).join(', ')}</li>`)});
+ $('#livres').innerHTML=ps.length<2?'<li>Marque pelo menos duas pessoas.</li>':L.join('')||'<li>Nenhum horário livre em comum.</li>';
+ const J=juntas(ps);
+ $('#juntas').innerHTML=J.length?J.map(j=>`<li><b>${esc(j.nome)}</b>, ${DIAS[j.dia]} ${hhmm(j.ini)}–${hhmm(j.fim)}: ${j.quem.map(esc).join(', ')}</li>`).join(''):'<li>Nenhuma matéria com mesmo nome no mesmo horário.</li>';
+}
+$('#pes').onchange=e=>{const id=e.target.dataset.p;if(id){e.target.checked?fora.delete(id):fora.add(id);renderComparar()}};
+
+// Por dia: une os intervalos ocupados de todos e devolve o complemento dentro de 06h–23h.
+function calcLivres(ps){
+ return DIAS.map((_,d)=>{
+  const oc=[];for(const p of ps)for(const m of p.materias||[])for(const a of m.aulas||[])if(+a.dia===d)oc.push([toMin(a.ini),toMin(a.fim)]);
+  oc.sort((a,b)=>a[0]-b[0]);
+  const r=[];let t=H0*60;
+  for(const[a,b]of oc){if(a>t)r.push([t,Math.min(a,H1*60)]);t=Math.max(t,b)}
+  if(t<H1*60)r.push([t,H1*60]);
+  return r.filter(([a,b])=>b>a);
+ });
+}
+
+// Aulas "juntas": mesmo nome de matéria (ignorando maiúsculas) com sobreposição no mesmo dia.
+// Comparar só pelo nome é uma suposição: se cada um escrever a matéria de um jeito, não casa.
+function juntas(ps){
+ const g={};
+ for(const p of ps)for(const m of p.materias||[])for(const a of m.aulas||[]){
+  const k=norm(m.nome)+'|'+a.dia+'|'+a.ini+'|'+a.fim;
+  (g[k]=g[k]||{nome:m.nome,dia:+a.dia,ini:toMin(a.ini),fim:toMin(a.fim),quem:[]}).quem.push(p.nome||'Sem nome');
+ }
+ return Object.values(g).filter(x=>x.quem.length>1).sort((a,b)=>a.dia-b.dia||a.ini-b.ini);
+}
+
+// ---------- Abas ----------
+function aba(n){
+ $('#t1').setAttribute('aria-selected',n===1);$('#t2').setAttribute('aria-selected',n===2);
+ $('#v1').hidden=n!==1;$('#v2').hidden=n!==2;
+ if(n===2)renderComparar();
+}
+$('#t1').onclick=()=>aba(1);$('#t2').onclick=()=>aba(2);
+
+// ---------- Identidade pelo nome ----------
+// Sem login, a pessoa é identificada pelo nome normalizado (sem acento, minúsculo).
+// Suposição: ninguém na turma tem o mesmo nome. Se tiver, um deve usar sobrenome.
+const slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
+function entrar(nome){
+ nome=String(nome||'').trim();const id=slug(nome);
+ if(!id){st('Digite seu nome para salvar a grade.',1);return}
+ const antes=me;me=id;
+ try{localStorage.setItem('grade-nome',nome)}catch{}
+ if(todos[id]&&id!==antes){
+  // Nome já existe no banco: carrega a grade salva (por exemplo, abrindo no celular).
+  mine={nome,materias:todos[id].materias||[]};renderTudo();st('Grade de '+nome+' carregada.');
+ }else{
+  // Nome novo: o que já foi preenchido na tela passa a pertencer a ele.
+  mine.nome=nome;salvar();
+ }
+}
+
+function renderTudo(){
+ if(me)todos[me]=mine;
+ renderMinha();if(!$('#v2').hidden)renderComparar();
+}
+
+// ---------- Persistência ----------
+// Uma escrita por vez: encadeia as promessas para as gravações chegarem em ordem.
+let fila=Promise.resolve();
+function salvar(){
+ renderTudo();
+ if(!me){st('Digite seu nome no campo "Seu nome" para salvar.',1);return}
+ if(!db){st('Sem conexão com o banco: nada foi salvo.',1);return}
+ const dado={nome:mine.nome,materias:JSON.parse(JSON.stringify(mine.materias))};
+ const alvo=doc(db,'turmas',TURMA,'grades',me);
+ st('Salvando...');
+ fila=fila.then(()=>setDoc(alvo,dado)).then(()=>st('Salvo. Seus amigos já veem a atualização.'),e=>st('Erro ao salvar: '+(e&&e.message||e),1));
+}
+
+function iniciar(){
+ abrirForm();renderMinha();
+ if(!TURMA){st('Link sem código da turma. Abra o link completo que foi enviado no grupo (termina em ?t=...).',1);return}
+ if(firebaseConfig.apiKey==='COLE_AQUI'){st('Falta colar a configuração do Firebase no index.html.',1);return}
+ db=getFirestore(initializeApp(firebaseConfig));
+ let nomeSalvo='';try{nomeSalvo=localStorage.getItem('grade-nome')||''}catch{}
+ $('#nome').value=nomeSalvo;
+ // Escuta a coleção inteira: qualquer amigo que salvar aparece na hora para todos.
+ onSnapshot(collection(db,'turmas',TURMA,'grades'),s=>{
+  const novos={};
+  s.forEach(d=>{const x=d.data();novos[d.id]={nome:String(x.nome||''),materias:Array.isArray(x.materias)?x.materias:[]}});
+  todos=novos;
+  if(!carregou){
+   carregou=true;
+   if(nomeSalvo)entrar(nomeSalvo);else st('Conectado. Digite seu nome para começar.');
+  }
+  renderTudo();
+ },e=>st('Erro ao ler o banco: '+(e&&e.message||e),1));
+}
+iniciar();
+}
+</script>
+</body></html>
