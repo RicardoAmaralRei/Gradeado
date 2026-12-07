@@ -188,9 +188,23 @@ function renderMinha(){
  $('#lista').innerHTML=mine.materias.length?mine.materias.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${esc(m.nome)}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover">✕</button></li>`).join(''):'<li style="color:var(--mut)">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
 }
 
+// Horários como lista (select) em vez de <input type="time">: o input nativo segue o
+// idioma do sistema (12h com AM/PM em muitos PCs) e corta o texto em colunas estreitas.
+// A lista sempre mostra 24h, de 15 em 15 min, dentro da faixa da grade.
+function opcoesHora(sel){
+ const l=[];for(let m=H0*60;m<=H1*60;m+=15)l.push(hhmm(m));
+ // Valor salvo fora da grade de 15 min (ex.: 08:10) continua aparecendo e selecionado.
+ if(sel&&!l.includes(sel)){l.push(sel);l.sort()}
+ return l.map(t=>`<option${t===sel?' selected':''}>${esc(t)}</option>`).join('');
+}
+
 function linhaHorario(a={dia:1,ini:'08:00',fim:'10:00'}){
  const r=document.createElement('div');r.className='slot';
- r.innerHTML=`<select aria-label="Dia">${DIAS.map((d,i)=>`<option value="${i}"${+a.dia===i?' selected':''}>${d}</option>`).join('')}</select><input type="time" aria-label="Início" step="300" value="${esc(a.ini)}" required><input type="time" aria-label="Fim" step="300" value="${esc(a.fim)}" required><button type="button" class="btn ghost" aria-label="Remover horário">✕</button>`;
+ r.innerHTML=`<select aria-label="Dia">${DIAS.map((d,i)=>`<option value="${i}"${+a.dia===i?' selected':''}>${d}</option>`).join('')}</select><select aria-label="Início">${opcoesHora(a.ini)}</select><select aria-label="Fim">${opcoesHora(a.fim)}</select><button type="button" class="btn ghost" aria-label="Remover horário">✕</button>`;
+ const[,ini,fim]=r.querySelectorAll('select');
+ // Ao mudar o início, o fim vai para início + 2h (duração padrão das aulas), limitado a 23:00.
+ // O fim continua editável depois, para aulas de duração diferente.
+ ini.onchange=()=>{const f=hhmm(Math.min(toMin(ini.value)+120,H1*60));fim.innerHTML=opcoesHora(f)};
  r.querySelector('button').onclick=()=>r.remove();
  $('#fa').append(r);
 }
@@ -215,7 +229,7 @@ $('#cancel').onclick=()=>abrirForm();
 
 $('#f').onsubmit=e=>{
  e.preventDefault();
- const aulas=[...$('#fa').children].map(r=>{const[s,i,f]=r.querySelectorAll('select,input');return{dia:+s.value,ini:i.value,fim:f.value}});
+ const aulas=[...$('#fa').children].map(r=>{const[s,i,f]=r.querySelectorAll('select');return{dia:+s.value,ini:i.value,fim:f.value}});
  if(!aulas.length)return st('Adicione pelo menos um horário.',1);
  // Fim antes do início quase sempre é erro de digitação; melhor barrar do que desenhar bloco invertido.
  if(aulas.some(a=>toMin(a.fim)<=toMin(a.ini)))return st('Há horário com fim antes do início.',1);
