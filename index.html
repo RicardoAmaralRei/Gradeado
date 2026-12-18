@@ -38,7 +38,7 @@ main{padding:0 max(4vw,14px) 48px}
 .hrs{position:relative}.hrs span{position:absolute;right:6px;font-size:13px;color:var(--mut);transform:translateY(-1px)}
 .col{position:relative;border-left:1px solid var(--ln);background:repeating-linear-gradient(to bottom,var(--ln) 0 1px,transparent 1px 44px)}
 .bl{position:absolute;border-radius:7px;padding:3px 5px;font-size:13px;line-height:1.2;overflow:hidden;color:#0d0d10;border:1px solid rgba(0,0,0,.35);cursor:default}
-.bl b{display:block;font-weight:600;overflow-wrap:anywhere}.bl small{font-size:12px;opacity:.8;white-space:nowrap}
+.bl b{display:block;font-weight:600;overflow-wrap:break-word}.bl small{font-size:12px;opacity:.8;white-space:nowrap}
 .bl.x{outline:2px solid var(--bad);outline-offset:-2px}
 .mine .bl{cursor:pointer}
 .free{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(43,179,163,.22) 0 6px,rgba(43,179,163,.08) 6px 12px)}
@@ -137,7 +137,7 @@ const toMin=t=>{const[h,m]=String(t).split(':').map(Number);return h*60+(m||0)};
 const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const y=m=>(Math.min(Math.max(m,H0*60),H1*60)-H0*60)/60*PX;
 const uid=()=>Math.random().toString(36).slice(2,10);
-const norm=s=>String(s||'').trim().toLowerCase();
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
 
 // ---------- Estado ----------
 let db=null,me=null,carregou=false;   // me = id da pessoa, derivado do nome digitado
@@ -149,27 +149,60 @@ let editando=null,corSel=CORES[0];
 const st=(t,err)=>{$('#st').textContent=t;$('#st').className=err?'err':''};
 
 // ---------- Grade (usada nas duas abas) ----------
-// pessoas: lista de {nome, materias}. Com mais de uma pessoa, cada dia vira N faixas.
-// livres: por dia, intervalos [ini,fim] em minutos para pintar listrado.
+// pessoas: lista de {nome, materias}. livres: por dia, intervalos [ini,fim] em minutos.
+// Em vez de uma faixa fixa por pessoa, cada aula ocupa a largura toda do dia e só divide
+// espaço com as aulas que realmente se sobrepõem a ela (como no Google Agenda).
 function grade(el,pessoas,livres){
- const H=(H1-H0)*PX,n=Math.max(pessoas.length,1),w=100/n;
+ const H=(H1-H0)*PX,uma=pessoas.length<=1;
  let h='<div class="g"><div></div>'+DIAS.map(d=>`<div class="dh">${d}</div>`).join('');
  h+=`<div class="hrs" style="height:${H}px">`+Array.from({length:H1-H0},(_,i)=>`<span style="top:${i*PX}px">${hhmm((H0+i)*60)}</span>`).join('')+'</div>';
  for(let d=0;d<7;d++){
   let c='';
   if(livres)for(const[a,b]of livres[d])c+=`<div class="free" style="top:${y(a)}px;height:${y(b)-y(a)}px"></div>`;
-  pessoas.forEach((p,i)=>{
-   const choques=conflitos(p,d);
-   for(const m of p.materias||[])for(const a of m.aulas||[]){
-    if(+a.dia!==d)continue;
-    const ini=toMin(a.ini),fim=toMin(a.fim);
-    const sub=n>1?esc(p.nome||'?'):hhmm(ini)+'–'+hhmm(fim);
-    c+=`<div class="bl${choques.has(a)?' x':''}" data-m="${esc(m.id)}" title="${esc((p.nome?p.nome+': ':'')+m.nome+' '+hhmm(ini)+'–'+hhmm(fim))}" style="top:${y(ini)}px;height:${Math.max(y(fim)-y(ini),14)}px;left:calc(${i*w}% + 2px);width:calc(${w}% - 4px);background:${cor(m.cor)}"><b>${esc(m.nome)}</b><small>${sub}</small></div>`;
-   }
-  });
+  for(const e of dispor(eventos(pessoas,d))){
+   const sub=uma?hhmm(e.ini)+'–'+hhmm(e.fim):esc(e.quem.join(', '));
+   c+=`<div class="bl${uma&&e.x?' x':''}" data-m="${esc(e.mid)}" title="${esc(e.nome+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b><small>${sub}</small></div>`;
+  }
   h+=`<div class="col" style="height:${H}px">${c}</div>`;
  }
  el.innerHTML=h+'</div>';
+}
+
+// Junta num bloco só as aulas de pessoas diferentes com o mesmo nome de matéria
+// (ignorando maiúsculas, acentos e espaços extras) no mesmo dia e mesmo horário.
+// Mesmo nome em horário diferente é outra turma, então fica em bloco separado.
+// A cor do bloco é a da primeira pessoa que cadastrou.
+function eventos(pessoas,d){
+ const g=new Map();
+ for(const p of pessoas){
+  const choques=conflitos(p,d);
+  for(const m of p.materias||[])for(const a of m.aulas||[]){
+   if(+a.dia!==d)continue;
+   const k=norm(m.nome)+'|'+a.ini+'|'+a.fim;
+   if(!g.has(k))g.set(k,{nome:m.nome,cor:m.cor,mid:m.id,ini:toMin(a.ini),fim:toMin(a.fim),quem:[],x:false});
+   const e=g.get(k);
+   if(!e.quem.includes(p.nome||'?'))e.quem.push(p.nome||'?');
+   if(choques.has(a))e.x=true;
+  }
+ }
+ return[...g.values()];
+}
+
+// Distribui os blocos em colunas: agrupa os que se encadeiam por sobreposição e, dentro
+// de cada grupo, põe cada bloco na primeira coluna livre. Bloco sem vizinho fica com 1 coluna,
+// ou seja, largura total.
+function dispor(ev){
+ ev.sort((a,b)=>a.ini-b.ini||b.fim-a.fim);
+ let grupo=[],fimGrupo=-1;
+ const fechar=()=>{const n=Math.max(0,...grupo.map(e=>e.col+1));grupo.forEach(e=>e.cols=n);grupo=[]};
+ for(const e of ev){
+  if(e.ini>=fimGrupo)fechar();
+  const fins=[];for(const o of grupo)fins[o.col]=Math.max(fins[o.col]??0,o.fim);
+  let c=0;while(fins[c]!==undefined&&fins[c]>e.ini)c++;
+  e.col=c;grupo.push(e);fimGrupo=Math.max(fimGrupo,e.fim);
+ }
+ fechar();
+ return ev;
 }
 
 // Aulas da mesma pessoa que se sobrepõem no mesmo dia (choque na própria grade).
