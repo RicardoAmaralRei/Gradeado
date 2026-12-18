@@ -38,7 +38,15 @@ main{padding:0 max(4vw,14px) 48px}
 .hrs{position:relative}.hrs span{position:absolute;right:6px;font-size:13px;color:var(--mut);transform:translateY(-1px)}
 .col{position:relative;border-left:1px solid var(--ln);background:repeating-linear-gradient(to bottom,var(--ln) 0 1px,transparent 1px 44px)}
 .bl{position:absolute;border-radius:7px;padding:3px 5px;font-size:13px;line-height:1.2;overflow:hidden;color:#0d0d10;border:1px solid rgba(0,0,0,.35);cursor:default}
-.bl b{display:block;font-weight:600;overflow-wrap:break-word}.bl small{font-size:12px;opacity:.8;white-space:nowrap}
+.bl b{display:block;font-weight:600;overflow-wrap:break-word}
+/* Horário e nomes podem quebrar linha: em coluna estreita "13:00–15:00" vira duas linhas
+   e a lista de pessoas quebra a cada nome, em vez de ser cortada na borda do bloco. */
+.bl small{display:block;font-size:12px;opacity:.85;overflow-wrap:break-word;line-height:1.15;margin-top:2px}
+/* Blocos que dividem o horário com outros: letra e margem menores para caber mais texto. */
+/* Um nome por linha, sem quebrar no meio da palavra; se não couber na largura, termina em "…".
+   O nome completo continua no tooltip do bloco. */
+.bl .q{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bl.n{font-size:12px;padding:3px 4px}.bl.n small{font-size:11px}
 .bl.x{outline:2px solid var(--bad);outline-offset:-2px}
 .mine .bl{cursor:pointer}
 .free{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(43,179,163,.22) 0 6px,rgba(43,179,163,.08) 6px 12px)}
@@ -160,8 +168,8 @@ function grade(el,pessoas,livres){
   let c='';
   if(livres)for(const[a,b]of livres[d])c+=`<div class="free" style="top:${y(a)}px;height:${y(b)-y(a)}px"></div>`;
   for(const e of dispor(eventos(pessoas,d))){
-   const sub=uma?hhmm(e.ini)+'–'+hhmm(e.fim):esc(e.quem.join(', '));
-   c+=`<div class="bl${uma&&e.x?' x':''}" data-m="${esc(e.mid)}" title="${esc(e.nome+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b><small>${sub}</small></div>`;
+   const sub=uma?hhmm(e.ini)+'–<wbr>'+hhmm(e.fim):e.quem.map(q=>`<span class="q">${esc(q)}</span>`).join('');
+   c+=`<div class="bl${uma&&e.x?' x':''}${e.cols>1?' n':''}" data-m="${esc(e.mid)}" title="${esc(e.nome+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b><small>${sub}</small></div>`;
   }
   h+=`<div class="col" style="height:${H}px">${c}</div>`;
  }
