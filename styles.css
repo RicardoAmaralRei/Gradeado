@@ -1,0 +1,109 @@
+/* Gradeado: estilos do site.
+   Os blocos seguem a ordem das seções da página: base, topo, grade, formulário, comparação. */
+
+/* VOICE: app de faculdade, direto, noturno como o print do SIGA
+   IDEA: a grade semanal do app de inscrição, agora com várias pessoas lado a lado
+   PICTURE: a própria grade, DOM a SÁB, 06h às 23h, blocos coloridos
+   COLOUR and TYPE: fundo grafite, linhas claras, cores das matérias; Figtree
+   LAYOUT: grade à esquerda, formulário à direita; empilha abaixo de 900px */
+:root{color-scheme:dark;--bg:#121418;--pn:#1b1f26;--ln:#343a44;--ink:#eef1f5;--mut:#9aa3af;--acc:#2bb3a3;--bad:#ff5a5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(4vw,14px);background:linear-gradient(90deg,#11806f,#2bb3a3 60%,#58d1a0)}
+.ver{display:block;font-size:13px;font-weight:600;color:#06221d;opacity:.7;margin-bottom:2px}
+/* Ícone ao lado do nome, na altura da letra, como no logo do Gemini. */
+h1 .logo{width:1.1em;height:1.1em;flex:none}
+h1{display:flex;align-items:center;gap:.35em;margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05;font-weight:800;color:#06221d}
+.topo{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.per{display:flex;align-items:center;gap:8px;margin:0;color:#06221d;font-weight:600;font-size:14px}
+.per select{width:auto;margin:0;min-height:44px;padding:8px 10px;border-radius:10px;border:0;background:#0a3a33;color:#eef1f5;font-weight:600}
+/* Lista de sugestões embaixo do campo de nome da matéria. */
+.sug-box{position:relative}
+#sug{position:absolute;z-index:20;left:0;right:0;top:calc(100% - 8px);margin:0;padding:4px;list-style:none;background:#0f1216;border:1px solid var(--ln);border-radius:10px;max-height:320px;overflow-y:auto;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+#sug li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;cursor:pointer}
+#sug li.av{cursor:default;color:var(--bad);font-size:13px}
+#sug li[aria-selected=true],#sug li:hover{background:#2a3039}
+#sug i{width:12px;height:12px;border-radius:3px;flex:none;margin-top:4px}
+#sug b{display:block;font-weight:600}#sug small{display:block;color:var(--mut);font-size:12px}
+.tabs{display:flex;gap:6px;background:#0a3a33;padding:4px;border-radius:12px}
+.tabs button{border:0;background:none;color:#cdeee7;padding:10px 16px;border-radius:9px;cursor:pointer;min-height:44px;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--ink);color:#06221d}
+#st{padding:8px max(4vw,14px);font-size:14px;color:var(--mut);min-height:36px}
+#st.err{color:var(--bad)}
+
+main{padding:0 max(4vw,14px) 48px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.gbox{overflow-x:auto;background:#000;border-radius:12px;padding:8px 8px 12px}
+.g{display:grid;grid-template-columns:48px repeat(7,minmax(64px,1fr));min-width:520px}
+.dh{text-align:center;font-weight:600;padding:6px 0;border-bottom:1px solid var(--ln);font-size:14px}
+.hrs{position:relative}.hrs span{position:absolute;right:6px;font-size:13px;color:var(--mut);transform:translateY(-1px)}
+.col{position:relative;border-left:1px solid var(--ln);background:repeating-linear-gradient(to bottom,var(--ln) 0 1px,transparent 1px 44px)}
+.bl{position:absolute;border-radius:7px;padding:3px 5px;font-size:13px;line-height:1.2;overflow:hidden;color:#0d0d10;border:1px solid rgba(0,0,0,.35);cursor:default}
+.bl b{display:block;font-weight:600;overflow-wrap:break-word}
+/* Horário e nomes podem quebrar linha: em coluna estreita "13:00–15:00" vira duas linhas
+   e a lista de pessoas quebra a cada nome, em vez de ser cortada na borda do bloco. */
+.bl small{display:block;font-size:12px;opacity:.85;overflow-wrap:break-word;line-height:1.15;margin-top:2px}
+/* Blocos que dividem o horário com outros: letra e margem menores para caber mais texto. */
+/* Um nome por linha, sem quebrar no meio da palavra; se não couber na largura, termina em "…".
+   O nome completo continua no tooltip do bloco. */
+/* Professor em itálico e com "Prof.", separado visualmente da lista de alunos. */
+.bl .pf{display:block;font-size:12px;line-height:1.15;overflow-wrap:break-word}
+#lista .pf{font-size:13px;color:var(--mut)}
+.bl .q{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bl.n{font-size:12px;padding:3px 4px}.bl.n small{font-size:11px}
+.bl.x{outline:2px solid var(--bad);outline-offset:-2px}
+.mine .bl{cursor:grab;touch-action:none;user-select:none}
+/* Alças de 8px no topo e na base do bloco para mudar início e fim. touch-action:none deixa
+   arrastar no celular sem rolar a página quando o dedo começa em cima de um bloco. */
+.mine .bl .del{position:absolute;top:3px;right:3px;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:22px;cursor:pointer;opacity:0;transition:opacity .12s}
+.mine .bl b{padding-right:20px}  /* espaço para o X não cobrir o nome */
+.mine .bl:hover .del,.mine .bl .del:focus-visible{opacity:1}
+.mine .bl .del:hover{background:var(--bad)}
+/* Celular não tem "mouse em cima": o X fica sempre visível. */
+@media (hover:none){.mine .bl .del{opacity:.85}}
+.mine .bl .h{position:absolute;left:0;right:0;height:8px;cursor:ns-resize}
+.mine .bl .h.t{top:0}.mine .bl .h.b{bottom:0}
+.mine .bl:hover .h::after{content:"";position:absolute;left:35%;right:35%;top:3px;height:2px;border-radius:2px;background:rgba(0,0,0,.45)}
+.mine .bl.arr{cursor:grabbing;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.5);opacity:.92}
+.free{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(43,179,163,.22) 0 6px,rgba(43,179,163,.08) 6px 12px)}
+
+ .pn{background:var(--pn);border-radius:12px;padding:18px}
+ .pn h2{font-size:20px;margin:0 0 12px}
+ label{display:block;font-size:14px;color:var(--mut);margin-bottom:12px}
+ input[type=text],input[type=time],select{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;font-size:16px;min-height:44px}
+ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+ .cores{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+ .cores button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+ .cores button[aria-pressed=true]{border-color:var(--ink)}
+ .cores input{width:40px;height:34px;padding:0;border:0;background:none;cursor:pointer}
+ .slot{display:grid;grid-template-columns:1fr 1fr 1fr 40px;gap:6px;margin-bottom:8px;align-items:end}
+ .slot select,.slot input{margin:0;padding-inline:6px 2px}  /* menos margem interna: "08:00" cabe inteiro na coluna */
+ .btn{border:0;border-radius:9px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600;background:#2a3039}
+ .btn:disabled{opacity:.4;cursor:default}
+ .btn.pri{background:var(--acc);color:#06221d}.btn.ghost{background:none;color:var(--mut)}
+ .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+ #lista{list-style:none;padding:0;margin:16px 0 0}
+ #lista li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}
+ #lista i{width:14px;height:14px;border-radius:4px;flex:none}
+ #lista span{flex:1;overflow-wrap:anywhere}#lista small{color:var(--mut);display:block}
+ 
+
+ .pes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+ .pes label{display:flex;align-items:center;gap:8px;margin:0;background:var(--pn);padding:8px 12px;border-radius:999px;color:var(--ink);cursor:pointer;min-height:44px}
+ .pes small{color:var(--mut);font-size:12px}
+ .pes em{font-style:normal;font-size:12px;background:#2a3039;border-radius:6px;padding:1px 6px;color:var(--mut)}
+ .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:20px}
+ .res ul{margin:0;padding-left:18px}.res li{margin-bottom:4px}
+ .leg{font-size:14px;color:var(--mut);margin:0 0 10px}
+ 
+
+/* Classes utilitárias que antes eram atributos style no HTML */
+.mut{color:var(--mut)}
+.dica{font-size:13px;color:var(--mut);margin:-6px 0 14px}
+.rot{font-size:14px;color:var(--mut)}
+.mt6{margin-top:6px}
+.w360{max-width:360px}

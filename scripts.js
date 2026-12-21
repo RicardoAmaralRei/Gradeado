@@ -1,0 +1,518 @@
+// Gradeado: lógica do site (Firebase, grade, formulário, comparação).
+// Carregado como módulo pelo index.html, por isso pode importar o Firebase direto da CDN.
+
+import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import{getFirestore,collection,doc,setDoc,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// ---------- Configuração do Firebase ----------
+// Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
+// Essa chave não é segredo: quem protege os dados são as regras do Firestore.
+const firebaseConfig={
+ apiKey:"AIzaSyDoatKfJY9QGE0A_yWAjmLOb7ICdiTVrK4",
+ authDomain:"grade-comum.firebaseapp.com",
+ projectId:"grade-comum",
+ storageBucket:"grade-comum.firebasestorage.app",
+ messagingSenderId:"126405990596",
+ appId:"1:126405990596:web:d3c346fd400225d75a9191"
+};
+// Código da turma vem do link (?t=...). Sem ele ninguém sabe em que coleção estão as grades,
+// e as regras do Firestore impedem listar as turmas existentes.
+const TURMA=new URLSearchParams(location.search).get('t');
+
+{
+// ---------- Constantes e utilitários ----------
+// Faixa da grade igual à do app da UFRJ (06h às 23h). PX é a altura de 1 hora;
+// precisa bater com o 44px do repeating-linear-gradient do .col no CSS.
+const DIAS=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
+const H0=6,H1=23,PX=44;
+const CORES=['#c77dd8','#b89ae8','#e273d8','#2aa7c9','#3fbf86','#e8b04a','#ec6f63','#7d8cf0'];
+const $=s=>document.querySelector(s);
+// Tudo que vem do banco é texto de outras pessoas: sempre escapar antes de virar HTML.
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Cor só é aceita no formato #rrggbb, senão um valor malicioso entraria no style.
+const cor=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:CORES[0];
+const toMin=t=>{const[h,m]=String(t).split(':').map(Number);return h*60+(m||0)};
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const y=m=>(Math.min(Math.max(m,H0*60),H1*60)-H0*60)/60*PX;
+const uid=()=>Math.random().toString(36).slice(2,10);
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+
+// ---------- Cursos ----------
+// Cursos de engenharia da UFRJ (pesquisa de dez/2026): 13 da Escola Politécnica,
+// 3 da Escola de Química e 3 do campus Macaé. "Outro" cobre quem não é de engenharia,
+// enquanto a lista não cresce. O valor salvo é o próprio texto do curso.
+const CURSOS={
+ 'Escola Politécnica':['Engenharia Ambiental','Engenharia Civil','Engenharia de Computação e Informação','Engenharia de Controle e Automação','Engenharia Elétrica','Engenharia Eletrônica e de Computação','Engenharia de Materiais','Engenharia Mecânica','Engenharia Metalúrgica','Engenharia Naval e Oceânica','Engenharia Nuclear','Engenharia de Petróleo','Engenharia de Produção'],
+ 'Escola de Química':['Engenharia Química','Engenharia de Alimentos','Engenharia de Bioprocessos'],
+ 'Campus Macaé':['Engenharia Civil (Macaé)','Engenharia Mecânica (Macaé)','Engenharia de Produção (Macaé)'],
+ 'Outros':['Outro curso']
+};
+const opCursos=()=>Object.entries(CURSOS).map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(c=>`<option>${esc(c)}</option>`).join('')}</optgroup>`).join('');
+$('#curso').innerHTML='<option value="">Não informar</option>'+opCursos();
+let filtroCurso='';  // '' = todos, '-' = sem curso informado, ou o nome do curso
+
+// ---------- Períodos ----------
+// Cada período tem suas próprias grades no banco. As grades criadas antes da v2.4 ficaram em
+// turmas/{t}/grades e são tratadas como o período LEGADO, sem precisar migrar nada.
+// Os demais ficam em turmas/{t}/periodos/{p}/grades.
+// Suposição: as grades atuais são do período de inscrição 2027.1. Se forem de outro, troque aqui.
+const LEGADO='2027.1';
+// Lista fixa de 2026.1 a 2035.2 (20 períodos). Para ir além, aumente o 2035.
+const PERIODOS=(()=>{const l=[];for(let a=2026;a<=2035;a++)l.push(a+'.1',a+'.2');return l})();
+let periodo=LEGADO;
+try{const p=localStorage.getItem('grade-periodo');if(PERIODOS.includes(p))periodo=p}catch{}
+const caminho=()=>periodo===LEGADO?['turmas',TURMA,'grades']:['turmas',TURMA,'periodos',periodo,'grades'];
+$('#per').innerHTML=PERIODOS.map(p=>`<option${p===periodo?' selected':''}>${p}</option>`).join('');
+
+// ---------- Estado ----------
+let db=null,me=null,carregou=false,carregouGrade=false;   // me = id da pessoa, derivado do nome digitado
+let mine={nome:'',curso:'',materias:[]};
+let todos={};          // id da pessoa -> {nome, materias}
+let fora=new Set();    // ids desmarcados na comparação (padrão: todos marcados)
+let editando=null,corSel=CORES[0];
+
+// ---------- Desfazer / refazer ----------
+// Guarda cópias das matérias antes de cada mudança (salvar, remover, arrastar, X do bloco).
+// Ctrl+Z desfaz e Ctrl+Y (ou Ctrl+Shift+Z) refaz. Dentro de campos de texto o Ctrl+Z continua
+// sendo o do próprio campo. O histórico é só desta aba do navegador e zera ao trocar de
+// período ou de nome, para não desfazer mudanças de outra grade.
+let hist=[],refeito=[];
+const copia=()=>JSON.parse(JSON.stringify(mine.materias));
+function guardar(){hist.push(copia());if(hist.length>50)hist.shift();refeito=[];botoesHist()}
+function zerarHist(){hist=[];refeito=[];botoesHist()}
+function voltar(de,para,msg){
+ if(!de.length){st(msg==='Desfeito'?'Nada para desfazer.':'Nada para refazer.');return}
+ para.push(copia());mine.materias=de.pop();
+ if(editando&&!mine.materias.some(m=>m.id===editando))abrirForm();
+ salvar();st(msg+'.');botoesHist();
+}
+const desfazer=()=>voltar(hist,refeito,'Desfeito'),refazer=()=>voltar(refeito,hist,'Refeito');
+function botoesHist(){const d=document.getElementById('undo'),r=document.getElementById('redo');if(d)d.disabled=!hist.length;if(r)r.disabled=!refeito.length}
+document.addEventListener('keydown',e=>{
+ if(!(e.ctrlKey||e.metaKey))return;
+ if(e.target.matches('input[type=text]'))return;
+ const k=e.key.toLowerCase();
+ if(k==='z'&&!e.shiftKey){e.preventDefault();desfazer()}
+ else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();refazer()}
+});
+
+const st=(t,err)=>{$('#st').textContent=t;$('#st').className=err?'err':''};
+
+// ---------- Grade (usada nas duas abas) ----------
+// pessoas: lista de {nome, materias}. livres: por dia, intervalos [ini,fim] em minutos.
+// Em vez de uma faixa fixa por pessoa, cada aula ocupa a largura toda do dia e só divide
+// espaço com as aulas que realmente se sobrepõem a ela (como no Google Agenda).
+function grade(el,pessoas,livres){
+ const H=(H1-H0)*PX,uma=pessoas.length<=1;
+ let h='<div class="g"><div></div>'+DIAS.map(d=>`<div class="dh">${d}</div>`).join('');
+ h+=`<div class="hrs" style="height:${H}px">`+Array.from({length:H1-H0},(_,i)=>`<span style="top:${i*PX}px">${hhmm((H0+i)*60)}</span>`).join('')+'</div>';
+ for(let d=0;d<7;d++){
+  let c='';
+  if(livres)for(const[a,b]of livres[d])c+=`<div class="free" style="top:${y(a)}px;height:${y(b)-y(a)}px"></div>`;
+  for(const e of dispor(eventos(pessoas,d))){
+   const sub=uma?hhmm(e.ini)+'–<wbr>'+hhmm(e.fim):e.quem.map(q=>`<span class="q">${esc(q)}</span>`).join('');
+   c+=`<div class="bl${uma&&e.x?' x':''}${e.cols>1?' n':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(uma?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}</small>${uma?'<i class="h t"></i><i class="h b"></i><button type="button" class="del" aria-label="Apagar" title="Apaga este horário da grade (Ctrl+Z desfaz)">✕</button>':''}</div>`;
+  }
+  h+=`<div class="col" style="height:${H}px">${c}</div>`;
+ }
+ el.innerHTML=h+'</div>';
+}
+
+// Junta num bloco só as aulas de pessoas diferentes com o mesmo nome de matéria
+// (ignorando maiúsculas, acentos e espaços extras) no mesmo dia e mesmo horário.
+// Mesmo nome em horário diferente é outra turma, então fica em bloco separado.
+// A cor do bloco é a da primeira pessoa que cadastrou.
+function eventos(pessoas,d){
+ const g=new Map();
+ for(const p of pessoas){
+  const choques=conflitos(p,d);
+  for(const m of p.materias||[])(m.aulas||[]).forEach((a,ai)=>{
+   if(+a.dia!==d)return;
+   const k=norm(m.nome)+'|'+a.ini+'|'+a.fim;
+   if(!g.has(k))g.set(k,{nome:m.nome,cor:m.cor,mid:m.id,ai,ini:toMin(a.ini),fim:toMin(a.fim),quem:[],profs:[],x:false});
+   const e=g.get(k);
+   if(!e.quem.includes(p.nome||'?'))e.quem.push(p.nome||'?');
+   // Professor: junta os nomes distintos. Se duas pessoas escreverem professores diferentes
+   // para a mesma matéria e horário, os dois aparecem e o erro fica visível.
+   const pf=String(m.prof||'').trim();
+   if(pf&&!e.profs.some(x=>norm(x)===norm(pf)))e.profs.push(pf);
+   if(choques.has(a))e.x=true;
+  });
+ }
+ return[...g.values()];
+}
+
+// Distribui os blocos em colunas: agrupa os que se encadeiam por sobreposição e, dentro
+// de cada grupo, põe cada bloco na primeira coluna livre. Bloco sem vizinho fica com 1 coluna,
+// ou seja, largura total.
+function dispor(ev){
+ ev.sort((a,b)=>a.ini-b.ini||b.fim-a.fim);
+ let grupo=[],fimGrupo=-1;
+ const fechar=()=>{const n=Math.max(0,...grupo.map(e=>e.col+1));grupo.forEach(e=>e.cols=n);grupo=[]};
+ for(const e of ev){
+  if(e.ini>=fimGrupo)fechar();
+  const fins=[];for(const o of grupo)fins[o.col]=Math.max(fins[o.col]??0,o.fim);
+  let c=0;while(fins[c]!==undefined&&fins[c]>e.ini)c++;
+  e.col=c;grupo.push(e);fimGrupo=Math.max(fimGrupo,e.fim);
+ }
+ fechar();
+ return ev;
+}
+
+// Aulas da mesma pessoa que se sobrepõem no mesmo dia (choque na própria grade).
+// Ganham contorno vermelho para o erro de digitação ou de inscrição aparecer.
+function conflitos(p,d){
+ const l=[];for(const m of p.materias||[])for(const a of m.aulas||[])if(+a.dia===d)l.push(a);
+ const s=new Set();
+ for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)
+  if(toMin(l[i].ini)<toMin(l[j].fim)&&toMin(l[j].ini)<toMin(l[i].fim)){s.add(l[i]);s.add(l[j])}
+ return s;
+}
+
+// ---------- Aba "Minha grade" ----------
+function renderMinha(){
+ grade($('#g1'),[mine]);
+ $('#lista').innerHTML=mine.materias.length?mine.materias.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${m.cod?esc(m.cod)+' · ':''}${esc(m.nome)}${m.prof?` <em class="pf">Prof. ${esc(m.prof)}</em>`:''}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}" title="Abre esta matéria no formulário para alterar">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover" title="Remove esta matéria da sua grade">✕</button></li>`).join(''):'<li class="mut">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
+}
+
+// Horários como lista (select) em vez de <input type="time">: o input nativo segue o
+// idioma do sistema (12h com AM/PM em muitos PCs) e corta o texto em colunas estreitas.
+// A lista sempre mostra 24h, de 15 em 15 min, dentro da faixa da grade.
+function opcoesHora(sel){
+ const l=[];for(let m=H0*60;m<=H1*60;m+=15)l.push(hhmm(m));
+ // Valor salvo fora da grade de 15 min (ex.: 08:10) continua aparecendo e selecionado.
+ if(sel&&!l.includes(sel)){l.push(sel);l.sort()}
+ return l.map(t=>`<option${t===sel?' selected':''}>${esc(t)}</option>`).join('');
+}
+
+function linhaHorario(a={dia:1,ini:'08:00',fim:'10:00'}){
+ const r=document.createElement('div');r.className='slot';
+ r.innerHTML=`<select aria-label="Dia" title="Dia da semana">${DIAS.map((d,i)=>`<option value="${i}"${+a.dia===i?' selected':''}>${d}</option>`).join('')}</select><select aria-label="Início" title="Horário de início. O fim vai junto para 2 horas depois">${opcoesHora(a.ini)}</select><select aria-label="Fim" title="Horário de término">${opcoesHora(a.fim)}</select><button type="button" class="btn ghost" aria-label="Remover horário" title="Remove este dia e horário">✕</button>`;
+ const[,ini,fim]=r.querySelectorAll('select');
+ // Ao mudar o início, o fim vai para início + 2h (duração padrão das aulas), limitado a 23:00.
+ // O fim continua editável depois, para aulas de duração diferente.
+ ini.onchange=()=>{const f=hhmm(Math.min(toMin(ini.value)+120,H1*60));fim.innerHTML=opcoesHora(f)};
+ r.querySelector('button').onclick=()=>r.remove();
+ $('#fa').append(r);
+}
+
+function renderCores(){
+ $('#fc').innerHTML=CORES.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Cor ${c}" title="Usar esta cor" aria-pressed="${c===corSel}"></button>`).join('')+`<input type="color" id="fcc" value="${corSel}" aria-label="Outra cor" title="Escolher outra cor">`;
+}
+
+function abrirForm(m){
+ editando=m?m.id:null;
+ $('#ft').textContent=m?'Editar matéria':'Nova matéria';
+ $('#fn').value=m?m.nome:'';codSel=m&&m.cod||'';$('#fp').value=m&&m.prof||'';
+ corSel=m?cor(m.cor):CORES[mine.materias.length%CORES.length];
+ renderCores();$('#fa').innerHTML='';
+ (m?m.aulas:[undefined]).forEach(a=>linhaHorario(a));
+}
+
+// ---------- Catálogo do SIGA ----------
+// Lê o arquivo do scraping (grade-eec-ufrj.json, na mesma pasta do site no GitHub) no formato
+// em que ele foi gerado. Para atualizar o catálogo, basta trocar esse arquivo por um novo.
+// Se o arquivo não existir, o site funciona igual, só sem as sugestões do catálogo.
+const DIA_SIGA={dom:0,seg:1,ter:2,qua:3,qui:4,sex:5,sab:6};
+let catalogo=[],catPeriodo='',catErro='';
+// Professores vêm em maiúsculas e com nome completo: vira "Fernanda Oliveira".
+const curto=n=>{const p=String(n).toLowerCase().split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1));return p.length>1?p[0]+' '+p[p.length-1]:p.join('')};
+fetch('grade-eec-ufrj.json').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+ if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
+ catPeriodo=String(j.meta&&j.meta.periodo_grade_horaria||'').replace('-','.');
+ catalogo=j.disciplinas.map(d=>{
+  const chave=Object.keys(d).find(k=>k.startsWith('turmas'));
+  const turmas=(d[chave]||[]).map(t=>({
+   nome:String(t.nome_turma||''),
+   prof:(t.professores||[]).map(curto).join(' / '),
+   aulas:(t.horarios||[]).map(h=>({dia:DIA_SIGA[norm(h.dia).slice(0,3)],ini:String(h.inicio),fim:String(h.fim)})).filter(a=>a.dia!==undefined&&/^\d\d:\d\d$/.test(a.ini)&&/^\d\d:\d\d$/.test(a.fim))
+  }));
+  return{cod:String(d.codigo||''),nome:String(d.nome||''),turmas};
+ }).filter(d=>d.cod&&d.nome);
+}).catch(e=>{catErro=String(e&&e.message||e);console.warn('Catálogo do SIGA:',catErro)});
+
+// ---------- Sugestões de matéria ----------
+// Ao digitar o nome ou o código, aparecem primeiro as matérias que os amigos já cadastraram
+// neste período e depois as do catálogo do SIGA, uma linha por turma.
+// Escolher uma preenche o formulário inteiro, o que faz os blocos se juntarem na comparação.
+let sugs=[],sugI=-1,codSel='';
+const ordenar=l=>l.slice().sort((a,b)=>a.dia-b.dia||toMin(a.ini)-toMin(b.ini));
+function montarSugs(q){
+ q=norm(q);const qc=q.replace(/\s/g,'');
+ const bate=(nome,cod)=>!q||norm(nome).includes(q)||(cod&&norm(cod).includes(qc));
+ const g=new Map();
+ for(const[id,p]of Object.entries(todos)){
+  if(id===me)continue;
+  for(const m of p.materias||[]){
+   if(!m.nome||!bate(m.nome,m.cod))continue;
+   const aulas=ordenar(m.aulas||[]);
+   // Mesma matéria, professor e horários = mesma turma, mesmo que várias pessoas tenham.
+   const k=norm(m.nome)+'|'+norm(m.prof)+'|'+aulas.map(a=>a.dia+a.ini+a.fim).join(',');
+   if(!g.has(k))g.set(k,{tipo:'amigo',nome:m.nome,cod:m.cod||'',prof:m.prof||'',cor:m.cor,aulas,quem:[]});
+   g.get(k).quem.push(p.nome||'?');
+  }
+ }
+ const amigos=[...g.values()].sort((a,b)=>b.quem.length-a.quem.length||a.nome.localeCompare(b.nome)).slice(0,5);
+ // Catálogo só a partir de 2 letras, senão a lista vira as 343 disciplinas.
+ const cat=[];
+ if(q.length>=2)for(const d of catalogo){
+  if(!bate(d.nome,d.cod))continue;
+  if(d.turmas.length)for(const t of d.turmas)cat.push({tipo:'siga',nome:d.nome,cod:d.cod,turma:t.nome,prof:t.prof,aulas:ordenar(t.aulas)});
+  else cat.push({tipo:'siga',nome:d.nome,cod:d.cod,turma:'',prof:'',aulas:[]});
+ }
+ // Código que começa com o que foi digitado vem antes (EEL1 mostra EEL170 antes de outras).
+ cat.sort((a,b)=>(norm(b.cod).startsWith(qc)-norm(a.cod).startsWith(qc))||(b.aulas.length>0)-(a.aulas.length>0)||a.cod.localeCompare(b.cod));
+ return amigos.concat(cat.slice(0,12-amigos.length));
+}
+function mostrarSugs(){
+ const el=$('#sug');sugs=editando?[]:montarSugs($('#fn').value);sugI=-1;
+ const aviso=!editando&&norm($('#fn').value).length>=2&&!catalogo.length?`<li class="av">Catálogo do SIGA não carregou: ${esc(catErro||'carregando...')}. Confira se o arquivo grade-eec-ufrj.json está no GitHub, na mesma pasta do index.html.</li>`:'';
+ if(!sugs.length&&!aviso){el.hidden=true;$('#fn').setAttribute('aria-expanded','false');return}
+ const hor=x=>x.aulas.length?x.aulas.map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', '):'Sem turma publicada';
+ el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):'SIGA '+esc(catPeriodo)}</small></span></li>`).join('');
+ el.hidden=false;$('#fn').setAttribute('aria-expanded','true');
+}
+function escolherSug(i){
+ const x=sugs[i];if(!x)return;
+ $('#fn').value=x.nome;$('#fp').value=x.prof;codSel=x.cod;
+ if(x.tipo==='amigo'){corSel=cor(x.cor);renderCores()}
+ $('#fa').innerHTML='';(x.aulas.length?x.aulas:[undefined]).forEach(a=>linhaHorario(a));
+ $('#sug').hidden=true;$('#fn').setAttribute('aria-expanded','false');
+ // Horários do catálogo são do período em que o scraping foi feito, não necessariamente do escolhido.
+ st(x.tipo==='amigo'?'Preenchido igual à matéria de '+x.quem.join(', ')+'. Confira e clique em Salvar matéria.'
+  :x.aulas.length?'Preenchido com os horários do SIGA '+catPeriodo+(catPeriodo!==periodo?' (você está no período '+periodo+', os horários podem ter mudado)':'')+'. Confira e clique em Salvar matéria.'
+  :'Esta matéria não tem turma publicada no SIGA '+catPeriodo+'. Preencha os horários.',x.tipo==='siga'&&catPeriodo!==periodo);
+}
+// Digitar à mão desfaz o vínculo com o código escolhido antes.
+$('#fn').oninput=()=>{codSel='';mostrarSugs()};
+$('#fn').onfocus=mostrarSugs;
+// Pequeno atraso no blur para o clique na sugestão chegar antes de a lista sumir.
+$('#fn').onblur=()=>setTimeout(()=>{$('#sug').hidden=true},150);
+// mousedown com preventDefault: o campo não perde o foco antes de escolher.
+$('#sug').onmousedown=e=>{const li=e.target.closest('li');if(li){e.preventDefault();escolherSug(+li.dataset.i)}};
+$('#fn').onkeydown=e=>{
+ if($('#sug').hidden||!sugs.length)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();sugI=(sugI+(e.key==='ArrowDown'?1:-1)+sugs.length)%sugs.length;
+  const lis=[...$('#sug').querySelectorAll('li[data-i]')];  // ignora a linha de aviso
+  lis.forEach((li,i)=>li.setAttribute('aria-selected',i===sugI));
+  lis[sugI].scrollIntoView({block:'nearest'});
+ }else if(e.key==='Enter'&&sugI>=0){e.preventDefault();escolherSug(sugI)}
+ else if(e.key==='Escape'){$('#sug').hidden=true}
+};
+
+$('#undo').onclick=desfazer;$('#redo').onclick=refazer;
+
+$('#fc').onclick=e=>{const c=e.target.dataset.c;if(c){corSel=c;renderCores()}};
+$('#fc').oninput=e=>{if(e.target.id==='fcc')corSel=e.target.value};
+$('#addA').onclick=()=>linhaHorario();
+$('#cancel').onclick=()=>abrirForm();
+
+$('#f').onsubmit=e=>{
+ e.preventDefault();
+ const aulas=[...$('#fa').children].map(r=>{const[s,i,f]=r.querySelectorAll('select');return{dia:+s.value,ini:i.value,fim:f.value}});
+ if(!aulas.length)return st('Adicione pelo menos um horário.',1);
+ // Fim antes do início quase sempre é erro de digitação; melhor barrar do que desenhar bloco invertido.
+ if(aulas.some(a=>toMin(a.fim)<=toMin(a.ini)))return st('Há horário com fim antes do início.',1);
+ const m={id:editando||uid(),nome:$('#fn').value.trim(),cod:codSel,prof:$('#fp').value.trim(),cor:corSel,aulas};
+ const i=mine.materias.findIndex(x=>x.id===m.id);
+ guardar();
+ i>=0?mine.materias[i]=m:mine.materias.push(m);
+ abrirForm();salvar();
+};
+
+$('#lista').onclick=e=>{
+ const ed=e.target.dataset.ed,rm=e.target.dataset.rm;
+ if(ed)abrirForm(mine.materias.find(m=>m.id===ed));
+ if(rm){guardar();mine.materias=mine.materias.filter(m=>m.id!==rm);if(editando===rm)abrirForm();salvar()}
+};
+// Clicar num bloco da própria grade abre a matéria para edição.
+// ---------- Arrastar blocos na própria grade ----------
+// Meio do bloco: move (horário e dia). Alça de cima: muda o início. Alça de baixo: muda o fim.
+// Passo de 15 min, igual à lista de horários. O ponteiro é capturado pela grade (#g1), que não
+// é recriada durante o arraste, então o bloco pode mudar de coluna sem perder o evento.
+// Movimento menor que 5 px conta como clique e abre a matéria para edição.
+let arr=null;
+const passo=v=>Math.round(v/15)*15;
+$('#g1').onpointerdown=e=>{
+ const b=e.target.closest('.bl');if(!b||e.button>0)return;
+ const m=mine.materias.find(x=>x.id===b.dataset.m),a=m&&m.aulas[+b.dataset.a];if(!a)return;
+ // X do bloco: apaga só este horário. Se era o único horário da matéria, a matéria sai da grade.
+ if(e.target.closest('.del')){
+  e.preventDefault();guardar();
+  m.aulas.splice(+b.dataset.a,1);
+  if(!m.aulas.length){mine.materias=mine.materias.filter(x=>x!==m);if(editando===m.id)abrirForm()}
+  else if(editando===m.id)abrirForm(m);
+  salvar();st('Horário de '+m.nome+' apagado. Ctrl+Z desfaz.');return;
+ }
+ e.preventDefault();$('#g1').setPointerCapture(e.pointerId);
+ const modo=e.target.classList.contains('t')?'ini':e.target.classList.contains('b')?'fim':'mover';
+ arr={b,m,a,modo,x0:e.clientX,y0:e.clientY,ini:toMin(a.ini),fim:toMin(a.fim),dia:+a.dia,mexeu:false};
+};
+$('#g1').onpointermove=e=>{
+ if(!arr)return;
+ const dx=e.clientX-arr.x0,dy=e.clientY-arr.y0;
+ if(!arr.mexeu&&Math.hypot(dx,dy)<5)return;
+ if(!arr.mexeu){arr.mexeu=true;arr.b.classList.add('arr');arr.b.style.left='2px';arr.b.style.width='calc(100% - 4px)'}
+ const d=passo(dy/PX*60),dur=arr.fim-arr.ini;
+ let ini=arr.ini,fim=arr.fim,dia=arr.dia;
+ if(arr.modo==='mover'){
+  // Mantém a duração e não deixa sair da faixa 06h–23h.
+  ini=Math.min(Math.max(arr.ini+d,H0*60),H1*60-dur);fim=ini+dur;
+  // Dia: a coluna que está debaixo do ponteiro.
+  const cols=[...$('#g1').querySelectorAll('.col')];
+  const i=cols.findIndex(c=>{const r=c.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<r.right});
+  if(i>=0)dia=i;
+  if(arr.b.parentNode!==cols[dia])cols[dia].append(arr.b);
+ }else if(arr.modo==='ini')ini=Math.min(Math.max(arr.ini+d,H0*60),arr.fim-15);
+ else fim=Math.max(Math.min(arr.fim+d,H1*60),arr.ini+15);
+ arr.novo={ini,fim,dia};
+ arr.b.style.top=y(ini)+'px';arr.b.style.height=Math.max(y(fim)-y(ini),14)+'px';
+ const sm=arr.b.querySelector('small');if(sm)sm.textContent=hhmm(ini)+'–'+hhmm(fim);
+};
+const soltar=()=>{
+ if(!arr)return;const{m,a,mexeu,novo}=arr;arr=null;
+ if(!mexeu){abrirForm(m);return}
+ if(novo){guardar();a.ini=hhmm(novo.ini);a.fim=hhmm(novo.fim);a.dia=novo.dia}
+ // Se a matéria arrastada está aberta no formulário, recarrega para não salvar o horário antigo por cima.
+ if(editando===m.id)abrirForm(m);
+ salvar();
+};
+$('#g1').onpointerup=soltar;
+// Cancelado pelo sistema (ex.: gesto do celular): desfaz a prévia sem salvar.
+$('#g1').onpointercancel=()=>{if(arr){arr=null;renderMinha()}};
+$('#nome').onchange=()=>entrar($('#nome').value);
+$('#curso').onchange=()=>{mine.curso=$('#curso').value;salvar()};
+
+// ---------- Aba "Comparar" ----------
+function renderComparar(){
+ // O filtro só mostra cursos que alguém já escolheu, para não listar 19 opções vazias.
+ const usados=[...new Set(Object.values(todos).map(p=>p.curso).filter(Boolean))].sort();
+ if(filtroCurso&&filtroCurso!=='-'&&!usados.includes(filtroCurso))filtroCurso='';
+ $('#fcurso').innerHTML='<option value="">Todos os cursos</option>'+usados.map(c=>`<option${c===filtroCurso?' selected':''}>${esc(c)}</option>`).join('')+`<option value="-"${filtroCurso==='-'?' selected':''}>Sem curso informado</option>`;
+ const passa=p=>!filtroCurso||(filtroCurso==='-'?!p.curso:p.curso===filtroCurso);
+ const ids=Object.keys(todos).filter(id=>((todos[id].materias||[]).length||id===me)&&passa(todos[id]));
+ $('#pes').innerHTML=ids.length?ids.map(id=>`<label title="Marque para incluir esta pessoa na comparação"><input type="checkbox" data-p="${esc(id)}"${fora.has(id)?'':' checked'}>${esc(todos[id].nome||'Sem nome')}${id===me?' (você)':''}${todos[id].curso?` <small>${esc(todos[id].curso)}</small>`:''}</label>`).join(''):'<span class="mut">Ninguém com esse filtro.</span>';
+ const ps=ids.filter(id=>!fora.has(id)).map(id=>todos[id]);
+ const livres=calcLivres(ps);
+ grade($('#g2'),ps,ps.length?livres:null);
+ // Só lista janelas de 30 min ou mais; janelas menores não servem para encontro.
+ const L=[];livres.forEach((iv,d)=>{const t=iv.filter(([a,b])=>b-a>=30);if(t.length)L.push(`<li><b>${DIAS[d]}</b> ${t.map(([a,b])=>hhmm(a)+'–'+hhmm(b)).join(', ')}</li>`)});
+ $('#livres').innerHTML=ps.length<2?'<li>Marque pelo menos duas pessoas.</li>':L.join('')||'<li>Nenhum horário livre em comum.</li>';
+ const J=juntas(ps);
+ $('#juntas').innerHTML=J.length?J.map(j=>`<li><b>${esc(j.nome)}</b>${j.prof?` <em>(Prof. ${esc(j.prof)})</em>`:''}, ${DIAS[j.dia]} ${hhmm(j.ini)}–${hhmm(j.fim)}: ${j.quem.map(esc).join(', ')}</li>`).join(''):'<li>Nenhuma matéria com mesmo nome no mesmo horário.</li>';
+}
+$('#fcurso').onchange=()=>{filtroCurso=$('#fcurso').value;renderComparar()};
+$('#pes').onchange=e=>{const id=e.target.dataset.p;if(id){e.target.checked?fora.delete(id):fora.add(id);renderComparar()}};
+
+// Por dia: une os intervalos ocupados de todos e devolve o complemento dentro de 06h–23h.
+function calcLivres(ps){
+ return DIAS.map((_,d)=>{
+  const oc=[];for(const p of ps)for(const m of p.materias||[])for(const a of m.aulas||[])if(+a.dia===d)oc.push([toMin(a.ini),toMin(a.fim)]);
+  oc.sort((a,b)=>a[0]-b[0]);
+  const r=[];let t=H0*60;
+  for(const[a,b]of oc){if(a>t)r.push([t,Math.min(a,H1*60)]);t=Math.max(t,b)}
+  if(t<H1*60)r.push([t,H1*60]);
+  return r.filter(([a,b])=>b>a);
+ });
+}
+
+// Aulas "juntas": mesmo nome de matéria (ignorando maiúsculas) com sobreposição no mesmo dia.
+// Comparar só pelo nome é uma suposição: se cada um escrever a matéria de um jeito, não casa.
+function juntas(ps){
+ const g={};
+ for(const p of ps)for(const m of p.materias||[])for(const a of m.aulas||[]){
+  const k=norm(m.nome)+'|'+a.dia+'|'+a.ini+'|'+a.fim;
+  (g[k]=g[k]||{nome:m.nome,prof:'',dia:+a.dia,ini:toMin(a.ini),fim:toMin(a.fim),quem:[]}).quem.push(p.nome||'Sem nome');
+  if(m.prof&&!g[k].prof)g[k].prof=String(m.prof);
+ }
+ return Object.values(g).filter(x=>x.quem.length>1).sort((a,b)=>a.dia-b.dia||a.ini-b.ini);
+}
+
+// ---------- Abas ----------
+function aba(n){
+ $('#t1').setAttribute('aria-selected',n===1);$('#t2').setAttribute('aria-selected',n===2);
+ $('#v1').hidden=n!==1;$('#v2').hidden=n!==2;
+ if(n===2)renderComparar();
+}
+$('#t1').onclick=()=>aba(1);$('#t2').onclick=()=>aba(2);
+
+// ---------- Identidade pelo nome ----------
+// Sem login, a pessoa é identificada pelo nome normalizado (sem acento, minúsculo).
+// Suposição: ninguém na turma tem o mesmo nome. Se tiver, um deve usar sobrenome.
+const slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
+function entrar(nome){
+ nome=String(nome||'').trim();const id=slug(nome);
+ if(!id){st('Digite seu nome para salvar a grade.',1);return}
+ const antes=me;me=id;
+ try{localStorage.setItem('grade-nome',nome)}catch{}
+ if(id!==antes)zerarHist();
+ if(todos[id]&&(id!==antes||!carregouGrade)){carregouGrade=true;
+  // Nome já existe no banco: carrega a grade salva (por exemplo, abrindo no celular).
+  mine={nome,curso:todos[id].curso||'',materias:todos[id].materias||[]};$('#curso').value=mine.curso;renderTudo();st('Grade de '+nome+' carregada.');
+ }else{
+  // Nome novo: o que já foi preenchido na tela passa a pertencer a ele.
+  // Sem matérias, não grava nada, para não criar grade vazia só por abrir um período.
+  mine.nome=nome;if(mine.materias.length)salvar();else renderTudo();
+ }
+}
+
+function renderTudo(){
+ if(me)todos[me]=mine;
+ renderMinha();if(!$('#v2').hidden)renderComparar();
+}
+
+// ---------- Persistência ----------
+// Uma escrita por vez: encadeia as promessas para as gravações chegarem em ordem.
+let fila=Promise.resolve();
+function salvar(){
+ renderTudo();
+ if(!me){st('Digite seu nome no campo "Seu nome" para salvar.',1);return}
+ if(!db){st('Sem conexão com o banco: nada foi salvo.',1);return}
+ const dado={nome:mine.nome,curso:mine.curso||'',materias:JSON.parse(JSON.stringify(mine.materias))};
+ const alvo=doc(db,...caminho(),me);
+ st('Salvando...');
+ fila=fila.then(()=>setDoc(alvo,dado)).then(()=>st('Salvo. Seus amigos já veem a atualização.'),e=>st('Erro ao salvar: '+(e&&e.message||e),1));
+}
+
+let pararEscuta=null;   // função que cancela a escuta do período anterior
+
+function escutar(){
+ if(pararEscuta)pararEscuta();
+ carregou=false;todos={};
+ let nomeSalvo='';try{nomeSalvo=localStorage.getItem('grade-nome')||''}catch{}
+ // Escuta a coleção inteira do período: qualquer amigo que salvar aparece na hora para todos.
+ pararEscuta=onSnapshot(collection(db,...caminho()),s=>{
+  const novos={};
+  s.forEach(d=>{const x=d.data();novos[d.id]={nome:String(x.nome||''),curso:String(x.curso||''),materias:Array.isArray(x.materias)?x.materias:[]}});
+  todos=novos;
+  if(!carregou){
+   carregou=true;
+   const n=$('#nome').value||nomeSalvo;
+   if(n){const tem=!!todos[slug(n)];me=null;entrar(n);if(!tem)st('Período '+periodo+': você ainda não tem matérias aqui.')}else st('Conectado ao período '+periodo+'. Digite seu nome para começar.');
+  }
+  renderTudo();
+ },e=>st('Erro ao ler o banco: '+(e&&e.message||e),1));
+}
+
+// Trocar de período começa com a grade vazia daquele período; nome e curso continuam.
+$('#per').onchange=()=>{
+ periodo=$('#per').value;carregouGrade=false;
+ try{localStorage.setItem('grade-periodo',periodo)}catch{}
+ mine={nome:mine.nome,curso:mine.curso,materias:[]};zerarHist();abrirForm();renderTudo();
+ st('Carregando o período '+periodo+'...');
+ if(db)escutar();
+};
+
+function iniciar(){
+ abrirForm();renderMinha();
+ if(!TURMA){st('Link sem código da turma. Abra o link completo que foi enviado no grupo (termina em ?t=...).',1);return}
+ if(firebaseConfig.apiKey==='COLE_AQUI'){st('Falta colar a configuração do Firebase no scripts.js.',1);return}
+ db=getFirestore(initializeApp(firebaseConfig));
+ let nomeSalvo='';try{nomeSalvo=localStorage.getItem('grade-nome')||''}catch{}
+ $('#nome').value=nomeSalvo;
+ escutar();
+}
+iniciar();
+}
