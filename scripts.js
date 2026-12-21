@@ -103,7 +103,8 @@ const st=(t,err)=>{$('#st').textContent=t;$('#st').className=err?'err':''};
 // pessoas: lista de {nome, materias}. livres: por dia, intervalos [ini,fim] em minutos.
 // Em vez de uma faixa fixa por pessoa, cada aula ocupa a largura toda do dia e só divide
 // espaço com as aulas que realmente se sobrepõem a ela (como no Google Agenda).
-function grade(el,pessoas,livres){
+// propria: true só na aba Minha grade. Liga o X, as alças de arraste e a dica de arrastar.
+function grade(el,pessoas,livres,propria=false){
  const H=(H1-H0)*PX,uma=pessoas.length<=1;
  let h='<div class="g"><div></div>'+DIAS.map(d=>`<div class="dh">${d}</div>`).join('');
  h+=`<div class="hrs" style="height:${H}px">`+Array.from({length:H1-H0},(_,i)=>`<span style="top:${i*PX}px">${hhmm((H0+i)*60)}</span>`).join('')+'</div>';
@@ -112,7 +113,7 @@ function grade(el,pessoas,livres){
   if(livres)for(const[a,b]of livres[d])c+=`<div class="free" style="top:${y(a)}px;height:${y(b)-y(a)}px"></div>`;
   for(const e of dispor(eventos(pessoas,d))){
    const sub=uma?hhmm(e.ini)+'–<wbr>'+hhmm(e.fim):e.quem.map(q=>`<span class="q">${esc(q)}</span>`).join('');
-   c+=`<div class="bl${uma&&e.x?' x':''}${e.cols>1?' n':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(uma?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}</small>${uma?'<i class="h t"></i><i class="h b"></i><button type="button" class="del" aria-label="Apagar" title="Apaga este horário da grade (Ctrl+Z desfaz)">✕</button>':''}</div>`;
+   c+=`<div class="bl${propria&&e.x?' x':''}${e.cols>1?' n':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(propria?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}</small>${propria?'<i class="h t"></i><i class="h b"></i><button type="button" class="del" aria-label="Apagar" title="Apaga este horário da grade (Ctrl+Z desfaz)">✕</button>':''}</div>`;
   }
   h+=`<div class="col" style="height:${H}px">${c}</div>`;
  }
@@ -172,7 +173,7 @@ function conflitos(p,d){
 
 // ---------- Aba "Minha grade" ----------
 function renderMinha(){
- grade($('#g1'),[mine]);
+ grade($('#g1'),[mine],null,true);
  $('#lista').innerHTML=mine.materias.length?mine.materias.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${m.cod?esc(m.cod)+' · ':''}${esc(m.nome)}${m.prof?` <em class="pf">Prof. ${esc(m.prof)}</em>`:''}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}" title="Abre esta matéria no formulário para alterar">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover" title="Remove esta matéria da sua grade">✕</button></li>`).join(''):'<li class="mut">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
 }
 
@@ -217,7 +218,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=2.8').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=2.9').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
