@@ -187,3 +187,8 @@ main{padding:0 max(4vw,14px) 48px}
 .tcrit .num{text-align:right;white-space:nowrap}
 .tcrit .falta{color:#e8b04a;font-weight:600}.tcrit .ok{color:#58d1a0;font-weight:600}
 @media(max-width:600px){.tcrit{font-size:13px}.tcrit thead{display:none}.tcrit tr{display:grid;padding-block:8px;border-bottom:1px solid var(--ln)}.tcrit td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important}.tcrit td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}}
+
+/* ---------- Exportar para agenda ---------- */
+#ics{margin-top:10px}
+.ics-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ics-datas input{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;font-size:16px;min-height:44px;color-scheme:dark}

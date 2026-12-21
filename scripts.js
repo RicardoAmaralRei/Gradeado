@@ -4,7 +4,7 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=3.3';
+import{criarFluxograma}from'./fluxograma.js?v=3.4';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -221,7 +221,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=3.3').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=3.4').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -318,6 +318,68 @@ $('#fn').onkeydown=e=>{
 };
 
 $('#undo').onclick=desfazer;$('#redo').onclick=refazer;
+
+// ---------- Exportar para agenda (.ics) ----------
+// Gera um arquivo iCalendar (RFC 5545) com uma série semanal para cada aula da grade do período.
+// O Google Agenda, o Outlook e o calendário do celular importam esse formato.
+// Datas de início e fim das aulas são da pessoa: o site não sabe o calendário acadêmico.
+const pad=n=>String(n).padStart(2,'0');
+const dataLocal=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+// Texto do iCalendar: barra invertida, vírgula, ponto e vírgula e quebra de linha precisam de escape.
+const icsTxt=t=>String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+// Linhas de no máximo 75 bytes; a continuação começa com um espaço (regra de "folding" do formato).
+function dobrar(l){
+ const b=new TextEncoder();let out='',atual='';
+ for(const ch of l){if(b.encode(atual+ch).length>(out?74:75)){out+=(out?'\r\n ':'')+atual;atual=ch}else atual+=ch}
+ return out+(out?'\r\n ':'')+atual;
+}
+function gerarIcs(ini,fim){
+ const agora=new Date(),carimbo=agora.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+ // Fuso de Brasília sem horário de verão (abolido em 2019): deslocamento fixo de -03:00.
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gradeado//PT-BR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+icsTxt('Gradeado '+periodo),
+  'BEGIN:VTIMEZONE','TZID:America/Sao_Paulo','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:-0300','TZOFFSETTO:-0300','TZNAME:-03','END:STANDARD','END:VTIMEZONE'];
+ const fimDia=fim.replace(/-/g,'')+'T235959';
+ // Com DTSTART em fuso nomeado, a norma exige UNTIL em UTC: 23:59:59 de Brasília = 02:59:59Z do dia seguinte.
+ const ate=new Date(fim+'T23:59:59-03:00').toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+ let n=0;
+ for(const m of mine.materias)(m.aulas||[]).forEach((a,ai)=>{
+  // Primeira aula: o primeiro dia da semana certo a partir da data de início.
+  const d=new Date(ini+'T12:00:00');d.setDate(d.getDate()+((+a.dia-d.getDay()+7)%7));
+  const dia=dataLocal(d).replace(/-/g,'');
+  if(dia>fimDia.slice(0,8))return;
+  const desc=[m.cod?'Código: '+m.cod:'',m.prof?'Professor: '+m.prof:'','Exportado do Gradeado'].filter(Boolean).join('\n');
+  L.push('BEGIN:VEVENT','UID:'+icsTxt(m.id+'-'+ai+'-'+periodo)+'@gradeado','DTSTAMP:'+carimbo,
+   'DTSTART;TZID=America/Sao_Paulo:'+dia+'T'+a.ini.replace(':','')+'00','DTEND;TZID=America/Sao_Paulo:'+dia+'T'+a.fim.replace(':','')+'00',
+   'RRULE:FREQ=WEEKLY;UNTIL='+ate,'SUMMARY:'+icsTxt(m.nome),'DESCRIPTION:'+icsTxt(desc),'END:VEVENT');
+  n++;
+ });
+ L.push('END:VCALENDAR');
+ return{texto:L.map(dobrar).join('\r\n')+'\r\n',n};
+}
+// Datas padrão: as últimas usadas neste período, senão de hoje até daqui a 4 meses.
+function datasIcs(){
+ let s={};try{s=JSON.parse(localStorage.getItem('grade-ics-'+periodo))||{}}catch{}
+ const hoje=new Date(),fim=new Date();fim.setMonth(fim.getMonth()+4);
+ $('#icsini').value=s.ini||dataLocal(hoje);$('#icsfim').value=s.fim||dataLocal(fim);
+}
+$('#ics').onclick=()=>{
+ if(!mine.materias.length)return st('Adicione matérias à grade antes de exportar.',1);
+ datasIcs();$('#icsbox').hidden=false;
+};
+$('#icsx').onclick=()=>{$('#icsbox').hidden=true};
+$('#icsok').onclick=()=>{
+ const ini=$('#icsini').value,fim=$('#icsfim').value;
+ if(!ini||!fim||fim<ini)return st('Confira as datas: o fim precisa ser depois do início.',1);
+ try{localStorage.setItem('grade-ics-'+periodo,JSON.stringify({ini,fim}))}catch{}
+ const{texto,n}=gerarIcs(ini,fim);
+ if(!n)return st('Nenhuma aula cai entre essas datas.',1);
+ // Download pelo navegador: cria um link temporário para o arquivo e clica nele.
+ const url=URL.createObjectURL(new Blob([texto],{type:'text/calendar;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='gradeado-'+periodo+'-'+slug(mine.nome||'grade')+'.ics';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ $('#icsbox').hidden=true;
+ st('Arquivo baixado com '+n+' aulas semanais. Importe no Google Agenda em Configurações, Importar e exportar.');
+};
 
 $('#fc').onclick=e=>{const c=e.target.dataset.c;if(c){corSel=c;renderCores()}};
 $('#fc').oninput=e=>{if(e.target.id==='fcc')corSel=e.target.value};
@@ -533,7 +595,7 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'3.3',
+ versao:'3.4',
  curso:()=>mine.curso||$('#curso').value,
  salvo:()=>alunoDoc,
  status:st,

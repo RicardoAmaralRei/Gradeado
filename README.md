@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-2bb3a3?style=for-the-badge" alt="Site no ar"></a>
-  <img src="https://img.shields.io/badge/vers%C3%A3o-3.3-11806f?style=for-the-badge" alt="Versão 3.3">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-3.4-11806f?style=for-the-badge" alt="Versão 3.4">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -42,6 +42,7 @@ O **Gradeado** acaba com a caça aos prints. Cada um monta a própria grade uma 
 - **X** no canto do bloco para apagar um horário
 - **Ctrl+Z** e **Ctrl+Y** para desfazer e refazer
 - Contorno vermelho quando duas aulas suas caem no mesmo horário
+- **Exportar para agenda**: baixa a grade como arquivo `.ics`, com as aulas se repetindo toda semana, para importar no Google Agenda, Outlook ou calendário do celular
 - **Renomear** o perfil levando a grade de todos os períodos e o progresso, ou **apagar** todos os seus dados
 
 </td>
@@ -169,6 +170,7 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 | 3.1 | Renomear e apagar o próprio perfil |
 | 3.2 | Disciplinas de fora da engenharia contam na livre escolha com os créditos do histórico |
 | 3.3 | Fluxograma com optativas, atividades complementares e tabela de critérios de conclusão |
+| 3.4 | Exportar a grade para agenda (.ics) |
 
 ## Referências
 
