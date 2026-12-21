@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-2bb3a3?style=for-the-badge" alt="Site no ar"></a>
-  <img src="https://img.shields.io/badge/vers%C3%A3o-3.2-11806f?style=for-the-badge" alt="Versão 3.2">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-3.3-11806f?style=for-the-badge" alt="Versão 3.3">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -67,7 +67,9 @@ O **Gradeado** acaba com a caça aos prints. Cada um monta a própria grade uma 
 - Cores para o que está **concluído**, **liberado** (pré-requisitos cumpridos) e **bloqueado**
 - Clique numa disciplina para destacar o que ela exige e o que ela libera
 - **Importar o histórico em PDF**: o site lê o arquivo no próprio navegador e marca as aprovações. Do PDF, só os códigos das disciplinas são guardados
-- **Barra de progresso** com a porcentagem e os créditos concluídos, separados por obrigatórias, escolha restrita, condicionada e livre
+- Abaixo das obrigatórias, as **optativas** de escolha condicionada e de escolha restrita (por grupo) e as **atividades complementares** em horas, com as disciplinas exigidas por elas à esquerda
+- **Barra de progresso** com a porcentagem e os créditos concluídos, separados por categoria
+- **Tabela de critérios de conclusão** no fim, com o exigido, o concluído e o que falta em cada item do currículo
 
 </td>
 </tr>
@@ -107,12 +109,12 @@ flowchart LR
 | `styles.css` | Visual do site |
 | `scripts.js` | Lógica: Firebase, grade, formulário, sugestões e comparação |
 | `fluxograma.js` | Aba Fluxograma: desenho, setas, progresso e leitura do histórico em PDF |
-| `fluxogramas.json` | Obrigatórias, requisitos e créditos exigidos dos 37 currículos de engenharia |
+| `fluxogramas/` | Um arquivo por currículo (obrigatórias, optativas, requisitos e créditos exigidos) e o `index.json` com a lista |
 | `firestore.rules` | Regras de segurança do Firestore. Publicadas sozinhas pela Action ao mudar |
 | `.github/workflows/firestore-rules.yml` | Action que publica as regras no Firebase a cada mudança |
 | `catalogo.json` | Catálogo enxuto de disciplinas e turmas de todas as engenharias, extraído do SIGA |
 | `tools/gerar_catalogo.py` | Script que gera o `catalogo.json` a partir do scraping |
-| `tools/gerar_fluxogramas.py` | Script que gera o `fluxogramas.json` a partir do scraping |
+| `tools/gerar_fluxogramas.py` | Script que gera a pasta `fluxogramas/` a partir do scraping |
 | `icon.svg` e `icon.png` | Ícone do site |
 | `docs/` | Imagens deste README |
 
@@ -166,6 +168,7 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 | 3.0 | Aba Fluxograma com progresso do curso e importação do histórico em PDF |
 | 3.1 | Renomear e apagar o próprio perfil |
 | 3.2 | Disciplinas de fora da engenharia contam na livre escolha com os créditos do histórico |
+| 3.3 | Fluxograma com optativas, atividades complementares e tabela de critérios de conclusão |
 
 ## Referências
 

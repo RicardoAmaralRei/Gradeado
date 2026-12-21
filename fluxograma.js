@@ -1,10 +1,16 @@
 // Gradeado: aba Fluxograma.
-// Desenha o fluxograma de obrigatórias do currículo escolhido, marca o que a pessoa já concluiu,
-// calcula o progresso em créditos e importa as aprovações direto do PDF do histórico do SIGA.
-// Os dados vêm de fluxogramas.json, gerado por tools/gerar_fluxogramas.py a partir do scraping.
+// Desenha o fluxograma do currículo escolhido em seções, como o fluxograma impresso do DEL:
+//   1. obrigatórias por período, com todas as setas de requisito;
+//   2. optativas de escolha condicionada, com as disciplinas que elas exigem numa coluna à esquerda;
+//   3. optativas de escolha restrita, uma seção por grupo (Humanas, Grupo 1...);
+//   4. atividades medidas em horas (Grupo ACE, atividades complementares);
+//   5. tabela com os critérios de conclusão do curso: exigido, concluído e o que falta.
+// A pessoa marca o que concluiu (ou importa o histórico em PDF) e vê o que está liberado.
 //
-// Este arquivo não conhece o Firebase direto: scripts.js passa, em criarFluxograma(ctx), funções
-// para ler e gravar o documento da pessoa. Assim a lógica da grade e a do fluxograma ficam separadas.
+// Dados: fluxogramas/index.json (lista de currículos e créditos de todas as disciplinas) e
+// fluxogramas/<id>.json (um por currículo, baixado só quando escolhido). São gerados por
+// tools/gerar_fluxogramas.py a partir do scraping do SIGA.
+// O Firebase fica em scripts.js: aqui só chamamos ctx.gravar() e recebemos receber(doc).
 
 // ---------- Utilitários ----------
 const $ = s => document.querySelector(s);
@@ -12,13 +18,15 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
 
 // Medidas do desenho, em px. GX é o vão entre colunas, por onde descem as setas.
-// GY é o vão entre linhas, por onde as setas atravessam colunas sem passar por cima de cartões.
-const CW = 156, CH = 70, GX = 64, GY = 30, TOPO = 72, MARG = 16;
-// Uma cor por disciplina de origem, para seguir as setas de cada uma, como no fluxograma do DEL.
+// GY é o vão entre linhas, por onde as setas atravessam sem passar por cima de cartões.
+const CW = 156, CH = 70, GX = 64, GY = 30, MARG = 16;
+// Colunas da grade das seções de optativas (fora a coluna de requisitos à esquerda).
+const COLS_OPT = 8;
+// Uma cor por disciplina de origem, para seguir as setas de cada uma.
 const CORES = ['#e5645a', '#2aa7c9', '#3fbf86', '#c77dd8', '#e8b04a', '#7d8cf0', '#ef8a3c', '#4fc1b8', '#d65c9c', '#9bc53d', '#5b8def', '#b07d4f'];
 
-// Curso escolhido na aba Minha grade -> currículo padrão no fluxograma.
-// Onde o SIGA tem mais de um currículo (ênfases, Macaé antigo e novo), a pessoa troca na lista.
+// Curso escolhido na aba Minha grade -> currículo padrão. Onde há mais de um (ênfases,
+// Macaé antigo e novo), a pessoa troca na lista ou importa o histórico.
 const PADRAO = {
   'Engenharia Ambiental': '3601011000', 'Engenharia Civil': '3601010100',
   'Engenharia de Computação e Informação': '3601012000', 'Engenharia de Controle e Automação': '3601013000',
@@ -34,101 +42,106 @@ const PADRAO = {
 
 export function criarFluxograma(ctx) {
   // ---------- Estado ----------
-  let dados = null, erro = '';
-  let cur = null;          // currículo em uso
+  let indice = null, erro = '';
+  const cache = {};        // id do currículo -> dados já baixados
+  let cur = null;          // currículo em uso (dados completos)
   let feitas = new Set();  // códigos aprovados
-  // Créditos de disciplinas que não existem em nenhum currículo de engenharia (ex.: NCG011,
-  // de outra unidade da UFRJ). O mapa global de créditos não as conhece, então o número vem
-  // do próprio histórico na importação. Sem isso, elas contavam 0 na livre escolha.
+  // Créditos de disciplinas que o índice não conhece (de fora das engenharias, ex.: NCG011),
+  // lidos do histórico na importação. Sem isso elas contavam 0 na livre escolha.
   let extras = {};
-  let sel = null;          // código do cartão selecionado (destaca as setas dele)
-  let importado = null;    // resultado da leitura do PDF, aguardando confirmação
+  let sel = null;          // código selecionado (destaca as setas dele em todas as seções)
+  let importado = null;    // leitura do PDF aguardando confirmação
+  let idDesejado = null;   // currículo salvo no banco, aplicado quando a aba abrir
 
   // ---------- Carregamento ----------
-  const pronto = fetch('fluxogramas.json?v=' + ctx.versao)
+  const v = '?v=' + ctx.versao;
+  const pronto = fetch('fluxogramas/index.json' + v)
     .then(r => { if (!r.ok) throw new Error('arquivo não encontrado (' + r.status + ')'); return r.json(); })
-    .then(j => { dados = j; })
+    .then(j => { indice = j; })
     .catch(e => { erro = String(e && e.message || e); });
 
-  const curriculoPorId = id => dados && dados.curriculos.find(c => c.id === id);
+  async function carregar(id) {
+    if (!id) return null;
+    if (!cache[id]) {
+      const r = await fetch('fluxogramas/' + encodeURIComponent(id) + '.json' + v);
+      if (!r.ok) throw new Error('currículo não encontrado (' + r.status + ')');
+      const c = await r.json();
+      // Índice por código, para as buscas não percorrerem listas a cada cartão.
+      c.porCod = {};
+      for (const o of c.obrig) { o.req = o.req || []; c.porCod[o.cod] = o; }
+      for (const o of c.opt) { o.req = o.req || []; o.opt = true; c.porCod[o.cod] = o; }
+      c.horasGrupo = new Set(c.horas_grupos || []);
+      cache[id] = c;
+    }
+    return cache[id];
+  }
+  async function usar(id) {
+    try { cur = await carregar(id); } catch (e) { cur = null; erro = String(e.message || e); }
+    sel = null;
+    render();
+  }
   const rotulo = c => c.nome.replace(/ - M$/, ' (Macaé)') + ' · currículo ' + String(c.versao).split(' ')[0];
-
-  function escolherPadrao(salvo) {
-    if (salvo && curriculoPorId(salvo)) return curriculoPorId(salvo);
+  function idPadrao() {
     const cod = PADRAO[ctx.curso()];
-    return dados.curriculos.find(c => c.codigo === cod && !/noite|tarde/i.test(c.nome)) || null;
+    const c = indice.curriculos.find(x => x.codigo === cod && !/noite|tarde/i.test(x.nome));
+    return c ? c.id : null;
   }
 
   // ---------- Requisitos e estados ----------
-  // Um requisito R está cumprido se R foi aprovado ou se alguma equivalência aceita pelo SIGA
-  // (lista de códigos que juntos valem por R) foi aprovada inteira.
-  const noCur = cod => cur.obrig.some(o => o.cod === cod);
+  const noCur = cod => !!(cur && cur.porCod[cod]);
+  // Requisito cumprido: o próprio código aprovado, ou uma equivalência aceita pelo SIGA aprovada inteira.
   function cumprido(o, r) {
     if (feitas.has(r)) return true;
-    const alts = (o.eq && o.eq[r]) || [];
-    return alts.some(a => a.every(c => feitas.has(c)));
+    return ((o.eq && o.eq[r]) || []).some(a => a.every(c => feitas.has(c)));
   }
-  // Requisito fora do currículo e sem equivalência dentro dele: não dá para verificar
-  // (ex.: código antigo). Não bloqueia, mas aparece no detalhe da disciplina.
+  // Nas obrigatórias, um requisito fora do currículo e sem equivalência costuma ser código antigo
+  // (ex.: FIT111): não bloqueia, mas aparece com "?" no detalhe. Nas optativas, requisito de fora
+  // é disciplina de outro curso de verdade (ex.: FCB105 Sociologia I) e bloqueia até ser aprovado.
   const verificavel = (o, r) => noCur(r) || ((o.eq && o.eq[r]) || []).some(a => a.every(noCur));
   function estado(o) {
     if (feitas.has(o.cod)) return 'feita';
-    // Co-requisito (C) pode ser cursado junto, então não bloqueia.
-    const falta = o.req.filter(([r, t]) => t === 'P' && verificavel(o, r) && !cumprido(o, r));
+    const falta = o.req.filter(([r, t]) => t === 'P' && (o.opt || verificavel(o, r)) && !cumprido(o, r));
     return falta.length ? 'bloq' : 'livre';
   }
-  // Origens das setas de um requisito: o próprio código se está no currículo, senão a primeira
-  // equivalência formada só por disciplinas do currículo (ex.: EEL330 -> FIM230 + FIN231).
+  // De onde saem as setas de um requisito: o próprio código, ou a primeira equivalência formada
+  // só por disciplinas do currículo (ex.: EEL330 -> FIM230 + FIN231). Nas optativas, um requisito
+  // de fora do curso também vira cartão (na coluna da esquerda), então ele mesmo é a origem.
   function origens(o, r) {
     if (noCur(r)) return [r];
     const alt = ((o.eq && o.eq[r]) || []).find(a => a.every(noCur));
-    return alt || [];
+    if (alt) return alt;
+    return o.opt ? [r] : [];
   }
 
-  // ---------- Progresso em créditos ----------
-  // Obrigatórias: soma da lista (inclui projeto, estágio e outros requisitos suplementares).
-  // Restrita, condicionada e livre: o exigido pelo SIGA, com teto, porque crédito a mais numa
-  // categoria não completa outra. Aprovada fora do currículo conta como livre escolha.
+  // ---------- Créditos e horas ----------
+  // Categorias como no SIGA: o (obrigatórias), s (requisitos suplementares: projeto, estágio...),
+  // r (escolha restrita com crédito), c (condicionada), l (livre) e a (atividades em horas).
+  // Cada categoria tem teto: crédito a mais numa não completa outra.
   function progresso() {
-    const ex = cur.exige || {};
-    const cat = { o: { feito: 0, exige: cur.obrig.reduce((s, o) => s + o.cr, 0) }, r: { feito: 0, exige: ex.r || 0 }, c: { feito: 0, exige: ex.c || 0 }, l: { feito: 0, exige: ex.l || 0 } };
+    const ex = cur.exige;
+    const cat = {};
+    for (const k of ['o', 's', 'r', 'c', 'l', 'a']) cat[k] = { feito: 0, exige: (ex[k] || {})[k === 'a' ? 'h' : 'cr'] || 0, lista: [] };
     for (const cod of feitas) {
-      const ob = cur.obrig.find(o => o.cod === cod);
-      if (ob) { cat.o.feito += ob.cr; continue; }
-      const k = cur.opt[cod] || 'l';
-      cat[k].feito += Number(dados.creditos[cod] ?? extras[cod]) || 0;
+      const o = cur.porCod[cod];
+      let k, val;
+      if (!o) { k = 'l'; val = Number(indice.creditos[cod] ?? extras[cod]) || 0; }
+      else if (!o.opt) { k = o.rcs ? 's' : 'o'; val = o.cr; }
+      else if (o.tipo === 'r' && cur.horasGrupo.has(o.grupo || '')) { k = 'a'; val = o.ch; }
+      else { k = o.tipo; val = o.cr; }
+      cat[k].feito += val;
+      if (k !== 'o' && k !== 's') cat[k].lista.push(cod);
     }
-    let feito = 0, exige = 0;
-    for (const k in cat) { cat[k].conta = Math.min(cat[k].feito, cat[k].exige); feito += cat[k].conta; exige += cat[k].exige; }
-    // O total oficial pode incluir requisitos que o fluxograma não acompanha (atividades complementares).
-    const total = Math.max(ex.t || 0, exige);
-    return { cat, feito, total, fora: total - exige };
+    let feito = 0, soma = 0;
+    for (const k of ['o', 's', 'r', 'c', 'l']) { cat[k].conta = Math.min(cat[k].feito, cat[k].exige); feito += cat[k].conta; soma += cat[k].exige; }
+    cat.a.conta = Math.min(cat.a.feito, cat.a.exige);
+    return { cat, feito, total: Math.max((ex.t || {}).cr || 0, soma) };
   }
 
-  // ---------- Layout ----------
-  // Ordena os cartões de cada período pela posição média dos requisitos (para trás) e dos
-  // dependentes (para frente), em algumas passadas. Isso aproxima cada disciplina das que se
-  // ligam a ela e diminui cruzamentos, como num fluxograma desenhado à mão.
-  function layout() {
-    const per = [...new Set(cur.obrig.map(o => o.per))].sort((a, b) => a - b);
-    const cols = per.map(p => cur.obrig.filter(o => o.per === p));
-    const pos = {};
-    const atualiza = () => cols.forEach((l, ci) => l.forEach((o, ri) => { pos[o.cod] = { c: ci, r: ri }; }));
-    atualiza();
-    const pais = o => o.req.flatMap(([r]) => origens(o, r)).filter(c => pos[c]);
-    const filhos = cod => cur.obrig.filter(o => pais(o).includes(cod)).map(o => o.cod);
-    const media = (l, d) => l.length ? l.reduce((s, c) => s + pos[c].r, 0) / l.length : d;
-    for (let k = 0; k < 6; k++) {
-      for (let ci = 1; ci < cols.length; ci++) { cols[ci].sort((a, b) => media(pais(a), pos[a.cod].r) - media(pais(b), pos[b.cod].r)); atualiza(); }
-      for (let ci = cols.length - 2; ci >= 0; ci--) { cols[ci].sort((a, b) => media(filhos(a.cod), pos[a.cod].r) - media(filhos(b.cod), pos[b.cod].r)); atualiza(); }
-    }
-    const linhas = Math.max(...cols.map(l => l.length));
-    return { per, cols, pos, W: MARG * 2 + per.length * CW + (per.length - 1) * GX, H: TOPO + linhas * (CH + GY) + MARG };
-  }
+  // ---------- Geometria compartilhada ----------
   const xCol = c => MARG + c * (CW + GX);
-  const yLin = r => TOPO + r * (CH + GY);
+  const yLin = (r, topo) => topo + r * (CH + GY);
 
-  // Linha poligonal com cantos arredondados, para as setas parecerem traçadas, não serrilhadas.
+  // Linha poligonal com cantos arredondados.
   function caminho(pts, raio = 6) {
     let d = `M${pts[0][0]},${pts[0][1]}`;
     for (let i = 1; i < pts.length - 1; i++) {
@@ -141,124 +154,215 @@ export function criarFluxograma(ctx) {
     return d + ` L${f[0]},${f[1]}`;
   }
 
-  // Roteamento: sai pela direita da origem, desce no vão logo depois dela, atravessa as colunas
-  // pelo vão entre linhas (onde não há cartões), desce no vão antes do destino e entra pela esquerda.
-  // Cada origem ganha uma "faixa" própria em cada vão, para as setas não se sobreporem.
-  function setas(L) {
-    const ars = [], faixaV = {}, faixaH = {}, corDe = {};
+  // Roteamento: sai pela direita da origem, desce no vão logo depois dela, atravessa pelo vão
+  // entre linhas acima do destino (onde não há cartões), desce no vão antes do destino e entra
+  // pela esquerda. Cada origem ganha uma faixa própria em cada vão, para não sobrepor setas.
+  // arestas: [{s, d, t, a: {c, r}, b: {c, r}}]; devolve as mesmas com o desenho (path) pronto.
+  function rotear(arestas, topo) {
+    const faixaV = {}, faixaH = {}, corDe = {};
     let nCor = 0;
     const faixa = (mapa, chave, id) => { const m = (mapa[chave] = mapa[chave] || {}); if (!(id in m)) m[id] = Object.keys(m).length; return m[id]; };
-    for (const o of cur.obrig) {
-      for (const [r, t] of o.req) for (const s of origens(o, r)) {
-        const a = L.pos[s], b = L.pos[o.cod];
-        if (!a || !b) continue;
-        if (!(s in corDe)) corDe[s] = CORES[nCor++ % CORES.length];
-        ars.push({ s, d: o.cod, t, a, b, cor: corDe[s] });
-      }
+    const entradas = {};
+    for (const e of arestas) {
+      if (!(e.s in corDe)) corDe[e.s] = CORES[nCor++ % CORES.length];
+      e.cor = corDe[e.s];
+      (entradas[e.d] = entradas[e.d] || []).push(e);
     }
     // Portas de entrada espalhadas na lateral esquerda do destino, uma por seta.
-    const entradas = {};
-    ars.forEach(e => (entradas[e.d] = entradas[e.d] || []).push(e));
-    for (const l of Object.values(entradas)) { l.sort((p, q) => p.a.r - q.a.r); l.forEach((e, i) => { e.yIn = yLin(e.b.r) + CH * (i + 1) / (l.length + 1); }); }
-    return ars.map(e => {
-      const x1 = xCol(e.a.c) + CW, y1 = yLin(e.a.r) + CH / 2;
+    for (const l of Object.values(entradas)) { l.sort((p, q) => p.a.r - q.a.r); l.forEach((e, i) => { e.yIn = yLin(e.b.r, topo) + CH * (i + 1) / (l.length + 1); }); }
+    for (const e of arestas) {
+      const x1 = xCol(e.a.c) + CW, y1 = yLin(e.a.r, topo) + CH / 2;
       const x2 = xCol(e.b.c) - 2, y2 = e.yIn;
-      const vaoS = x1 + 8 + faixa(faixaV, 'c' + e.a.c, e.s) * 6 % (GX - 22);
+      const vaoS = x1 + 8 + faixa(faixaV, 's' + e.a.c, e.s) * 6 % (GX - 22);
       let pts;
-      if (e.b.c === e.a.c + 1) {
-        pts = [[x1, y1], [vaoS, y1], [vaoS, y2], [x2, y2]];
-      } else {
-        // Vão entre linhas logo acima do destino (ou abaixo, se o destino está na primeira linha
-        // e a origem embaixo), com uma faixa por origem.
-        const lin = e.b.r;
-        const yh = yLin(lin) - GY + 6 + faixa(faixaH, 'r' + lin + 'c' + e.b.c, e.s) * 5 % (GY - 10);
+      if (e.b.c === e.a.c + 1) pts = [[x1, y1], [vaoS, y1], [vaoS, y2], [x2, y2]];
+      else {
+        const yh = yLin(e.b.r, topo) - GY + 6 + faixa(faixaH, 'r' + e.b.r + 'c' + e.b.c, e.s) * 5 % (GY - 10);
         const vaoD = x2 - 10 - faixa(faixaV, 'd' + e.b.c, e.d) * 6 % (GX - 22);
         pts = [[x1, y1], [vaoS, y1], [vaoS, yh], [vaoD, yh], [vaoD, y2], [x2, y2]];
       }
-      return { ...e, d: caminho(pts), x2, y2, alvo: e.d };
-    });
+      e.path = caminho(pts); e.x2 = x2; e.y2 = y2;
+    }
+    return arestas;
   }
 
-  // ---------- Desenho ----------
+  // ---------- Layouts ----------
+  // Obrigatórias: uma coluna por período. Os cartões de cada período são ordenados pela posição
+  // média dos requisitos e dos dependentes, em algumas passadas, para encurtar e descruzar setas.
+  function layoutObrig() {
+    const per = [...new Set(cur.obrig.map(o => o.per))].sort((a, b) => a - b);
+    const cols = per.map(p => cur.obrig.filter(o => o.per === p));
+    const pos = {};
+    const atualiza = () => cols.forEach((l, ci) => l.forEach((o, ri) => { pos[o.cod] = { c: ci, r: ri }; }));
+    atualiza();
+    const pais = o => o.req.flatMap(([r]) => origens(o, r)).filter(c => pos[c]);
+    const filhos = cod => cur.obrig.filter(o => pais(o).includes(cod)).map(o => o.cod);
+    const media = (l, d) => l.length ? l.reduce((s, c) => s + pos[c].r, 0) / l.length : d;
+    for (let k = 0; k < 6; k++) {
+      for (let ci = 1; ci < cols.length; ci++) { cols[ci].sort((a, b) => media(pais(a), pos[a.cod].r) - media(pais(b), pos[b.cod].r)); atualiza(); }
+      for (let ci = cols.length - 2; ci >= 0; ci--) { cols[ci].sort((a, b) => media(filhos(a.cod), pos[a.cod].r) - media(filhos(b.cod), pos[b.cod].r)); atualiza(); }
+    }
+    const cards = cur.obrig.map(o => ({ o, ...pos[o.cod] }));
+    const arestas = [];
+    for (const o of cur.obrig) for (const [r, t] of o.req) for (const s of origens(o, r)) if (pos[s]) arestas.push({ s, d: o.cod, t, a: pos[s], b: pos[o.cod] });
+    const titulos = per.map((p, ci) => ({ c: ci, txt: p ? p + 'º período' : 'Sem período' }));
+    return { cards, arestas, titulos, ncols: per.length, nlin: Math.max(...cols.map(l => l.length)) };
+  }
+
+  // Optativas: coluna 0 com as disciplinas exigidas por elas (obrigatórias do curso ou disciplinas
+  // de fora), e uma grade com as optativas. As que têm requisito vêm primeiro, perto da linha do
+  // requisito, como no fluxograma impresso; as sem requisito preenchem o resto em ordem de código.
+  function layoutOpt(itens) {
+    const naSecao = new Set(itens.map(o => o.cod));
+    const fontes = [];
+    for (const o of itens) for (const [r] of o.req) for (const s of origens(o, r)) {
+      if (!naSecao.has(s) && !fontes.includes(s)) fontes.push(s);
+    }
+    // Requisitos por período (obrigatórias primeiro) e código, para a coluna ler de cima para baixo.
+    fontes.sort((a, b) => ((cur.porCod[a] || {}).per || 99) - ((cur.porCod[b] || {}).per || 99) || a.localeCompare(b));
+    const pos = {};
+    fontes.forEach((s, i) => { pos[s] = { c: 0, r: i }; });
+    const c0 = fontes.length ? 1 : 0;
+    const linhaReq = o => { const rs = o.req.flatMap(([r]) => origens(o, r)).filter(s => pos[s] && pos[s].c === 0 && c0).map(s => pos[s].r); return rs.length ? Math.min(...rs) : Infinity; };
+    const ordem = itens.slice().sort((a, b) => linhaReq(a) - linhaReq(b) || a.cod.localeCompare(b.cod));
+    ordem.forEach((o, i) => { pos[o.cod] = { c: c0 + i % COLS_OPT, r: Math.floor(i / COLS_OPT) }; });
+    const cards = [
+      ...fontes.map(s => ({ o: cur.porCod[s] || { cod: s, nome: 'Disciplina de outro curso', cr: '', fora: true, req: [] }, ...pos[s], fonte: true })),
+      ...ordem.map(o => ({ o, ...pos[o.cod] })),
+    ];
+    const arestas = [];
+    for (const o of itens) for (const [r, t] of o.req) for (const s of origens(o, r)) if (pos[s]) arestas.push({ s, d: o.cod, t, a: pos[s], b: pos[o.cod] });
+    return { cards, arestas, titulos: [], ncols: c0 + Math.min(COLS_OPT, ordem.length), nlin: Math.max(fontes.length, Math.ceil(ordem.length / COLS_OPT)) };
+  }
+
+  // ---------- Desenho de uma seção ----------
+  function desenharSecao(L, emHoras) {
+    const topo = L.titulos.length ? 56 : 24;
+    const W = MARG * 2 + L.ncols * CW + (L.ncols - 1) * GX, H = topo + L.nlin * (CH + GY) - GY + MARG;
+    const A = rotear(L.arestas, topo);
+    const rel = new Set();
+    if (sel) A.forEach(e => { if (e.s === sel) rel.add(e.d); if (e.d === sel) rel.add(e.s); });
+    let h = `<div class="fwrap" style="width:${W}px;height:${H}px">`;
+    h += L.titulos.map(t => `<div class="fper" style="left:${xCol(t.c)}px;width:${CW}px">${esc(t.txt)}</div>`).join('');
+    h += `<svg class="fsvg" width="${W}" height="${H}" aria-hidden="true">`;
+    const ligada = e => sel && (e.s === sel || e.d === sel);
+    for (const e of A.slice().sort((a, b) => ligada(a) - ligada(b))) {
+      h += `<g class="ar${ligada(e) ? ' on' : sel ? ' off' : ''}"><path d="${e.path}" stroke="${e.cor}"${e.t === 'C' ? ' stroke-dasharray="5 4"' : ''}/><path class="pt" d="M${e.x2},${e.y2} l-7,-4 v8 z" fill="${e.cor}"/></g>`;
+    }
+    h += '</svg>';
+    for (const k of L.cards) {
+      const o = k.o, st = estado(o);
+      const cls = ['fc', st, k.fonte ? 'fonte' : '', o.fora ? 'fora' : '', sel === o.cod ? 'sel' : '', sel && sel !== o.cod && !rel.has(o.cod) ? 'off' : '', rel.has(o.cod) ? 'rel' : ''].join(' ');
+      const dica = { feita: 'Concluída', livre: 'Liberada: você já tem os pré-requisitos', bloq: 'Bloqueada: falta pré-requisito' }[st];
+      const valor = emHoras && o.opt ? o.ch + ' h' : (o.cr !== '' ? o.cr + ' cr' : '');
+      const sub = k.fonte && o.per ? o.per + 'º' : '';   // período da obrigatória, curto para caber na linha
+      h += `<div class="${cls}" data-c="${esc(o.cod)}" style="left:${xCol(k.c)}px;top:${yLin(k.r, topo)}px;width:${CW}px;height:${CH}px" title="${esc(o.cod + ' ' + o.nome + (o.fora ? '\nRequisito de fora do curso' : '') + '\n' + dica + '\nClique para ver as ligações')}">
+        <button type="button" class="ck" aria-label="${st === 'feita' ? 'Desmarcar' : 'Marcar'} ${esc(o.cod)} como concluída" title="${st === 'feita' ? 'Desmarcar como concluída' : 'Marcar como concluída'}">${st === 'feita' ? '✓' : ''}</button>
+        <b>${esc(o.cod)} <small>${esc(valor)}${sub ? ' · ' + sub : ''}</small></b><span>${esc(o.nome)}</span></div>`;
+    }
+    return h + '</div>';
+  }
+
+  // ---------- Página ----------
   function render() {
     const el = $('#flx');
-    if (!dados) { el.innerHTML = `<p class="mut">${erro ? 'Fluxogramas não carregaram: ' + esc(erro) : 'Carregando fluxogramas...'}</p>`; return; }
-    if (!cur) cur = escolherPadrao(ctx.salvo().curriculo);
-    $('#fcur').innerHTML = '<option value="">Escolha o seu currículo</option>' + dados.curriculos.map(c => `<option value="${esc(c.id)}"${cur && c.id === cur.id ? ' selected' : ''}>${esc(rotulo(c))}</option>`).join('');
-    if (!cur) { el.innerHTML = '<p class="mut">Escolha o seu currículo na lista acima, ou importe o histórico em PDF para o site descobrir sozinho.</p>'; $('#fprog').innerHTML = ''; return; }
+    if (!indice) { el.innerHTML = `<p class="mut">${erro ? 'Fluxogramas não carregaram: ' + esc(erro) : 'Carregando fluxogramas...'}</p>`; return; }
+    $('#fcur').innerHTML = '<option value="">Escolha o seu currículo</option>' + indice.curriculos.map(c => `<option value="${esc(c.id)}"${cur && c.id === cur.id ? ' selected' : ''}>${esc(rotulo(c))}</option>`).join('');
+    if (!cur) {
+      el.innerHTML = `<p class="mut">${erro ? esc(erro) + '. ' : ''}Escolha o seu currículo na lista acima, ou importe o histórico em PDF para o site descobrir sozinho.</p>`;
+      $('#fprog').innerHTML = ''; $('#ftab').innerHTML = ''; $('#fdet').hidden = true; return;
+    }
 
     // Barra de progresso: porcentagem e, entre parênteses, créditos feitos / créditos totais.
     const p = progresso(), pct = p.total ? Math.round(100 * p.feito / p.total) : 0;
-    const nomes = { o: 'Obrigatórias', r: 'Escolha restrita', c: 'Escolha condicionada', l: 'Livre escolha' };
-    $('#fprog').innerHTML = `<div class="pbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" title="Créditos concluídos que contam para a formatura"><div style="width:${pct}%"></div><span>${pct}% (${p.feito}/${p.total} créditos)</span></div>
-      <div class="pcats">${Object.entries(p.cat).filter(([, v]) => v.exige).map(([k, v]) => `<div class="pcat" title="${esc(nomes[k])}: ${v.feito} créditos aprovados${v.feito > v.exige ? ', dos quais ' + v.exige + ' contam' : ''}"><b>${nomes[k]}</b><div class="mini"><div style="width:${Math.round(100 * v.conta / v.exige)}%"></div></div><small>${v.conta}/${v.exige}</small></div>`).join('')}</div>
-      ${p.fora ? `<p class="mut pnota">${p.fora} créditos do total são de outros requisitos (atividades complementares), que o fluxograma não acompanha.</p>` : ''}`;
+    const nomes = { o: 'Obrigatórias', r: 'Escolha restrita', c: 'Escolha condicionada', l: 'Livre escolha', a: 'Atividades' };
+    const mini = ['o', 'r', 'c', 'l', 'a'].filter(k => p.cat[k].exige).map(k => {
+      // Na barrinha, obrigatórias e suplementares (projeto, estágio) aparecem juntas.
+      const c = k === 'o' ? { conta: p.cat.o.conta + p.cat.s.conta, exige: p.cat.o.exige + p.cat.s.exige, feito: p.cat.o.feito + p.cat.s.feito } : p.cat[k];
+      const un = k === 'a' ? ' h' : '';
+      return `<div class="pcat" title="${esc(nomes[k])}: ${c.feito}${un} concluídos${c.feito > c.exige ? ', dos quais ' + c.exige + un + ' contam' : ''}"><b>${nomes[k]}</b><div class="mini"><div style="width:${Math.round(100 * c.conta / c.exige)}%"></div></div><small>${c.conta}/${c.exige}${un}</small></div>`;
+    }).join('');
+    $('#fprog').innerHTML = `<div class="pbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" title="Créditos concluídos que contam para a formatura"><div style="width:${pct}%"></div><span>${pct}% (${p.feito}/${p.total} créditos)</span></div><div class="pcats">${mini}</div>`;
 
-    const L = layout(), A = setas(L);
-    const rel = new Set();
-    if (sel) A.forEach(e => { if (e.s === sel) rel.add(e.alvo); if (e.alvo === sel) rel.add(e.s); });
-    let h = `<div class="fwrap" style="width:${L.W}px;height:${L.H}px">`;
-    // Títulos dos períodos.
-    h += L.per.map((p, ci) => `<div class="fper" style="left:${xCol(ci)}px;width:${CW}px">${p ? p + 'º período' : 'Sem período'}</div>`).join('');
-    // Setas atrás dos cartões. A selecionada e as dela ficam por cima e mais grossas.
-    h += `<svg class="fsvg" width="${L.W}" height="${L.H}" aria-hidden="true">`;
-    const ordem = A.slice().sort((a, b) => (sel && (a.s === sel || a.alvo === sel)) - (sel && (b.s === sel || b.alvo === sel)));
-    for (const e of ordem) {
-      const on = sel && (e.s === sel || e.alvo === sel), off = sel && !on;
-      h += `<g class="ar${on ? ' on' : ''}${off ? ' off' : ''}"><path d="${e.d}" stroke="${e.cor}"${e.t === 'C' ? ' stroke-dasharray="5 4"' : ''}/><path class="pt" d="M${e.x2},${e.y2} l-7,-4 v8 z" fill="${e.cor}"/></g>`;
-    }
-    h += '</svg>';
-    // Cartões.
-    for (const o of cur.obrig) {
-      const q = L.pos[o.cod], st = estado(o);
-      const cls = ['fc', st, sel === o.cod ? 'sel' : '', sel && sel !== o.cod && !rel.has(o.cod) ? 'off' : '', rel.has(o.cod) ? 'rel' : ''].join(' ');
-      const dica = { feita: 'Concluída', livre: 'Liberada: você já tem os pré-requisitos', bloq: 'Bloqueada: falta pré-requisito' }[st];
-      h += `<div class="${cls}" data-c="${esc(o.cod)}" style="left:${xCol(q.c)}px;top:${yLin(q.r)}px;width:${CW}px;height:${CH}px" title="${esc(o.cod + ' ' + o.nome + '\n' + dica + '\nClique para ver as ligações')}">
-        <button type="button" class="ck" aria-label="${st === 'feita' ? 'Desmarcar' : 'Marcar'} ${esc(o.cod)} como concluída" title="${st === 'feita' ? 'Desmarcar como concluída' : 'Marcar como concluída'}">${st === 'feita' ? '✓' : ''}</button>
-        <b>${esc(o.cod)} <small>${o.cr} cr</small></b><span>${esc(o.nome)}</span></div>`;
-    }
-    el.innerHTML = h + '</div>';
+    // Seções na ordem do fluxograma impresso.
+    const secao = (titulo, extra, L, horas, desc) => `<h3 class="fsec">${titulo}${extra ? ' <small>' + extra + '</small>' : ''}</h3>${desc ? '<p class="mut fdesc">' + desc + '</p>' : ''}<div class="fscroll">${desenharSecao(L, horas)}</div>`;
+    let h = secao('Disciplinas obrigatórias', '', layoutObrig(), false);
+    const cond = cur.opt.filter(o => o.tipo === 'c');
+    if (cond.length) h += secao('Optativas de escolha condicionada', `${p.cat.c.conta}/${p.cat.c.exige} créditos`, layoutOpt(cond), false, 'À esquerda, as disciplinas exigidas por elas.');
+    const grupos = [...new Set(cur.opt.filter(o => o.tipo === 'r').map(o => o.grupo || ''))];
+    for (const g of grupos.filter(g => !cur.horasGrupo.has(g)))
+      h += secao('Optativas de escolha restrita' + (g ? ' (' + esc(g) + ')' : ''), `${p.cat.r.conta}/${p.cat.r.exige} créditos`, layoutOpt(cur.opt.filter(o => o.tipo === 'r' && (o.grupo || '') === g)), false, 'Requisitos de outros cursos aparecem à esquerda, com contorno azul.');
+    for (const g of grupos.filter(g => cur.horasGrupo.has(g)))
+      h += secao('Atividades complementares' + (g ? ' (' + esc(g) + ')' : ''), `${p.cat.a.conta}/${p.cat.a.exige} horas`, layoutOpt(cur.opt.filter(o => o.tipo === 'r' && (o.grupo || '') === g)), true, 'Não valem créditos: contam horas. Marque as que você já fez.');
+    el.innerHTML = h;
+    tabela(p);
     detalhe();
+  }
+
+  // Tabela final, como os "Critérios para conclusão do curso" do fluxograma do DEL.
+  function tabela(p) {
+    const ex = cur.exige;
+    const linhas = [
+      ['o', 'Disciplinas obrigatórias'], ['s', 'Requisitos curriculares suplementares'],
+      ['c', 'Optativas de escolha condicionada'], ['r', 'Optativas de escolha restrita'],
+      ['a', 'Atividades complementares (horas)'], ['l', 'Optativas de livre escolha'],
+    ].filter(([k]) => (ex[k] || {}).cr || (ex[k] || {}).h);
+    const nome = c => (cur.porCod[c] || {}).nome || '';
+    // O SIGA soma as horas das atividades (ACE) às da escolha restrita. Na tabela elas aparecem
+    // separadas, como no fluxograma do DEL (EEC: 525 h = 120 h de disciplinas + 405 h de ACE).
+    const horas = k => k === 'r' ? ((ex.r || {}).h || 0) - ((ex.a || {}).h || 0) : (ex[k] || {}).h;
+    const row = ([k, n]) => {
+      const c = p.cat[k], un = k === 'a' ? ' h' : '';
+      const falta = Math.max(0, c.exige - c.conta);
+      const lista = c.lista.length ? `<small>${c.lista.sort().map(x => esc(x) + (nome(x) ? ' ' + esc(nome(x)) : '')).join(', ')}</small>` : '';
+      return `<tr><td data-l="Item">${n}${lista}</td><td data-l="Exigido" class="num">${c.exige}${un}</td><td data-l="Concluído" class="num">${c.conta}${un}${c.feito > c.exige ? ` <small>(${c.feito}${un} feitos)</small>` : ''}</td><td data-l="Falta" class="num ${falta ? 'falta' : 'ok'}">${falta ? falta + un : '✓'}</td><td data-l="Horas mínimas" class="num">${horas(k) || ''}</td></tr>`;
+    };
+    const falta = p.total - p.feito;
+    $('#ftab').innerHTML = `<h3 class="fsec">Critérios para conclusão do curso</h3>
+      <div class="scroll"><table class="tcrit stack"><thead><tr><th>Item do currículo</th><th class="num">Exigido</th><th class="num">Concluído</th><th class="num">Falta</th><th class="num">Horas mínimas</th></tr></thead>
+      <tbody>${linhas.map(row).join('')}</tbody>
+      <tfoot><tr><td data-l="Item">Total em créditos</td><td data-l="Exigido" class="num">${p.total}</td><td data-l="Concluído" class="num">${p.feito}</td><td data-l="Falta" class="num ${falta ? 'falta' : 'ok'}">${falta || '✓'}</td><td data-l="Horas mínimas" class="num">${(ex.t || {}).h || ''}</td></tr></tfoot></table></div>`;
   }
 
   // Painel com requisitos e o que a disciplina libera, para quem prefere ler a seguir setas.
   function detalhe() {
     const box = $('#fdet');
-    const o = sel && cur.obrig.find(x => x.cod === sel);
-    if (!o) { box.hidden = true; return; }
-    const libera = cur.obrig.filter(x => x.req.some(([r]) => origens(x, r).includes(o.cod)));
+    if (!sel || !cur) { box.hidden = true; return; }
+    const o = cur.porCod[sel];
+    if (!o) { box.innerHTML = `<b>${esc(sel)}</b><small>Disciplina de outro curso, exigida por optativas deste currículo. Marque como concluída se você já foi aprovado nela.</small>`; box.hidden = false; return; }
+    const libera = [...cur.obrig, ...cur.opt].filter(x => x.req.some(([r]) => origens(x, r).includes(o.cod)));
     const linha = ([r, t]) => {
-      const ok = cumprido(o, r), v = verificavel(o, r);
+      const ok = cumprido(o, r), ver = o.opt || verificavel(o, r);
       const alts = (o.eq && o.eq[r]) || [];
-      return `<li class="${ok ? 'ok' : v ? 'no' : 'mut'}">${ok ? '✓' : v ? '✗' : '?'} ${esc(r)} ${t === 'C' ? '(co-requisito)' : ''}${alts.length ? `<small> ou ${alts.map(a => esc(a.join(' + '))).join(' ou ')}</small>` : ''}${v ? '' : '<small> fora deste currículo, não verificado</small>'}</li>`;
+      return `<li class="${ok ? 'ok' : ver ? 'no' : 'mut'}">${ok ? '✓' : ver ? '✗' : '?'} ${esc(r)}${cur.porCod[r] ? ' ' + esc(cur.porCod[r].nome) : ''} ${t === 'C' ? '(co-requisito)' : ''}${alts.length ? `<small> ou ${alts.map(a => esc(a.join(' + '))).join(' ou ')}</small>` : ''}${ver ? '' : '<small> fora deste currículo, não verificado</small>'}</li>`;
     };
-    box.innerHTML = `<b>${esc(o.cod)} · ${esc(o.nome)}</b><small>${o.per}º período · ${o.cr} créditos</small>
+    const tipo = o.opt ? { r: 'Optativa de escolha restrita', c: 'Optativa de escolha condicionada', l: 'Livre escolha' }[o.tipo] + (o.grupo ? ' (' + o.grupo + ')' : '') : (o.rcs ? 'Requisito curricular suplementar' : 'Obrigatória') + ' · ' + o.per + 'º período';
+    box.innerHTML = `<b>${esc(o.cod)} · ${esc(o.nome)}</b><small>${esc(tipo)} · ${o.cr} créditos · ${o.ch} h</small>
       <p>Exige</p><ul>${o.req.length ? o.req.map(linha).join('') : '<li class="mut">Nenhum requisito</li>'}</ul>
-      <p>Libera</p><ul>${libera.length ? libera.map(x => `<li>${esc(x.cod)} ${esc(x.nome)}</li>`).join('') : '<li class="mut">Nenhuma obrigatória</li>'}</ul>`;
+      <p>Libera</p><ul>${libera.length ? libera.map(x => `<li>${esc(x.cod)} ${esc(x.nome)}</li>`).join('') : '<li class="mut">Nada neste currículo</li>'}</ul>`;
     box.hidden = false;
   }
 
   // ---------- Interação ----------
+  // Clique no círculo marca ou desmarca; no resto do cartão seleciona. Vale para todas as seções.
   $('#flx').addEventListener('click', e => {
     const card = e.target.closest('.fc');
     if (!card) { if (sel) { sel = null; render(); } return; }
     const cod = card.dataset.c;
-    if (e.target.closest('.ck')) {
-      feitas.has(cod) ? feitas.delete(cod) : feitas.add(cod);
-      gravar();
-    } else sel = sel === cod ? null : cod;
+    if (e.target.closest('.ck')) { feitas.has(cod) ? feitas.delete(cod) : feitas.add(cod); gravar(); }
+    else sel = sel === cod ? null : cod;
     render();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel && !$('#v3').hidden) { sel = null; render(); } });
-  $('#fcur').addEventListener('change', () => { cur = curriculoPorId($('#fcur').value) || null; sel = null; gravar(); render(); });
+  $('#fcur').addEventListener('change', async () => { await usar($('#fcur').value); idDesejado = cur ? cur.id : null; gravar(); });
 
   function gravar() {
     ctx.gravar({ curriculo: cur ? cur.id : '', feitas: [...feitas].sort(), extras });
   }
 
   // ---------- Importar histórico em PDF ----------
-  // O PDF é lido no próprio navegador com o pdf.js. Nada do arquivo é enviado: só os códigos
-  // das disciplinas aprovadas entram no banco. O histórico tem CPF e outros dados pessoais.
+  // O PDF é lido no próprio navegador com o pdf.js. Do arquivo, só entram no banco os códigos das
+  // disciplinas aprovadas e, para as que o site não conhece, os créditos delas.
   let pdfjs = null;
   function carregarPdfJs() {
     if (pdfjs) return pdfjs;
@@ -271,15 +375,14 @@ export function criarFluxograma(ctx) {
     });
     return pdfjs;
   }
-  // Remonta as linhas da página juntando os pedaços de texto que estão na mesma altura.
+  // Remonta as linhas de cada página juntando os pedaços de texto que estão na mesma altura.
   async function textoDoPdf(arquivo) {
     const lib = await carregarPdfJs();
     const pdf = await lib.getDocument({ data: await arquivo.arrayBuffer() }).promise;
     const linhas = [];
     for (let i = 1; i <= pdf.numPages; i++) {
-      const itens = (await (await pdf.getPage(i)).getTextContent()).items;
       const porY = new Map();
-      for (const it of itens) {
+      for (const it of (await (await pdf.getPage(i)).getTextContent()).items) {
         const y = Math.round(it.transform[5] / 2);
         if (!porY.has(y)) porY.set(y, []);
         porY.get(y).push(it);
@@ -289,21 +392,21 @@ export function criarFluxograma(ctx) {
     return linhas.join('\n');
   }
   // Cada disciplina vem numa linha: código, nome, créditos, carga, grau... e a situação final.
-  // Só AP (aprovado) conta. O código tem que ter dígito, para não confundir com nomes em maiúsculas.
+  // Só AP (aprovado) conta. O código precisa ter dígito, para não confundir com nomes em maiúsculas.
   function lerHistorico(txt) {
-    const aprov = new Set(), outras = new Set(), cred = {};
+    const aprov = new Set(), cred = {};
     for (const l of txt.split('\n')) {
       const m = l.match(/\b([A-Z]{3}[A-Z0-9]{3})\b\s+\S.*?\s(AP|RM|RF|RFM)\b/);
-      if (!m || !/\d/.test(m[1])) continue;
-      (m[2] === 'AP' ? aprov : outras).add(m[1]);
-      // CrR (créditos requisitados) é o primeiro número decimal depois do nome da disciplina.
+      if (!m || !/\d/.test(m[1]) || m[2] !== 'AP') continue;
+      aprov.add(m[1]);
+      // CrR (créditos requisitados): primeiro número decimal depois do nome da disciplina.
       const c = l.slice(l.indexOf(m[1]) + 6).match(/\s(\d{1,2}\.\d)\s/);
       if (c) cred[m[1]] = Number(c[1]);
     }
-    // Curso: o histórico traz "NNNNN - Nome do Curso". Procura um currículo com o mesmo nome.
+    // Curso: o histórico traz "NNNNN - Nome do Curso". Procura um currículo com esse nome.
     const tn = norm(txt);
-    const curso = dados.curriculos.filter(c => !/noite|tarde/i.test(c.nome)).find(c => tn.includes(' - ' + norm(c.nome) + '\n') || tn.includes(' - ' + norm(c.nome) + ' '));
-    return { aprov, outras, curso, cred };
+    const curso = indice.curriculos.filter(c => !/noite|tarde/i.test(c.nome)).find(c => tn.includes(' - ' + norm(c.nome) + '\n') || tn.includes(' - ' + norm(c.nome) + ' '));
+    return { aprov, curso, cred };
   }
   $('#fpdf').addEventListener('change', async e => {
     const arq = e.target.files[0]; e.target.value = '';
@@ -314,7 +417,7 @@ export function criarFluxograma(ctx) {
     try {
       importado = lerHistorico(await textoDoPdf(arq));
       if (!importado.aprov.size) { box.innerHTML = '<p>Não encontrei disciplinas aprovadas nesse PDF. Confira se é o histórico do SIGA.</p><button type="button" class="btn" data-x="fechar">Fechar</button>'; return; }
-      const alvo = importado.curso || cur;
+      const alvo = importado.curso ? await carregar(importado.curso.id) : cur;
       const nOb = alvo ? alvo.obrig.filter(o => importado.aprov.has(o.cod)).length : 0;
       box.innerHTML = `<p><b>${importado.aprov.size} disciplinas aprovadas</b> encontradas${alvo ? `, ${nOb} delas obrigatórias de ${esc(rotulo(alvo))}` : ''}.${importado.curso && cur && importado.curso.id !== cur.id ? ' O currículo vai ser trocado para o do histórico.' : ''}</p>
         <p class="mut">Elas serão somadas às que já estão marcadas. Do PDF, só os códigos das disciplinas são guardados.</p>
@@ -323,33 +426,39 @@ export function criarFluxograma(ctx) {
       box.innerHTML = `<p>Não consegui ler o PDF: ${esc(err && err.message || err)}.</p><button type="button" class="btn" data-x="fechar">Fechar</button>`;
     }
   });
-  $('#fimp').addEventListener('click', e => {
+  $('#fimp').addEventListener('click', async e => {
     const x = e.target.dataset.x;
     if (!x) return;
     if (x === 'ok' && importado) {
-      if (importado.curso) cur = importado.curso;
-      importado.aprov.forEach(c => {
-        feitas.add(c);
-        if (dados.creditos[c] == null && importado.cred[c]) extras[c] = importado.cred[c];
-      });
+      const imp = importado;
+      if (imp.curso) { cur = await carregar(imp.curso.id); idDesejado = cur.id; }
+      imp.aprov.forEach(c => { feitas.add(c); if (indice.creditos[c] == null && imp.cred[c]) extras[c] = imp.cred[c]; });
       gravar(); sel = null; render();
-      ctx.status('Histórico importado: ' + importado.aprov.size + ' disciplinas aprovadas.');
+      ctx.status('Histórico importado: ' + imp.aprov.size + ' disciplinas aprovadas.');
     }
     importado = null; $('#fimp').hidden = true;
   });
 
   // ---------- Interface pública ----------
-  return {
-    // Chamado quando o documento da pessoa chega do banco (ou muda em outro aparelho).
+  const api = {
+    // Documento da pessoa chegou do banco (ou mudou em outro aparelho).
     receber(doc) {
       feitas = new Set(Array.isArray(doc && doc.feitas) ? doc.feitas.map(String) : []);
       extras = {};
-      for (const [k, v] of Object.entries((doc && doc.extras) || {})) if (Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= 30) extras[String(k)] = Number(v);
-      if (dados && doc && doc.curriculo && curriculoPorId(doc.curriculo)) cur = curriculoPorId(doc.curriculo);
-      if (!$('#v3').hidden) render();
+      for (const [k, val] of Object.entries((doc && doc.extras) || {})) if (Number(val) > 0 && Number(val) <= 30) extras[String(k)] = Number(val);
+      idDesejado = (doc && doc.curriculo) || null;
+      if (!$('#v3').hidden) api.mostrar();
     },
-    // Troca de pessoa (outro nome): começa do zero até o documento dela chegar.
-    reiniciar() { feitas = new Set(); extras = {}; cur = null; sel = null; },
-    async mostrar() { await pronto; render(); },
+    // Troca de pessoa: começa do zero até o documento dela chegar.
+    reiniciar() { feitas = new Set(); extras = {}; cur = null; sel = null; idDesejado = null; },
+    async mostrar() {
+      await pronto;
+      if (indice) {
+        const id = idDesejado || (cur && cur.id) || idPadrao();
+        if (id && (!cur || cur.id !== id)) { await usar(id); return; }
+      }
+      render();
+    },
   };
+  return api;
 }

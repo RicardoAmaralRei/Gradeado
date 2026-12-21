@@ -1,16 +1,20 @@
-"""Gera o fluxogramas.json do Gradeado a partir do scraping do SIRA/SIGA (um JSON por currículo).
+"""Gera os dados da aba Fluxograma a partir do scraping do SIRA/SIGA (um JSON por currículo).
 
 Uso:
-    python tools/gerar_fluxogramas.py PASTA_DOS_JSONS [saida]
+    python tools/gerar_fluxogramas.py PASTA_DOS_JSONS [pasta_de_saida]
 
-Para cada currículo guarda só o que a aba Fluxograma precisa:
-  - obrigatórias com período recomendado, créditos e requisitos (P = pré, C = co-requisito);
-  - equivalências de requisitos, que o SIGA aceita no lugar do código pedido
-    (ex.: "EEL330 = FIM230 + FIN231" quer dizer que FIM230 e FIN231 juntas valem por EEL330);
-  - a categoria de cada optativa (restrita, condicionada, livre), para somar créditos;
-  - os créditos exigidos por categoria (requisitos de integralização).
-E, fora dos currículos, um mapa código -> créditos de todas as disciplinas, para contar
-como livre escolha uma disciplina aprovada que não pertence ao currículo.
+Saída (padrão: fluxogramas/ na raiz do repositório):
+  - index.json: lista de currículos (id, nome, versão) e um mapa código -> créditos de todas as
+    disciplinas, usado para contar como livre escolha o que não pertence ao currículo;
+  - um arquivo por currículo (<id>.json), carregado só quando a pessoa escolhe aquele currículo.
+    Assim o site baixa uns 30 a 80 KB em vez de tudo de uma vez.
+
+Cada currículo guarda:
+  - obrigatórias com período, créditos, requisitos (P = pré, C = co-requisito), equivalências
+    e a marca "rcs" nas que são Requisitos Curriculares Suplementares (projeto, estágio...);
+  - optativas com categoria (r = escolha restrita, c = condicionada, l = livre), grupo,
+    créditos, carga horária e requisitos;
+  - o exigido por categoria, em créditos e em horas.
 """
 
 # ---------- Imports ----------
@@ -20,33 +24,27 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-# Categoria de optativa no scraping -> letra curta usada no JSON do site.
 TIPO = {"optativa_escolha_restrita": "r", "optativa_escolha_condicionada": "c", "eletiva_livre_escolha": "l"}
+# Requisitos Curriculares Suplementares têm código com letra na 4ª posição (EEWX00, EEWU00, EELX00).
+# Conferido nos 37 currículos: a soma dos créditos dessas obrigatórias bate com o exigido pelo SIGA.
+RCS = re.compile(r"^[A-Z]{3}[A-Z]\d\d$")
 
 
-# ---------- Leitura de um currículo ----------
-def creditos_exigidos(curso):
-    """Lê os requisitos de integralização e devolve {categoria: créditos}."""
+# ---------- Funções auxiliares ----------
+def exigido(curso):
+    """Requisitos de integralização -> {categoria: {"cr": créditos, "h": horas mínimas}}."""
     out = {}
     for r in curso.get("requisitos_integralizacao", []):
-        item, cr = r.get("item", ""), r.get("creditos") or 0
-        if "Obrigat" in item:
-            out["o"] = cr
-        elif "Restrita" in item:
-            out["r"] = cr
-        elif "Condicionada" in item:
-            out["c"] = cr
-        elif "Livre" in item:
-            out["l"] = cr
-        elif "Suplementar" in item:
-            out["s"] = cr
-        elif item == "Total":
-            out["t"] = cr
+        item = r.get("item", "")
+        k = ("o" if "Obrigat" in item else "s" if "Suplementar" in item else "r" if "Restrita" in item
+             else "c" if "Condicionada" in item else "l" if "Livre" in item else "t" if item == "Total" else None)
+        if k:
+            out[k] = {"cr": r.get("creditos") or 0, "h": r.get("minimo_horas") or 0}
     return out
 
 
 def equivalencias(lista):
-    """["EEL330 = FIM230 + FIN231", "EEL330 = FIN231"] -> {"EEL330": [["FIM230","FIN231"], ["FIN231"]]}"""
+    """["EEL330 = FIM230 + FIN231"] -> {"EEL330": [["FIM230", "FIN231"]]}"""
     out = {}
     for e in lista or []:
         m = re.match(r"\s*(\S+)\s*=\s*(.+)", e)
@@ -55,55 +53,87 @@ def equivalencias(lista):
     return out
 
 
+def disciplina(x):
+    """Campos comuns a obrigatórias e optativas, sem chaves vazias para o arquivo ficar menor."""
+    o = {"cod": x["codigo"], "nome": x["nome"], "cr": x.get("creditos") or 0,
+         "ch": (x.get("carga_horaria") or {}).get("total") or 0}
+    req = [[r["codigo"], r["tipo"]] for r in x.get("requisitos", [])]
+    if req:
+        o["req"] = req
+    eq = equivalencias(x.get("equivalencias_requisitos"))
+    if eq:
+        o["eq"] = eq
+    return o
+
+
+# ---------- Um currículo ----------
 def ler_curriculo(arq, item):
     d = json.loads(arq.read_text(encoding="utf-8"))
-    obrig, opt = [], {}
+    obrig, opt = [], []
     for x in d["disciplinas"]:
-        tipo = x["classificacao"]["tipo"]
-        if tipo == "obrigatoria":
-            reqs = [[r["codigo"], r["tipo"]] for r in x.get("requisitos", [])]
-            o = {"cod": x["codigo"], "nome": x["nome"], "cr": x.get("creditos") or 0,
-                 "per": x["classificacao"].get("periodo_recomendado") or 0, "req": reqs}
-            eq = equivalencias(x.get("equivalencias_requisitos"))
-            if eq:
-                o["eq"] = eq
+        cl = x["classificacao"]
+        if cl["tipo"] == "obrigatoria":
+            o = disciplina(x)
+            o["per"] = cl.get("periodo_recomendado") or 0
+            if RCS.match(o["cod"]):
+                o["rcs"] = 1
             obrig.append(o)
-        elif tipo in TIPO:
-            opt[x["codigo"]] = TIPO[tipo]
+        elif cl["tipo"] in TIPO:
+            o = disciplina(x)
+            o["tipo"] = TIPO[cl["tipo"]]
+            if cl.get("grupo"):
+                o["grupo"] = cl["grupo"]
+            opt.append(o)
+
+    ex = exigido(d["curso"])
+    # Grupos de escolha restrita em que nenhuma disciplina vale crédito são de atividades
+    # medidas em horas (ACE, atividades complementares, extensão). As horas exigidas delas são
+    # o mínimo de horas da escolha restrita menos as horas das disciplinas com crédito
+    # (15 h por crédito). Na EEC: 525 h - 8 créditos x 15 h = 405 h, como no fluxograma do DEL.
+    grupos = {}
+    for o in opt:
+        if o["tipo"] == "r":
+            grupos.setdefault(o.get("grupo", ""), []).append(o)
+    horas_grupos = sorted(g for g, l in grupos.items() if l and all(o["cr"] == 0 for o in l))
+    r = ex.get("r", {"cr": 0, "h": 0})
+    ex["a"] = {"cr": 0, "h": max(0, r["h"] - r["cr"] * 15) if horas_grupos else 0}
+
     turno = item.get("turno", "")
-    rotulo = item["nome"] + (f" ({turno})" if turno and turno != "Integral" else "")
     return {
         "id": item["arquivo"].removesuffix(".json"),
         "codigo": item["codigo_curso"],
-        "nome": rotulo,
+        "nome": item["nome"] + (f" ({turno})" if turno and turno != "Integral" else ""),
         "versao": item.get("versao_curriculo", ""),
-        "campus": item.get("campus", ""),
-        "exige": creditos_exigidos(d["curso"]),
+        "exige": ex,
+        "horas_grupos": horas_grupos,
         "obrig": sorted(obrig, key=lambda o: (o["per"], o["cod"])),
-        "opt": opt,
+        "opt": sorted(opt, key=lambda o: o["cod"]),
     }
 
 
 # ---------- Montagem ----------
 def gerar(pasta, saida):
-    pasta = Path(pasta)
+    pasta, saida = Path(pasta), Path(saida)
+    saida.mkdir(parents=True, exist_ok=True)
     indice = json.loads((pasta / "_indice.json").read_text(encoding="utf-8"))
-    curriculos, creditos = [], {}
+    lista, creditos = [], {}
     for item in indice["cursos"]:
         arq = pasta / item["arquivo"]
-        curriculos.append(ler_curriculo(arq, item))
+        cur = ler_curriculo(arq, item)
+        (saida / f'{cur["id"]}.json').write_text(json.dumps(cur, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        lista.append({k: cur[k] for k in ("id", "codigo", "nome", "versao")})
         for x in json.loads(arq.read_text(encoding="utf-8"))["disciplinas"]:
             if x.get("creditos") is not None:
                 creditos[x["codigo"]] = x["creditos"]
-    curriculos.sort(key=lambda c: c["nome"])
-    out = {"meta": {"extraido_em": indice.get("extraido_em"), "fonte": "SIRA/SIGA UFRJ (repositório público)"},
-           "curriculos": curriculos, "creditos": creditos}
-    Path(saida).write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{len(curriculos)} currículos, {len(creditos)} disciplinas com créditos, "
-          f"{Path(saida).stat().st_size / 1024:.0f} KB")
+    lista.sort(key=lambda c: c["nome"])
+    idx = {"meta": {"extraido_em": indice.get("extraido_em"), "fonte": "SIRA/SIGA UFRJ (repositório público)"},
+           "curriculos": lista, "creditos": creditos}
+    (saida / "index.json").write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tam = sum(f.stat().st_size for f in saida.glob("*.json")) / 1024
+    print(f"{len(lista)} currículos em {saida}, {tam:.0f} KB no total")
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    gerar(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else RAIZ / "fluxogramas.json")
+    gerar(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else RAIZ / "fluxogramas")
