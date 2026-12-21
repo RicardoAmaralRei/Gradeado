@@ -1,0 +1,42 @@
+# Publica as regras do Firestore (firestore.rules) no projeto Firebase "grade-comum"
+# sempre que elas mudam na branch main. Assim ninguém precisa colar regras no console.
+#
+# Usa o segredo FIREBASE_SERVICE_ACCOUNT (Settings > Secrets and variables > Actions),
+# com o JSON da conta de serviço gerado no Firebase (Configurações > Contas de serviço).
+# A chave só existe durante a execução, num arquivo temporário apagado no fim.
+name: Publicar regras do Firestore
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - firestore.rules
+      - firebase.json
+      - .github/workflows/firestore-rules.yml
+  workflow_dispatch: {}   # botão "Run workflow" na aba Actions, para publicar à mão
+
+jobs:
+  regras:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Grava a chave num arquivo temporário: o firebase-tools lê a credencial por essa variável.
+      - name: Credencial do Firebase
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "Segredo FIREBASE_SERVICE_ACCOUNT não configurado"; exit 1; fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+
+      - name: Publicar regras
+        run: npx --yes firebase-tools@13 deploy --only firestore:rules --project grade-comum --non-interactive
+
+      - name: Apagar a credencial
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"

@@ -107,7 +107,8 @@ flowchart LR
 | `scripts.js` | Lógica: Firebase, grade, formulário, sugestões e comparação |
 | `fluxograma.js` | Aba Fluxograma: desenho, setas, progresso e leitura do histórico em PDF |
 | `fluxogramas.json` | Obrigatórias, requisitos e créditos exigidos dos 37 currículos de engenharia |
-| `firestore.rules` | Regras de segurança do Firestore, para colar no console do Firebase |
+| `firestore.rules` | Regras de segurança do Firestore. Publicadas sozinhas pela Action ao mudar |
+| `.github/workflows/firestore-rules.yml` | Action que publica as regras no Firebase a cada mudança |
 | `catalogo.json` | Catálogo enxuto de disciplinas e turmas de todas as engenharias, extraído do SIGA |
 | `tools/gerar_catalogo.py` | Script que gera o `catalogo.json` a partir do scraping |
 | `tools/gerar_fluxogramas.py` | Script que gera o `fluxogramas.json` a partir do scraping |
@@ -135,7 +136,7 @@ A pasta precisa ter os arquivos de cada curso e o `_indice.json`. O script grava
 2. Some 0.1 na versão do topo da página (`<span class="ver">` no `index.html`) e troque também o `?v=` dos links de `styles.css`, `scripts.js` e dos ícones. Assim o navegador não usa arquivos antigos do cache.
 3. Envie para a branch `main`. O GitHub Pages publica sozinho em cerca de 1 minuto.
 
-Se a mudança criar um campo novo nas grades, as regras de segurança do Firestore também precisam ser atualizadas no console do Firebase. Sem isso, o banco recusa o salvamento.
+Se a mudança criar um campo novo nas grades, atualize também o `firestore.rules`. A Action **Publicar regras do Firestore** publica as regras no Firebase sozinha a cada envio que mude esse arquivo. Ela usa o segredo `FIREBASE_SERVICE_ACCOUNT` do repositório.
 
 ## Linha do tempo
 
