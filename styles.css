@@ -8,6 +8,9 @@
    LAYOUT: grade à esquerda, formulário à direita; empilha abaixo de 900px */
 :root{color-scheme:dark;--bg:#121418;--pn:#1b1f26;--ln:#343a44;--ink:#eef1f5;--mut:#9aa3af;--acc:#2bb3a3;--bad:#ff5a5a}
 *{box-sizing:border-box;min-width:0}
+/* Garante que o atributo hidden esconda mesmo elementos com display próprio (ex.: .wrap usa grid).
+   Sem isso, a aba Minha grade continuava aparecendo embaixo da aba Comparar. */
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -60,7 +63,6 @@ main{padding:0 max(4vw,14px) 48px}
 /* Alças de 8px no topo e na base do bloco para mudar início e fim. touch-action:none deixa
    arrastar no celular sem rolar a página quando o dedo começa em cima de um bloco. */
 .mine .bl .del{position:absolute;top:3px;right:3px;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:22px;cursor:pointer;opacity:0;transition:opacity .12s}
-.mine .bl b{padding-right:20px}  /* espaço para o X não cobrir o nome */
 .mine .bl:hover .del,.mine .bl .del:focus-visible{opacity:1}
 .mine .bl .del:hover{background:var(--bad)}
 /* Celular não tem "mouse em cima": o X fica sempre visível. */
