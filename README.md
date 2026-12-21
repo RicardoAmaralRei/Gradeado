@@ -1,64 +1,91 @@
 <p align="center">
-  <img src="icon.svg" alt="Ícone do Gradeado" width="96">
-</p>
-
-<h1 align="center">Gradeado</h1>
-
-<p align="center">
-  Monte sua grade de horários da faculdade e descubra, junto com os amigos, onde os horários batem.
+  <img src="docs/banner.svg" alt="Gradeado: monte sua grade, compare com a turma e descubra onde os horários batem" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://ricardoamaralrei.github.io/Gradeado/">ricardoamaralrei.github.io/Gradeado</a>
+  <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-2bb3a3?style=for-the-badge" alt="Site no ar"></a>
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.7-11806f?style=for-the-badge" alt="Versão 2.7">
+  <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
+  <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
 
-![Aba Minha grade](docs/minha-grade.png)
+<p align="center">
+  <b><a href="https://ricardoamaralrei.github.io/Gradeado/">ricardoamaralrei.github.io/Gradeado</a></b>
+</p>
 
-## O que é
+---
 
-O Gradeado é um site simples para uma turma de amigos colocar as matérias do período e comparar as grades lado a lado. Ele mostra quais aulas vocês fazem juntos e em quais horários todos estão livres. Não precisa criar conta: cada pessoa entra com o próprio nome e as grades ficam salvas na nuvem, visíveis na hora para todo mundo da turma.
+## Toda inscrição começa igual
 
-## Funcionalidades
+Abre o SIGA, monta a grade, tira print, manda no grupo. Alguém responde com outro print. Começa a caça: *quem mais vai fazer Computação II na terça?* *Sobra algum horário livre para estudar junto?* Dez prints depois, ninguém sabe mais de nada.
 
-**Minha grade**
+O **Gradeado** acaba com a caça aos prints. Cada um monta a própria grade uma vez, e o site cruza todas sozinho: mostra as aulas que vocês fazem juntos e pinta de verde os horários em que todo mundo está livre.
 
-- Grade semanal de domingo a sábado, das 06h às 23h, no mesmo formato da tela de inscrição do SIGA.
-- Cada matéria tem nome, código, professor (opcional), cor e quantos horários forem necessários.
-- Sugestões ao digitar o nome ou o código da matéria, a partir das matérias dos amigos e do catálogo do SIGA (turmas, professores e horários).
-- Arrastar um bloco muda o dia e o horário da aula. Arrastar a borda de cima ou de baixo muda o início ou o fim.
-- X no canto do bloco para apagar um horário.
-- Desfazer e refazer com Ctrl+Z e Ctrl+Y, ou pelos botões ao lado da lista de matérias.
-- Aviso em vermelho quando duas aulas da mesma pessoa caem no mesmo horário.
+<p align="center">
+  <img src="docs/demo.gif" alt="Demonstração: buscar matéria pelo código, arrastar um bloco para outro horário e abrir a comparação" width="90%">
+</p>
 
-**Comparar**
+<p align="center"><sub>Buscar a matéria pelo código, arrastar um bloco para outro horário e abrir a comparação. Dados de exemplo.</sub></p>
 
-![Aba Comparar](docs/comparar.png)
+## O que dá para fazer
 
-- As grades de todos ficam sobrepostas na mesma semana.
-- A mesma matéria no mesmo horário vira um bloco só, com o nome de todos que fazem.
-- Listras verdes mostram os horários em que todos os marcados estão livres.
-- Listas de "Livres em comum" e "Aulas juntas" embaixo da grade.
-- Filtro por curso e escolha de quem entra na comparação.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-**Geral**
+### Montar a sua grade
 
-- Grades separadas por período letivo (2026.1 a 2035.2).
-- Curso opcional, com a lista das engenharias da UFRJ.
-- Descrição de cada botão ao deixar o mouse parado em cima.
+- Grade semanal de domingo a sábado, das 06h às 23h, no mesmo formato da tela de inscrição do SIGA
+- Busca pelo **nome ou código** da matéria (EEL170, Cálculo III), com as turmas, professores e horários do SIGA
+- **Arraste** um bloco para mudar o dia ou o horário e puxe as bordas para mudar a duração
+- **X** no canto do bloco para apagar um horário
+- **Ctrl+Z** e **Ctrl+Y** para desfazer e refazer
+- Contorno vermelho quando duas aulas suas caem no mesmo horário
+
+</td>
+<td width="50%" valign="top">
+
+### Comparar com a turma
+
+- Todas as grades sobrepostas na mesma semana
+- A mesma matéria no mesmo horário vira **um bloco só**, com o nome de todos que fazem
+- **Listras verdes** nos horários em que todos os marcados estão livres
+- Listas de *Livres em comum* e *Aulas juntas*
+- Filtro por curso e escolha de quem entra na comparação
+- Grades separadas por **período**, de 2026.1 a 2035.2
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="docs/comparar.png" alt="Aba Comparar com as grades de três pessoas sobrepostas" width="90%">
+</p>
 
 ## Como usar
 
-1. Abra o link da turma que foi enviado no grupo. Ele termina em `?t=` seguido do código da turma.
-2. Digite seu nome. Use sempre o mesmo nome, no PC ou no celular, para abrir a mesma grade.
-3. Escolha o período no topo da página.
-4. Adicione suas matérias. Comece a digitar o nome ou o código e escolha uma das sugestões, ou preencha à mão.
-5. Vá na aba **Comparar** para ver as grades dos amigos.
+| Passo | O que fazer |
+|:---:|---|
+| **1** | Abra o link da turma que foi enviado no grupo. Ele termina em `?t=` seguido do código da turma |
+| **2** | Digite seu nome. Use sempre o mesmo, no PC ou no celular, para abrir a mesma grade |
+| **3** | Escolha o período no topo da página |
+| **4** | Comece a digitar o nome ou o código da matéria e escolha uma sugestão, ou preencha à mão |
+| **5** | Abra a aba **Comparar** e veja onde os horários batem |
 
-O código da turma funciona como uma senha simples: só quem tem o link completo vê as grades. Por isso, não publique o link com o código em lugares abertos.
+> **Sobre o código da turma.** Ele funciona como uma senha simples: só quem tem o link completo vê as grades. Não publique o link com o código em lugares abertos.
 
-## Estrutura do projeto
+## Por dentro
 
-| Arquivo | Conteúdo |
+O Gradeado é HTML, CSS e JavaScript puros, sem etapa de build. O GitHub Pages serve os arquivos e o Cloud Firestore guarda as grades e avisa todo mundo em tempo real quando alguém muda a sua.
+
+```mermaid
+flowchart LR
+    A["Você e seus amigos<br/>(navegador)"] -->|abrem o link da turma| B["GitHub Pages<br/>index.html, styles.css, scripts.js"]
+    B -->|lê o catálogo| C["grade-eec-ufrj.json<br/>disciplinas e turmas do SIGA"]
+    B <-->|salva e escuta em tempo real| D[("Cloud Firestore<br/>turmas / período / grades")]
+```
+
+| Arquivo | Para que serve |
 |---|---|
 | `index.html` | Estrutura da página |
 | `styles.css` | Visual do site |
@@ -67,21 +94,42 @@ O código da turma funciona como uma senha simples: só quem tem o link completo
 | `icon.svg` e `icon.png` | Ícone do site |
 | `docs/` | Imagens deste README |
 
-O site é HTML, CSS e JavaScript puros, sem etapa de build. Ele é publicado pelo GitHub Pages a partir da branch `main`, e as grades ficam no Cloud Firestore, do Firebase.
+### Atualizar o catálogo do SIGA
+
+O `grade-eec-ufrj.json` veio de um scraping do repositório de currículos e da grade horária pública do SIRA, da UFRJ. A versão atual cobre Engenharia Eletrônica e de Computação (EEC) e Engenharia de Computação e Informação (ECI), com as turmas de **2026.2**.
+
+Para atualizar, basta trocar o arquivo por um novo no mesmo formato, com o mesmo nome. O site lê o arquivo do jeito que ele vem, sem mexer no código.
 
 ## Como contribuir
 
-1. Faça as mudanças nos arquivos e teste abrindo o site.
-2. Some 0.1 na versão que aparece no topo da página (`<span class="ver">` no `index.html`). Troque também o `?v=` dos links de `styles.css`, `scripts.js` e dos ícones, para o navegador não usar arquivos antigos do cache.
+1. Faça as mudanças e teste abrindo o site.
+2. Some 0.1 na versão do topo da página (`<span class="ver">` no `index.html`) e troque também o `?v=` dos links de `styles.css`, `scripts.js` e dos ícones. Assim o navegador não usa arquivos antigos do cache.
 3. Envie para a branch `main`. O GitHub Pages publica sozinho em cerca de 1 minuto.
 
-Se a mudança envolver um campo novo nas grades, as regras de segurança do Firestore também precisam ser atualizadas no console do Firebase. Sem isso, o banco recusa o salvamento.
+Se a mudança criar um campo novo nas grades, as regras de segurança do Firestore também precisam ser atualizadas no console do Firebase. Sem isso, o banco recusa o salvamento.
 
-## Atualizar o catálogo do SIGA
+## Linha do tempo
 
-O arquivo `grade-eec-ufrj.json` foi gerado por scraping do repositório de currículos e da grade horária pública do SIRA, da UFRJ. A versão atual tem as disciplinas de Engenharia Eletrônica e de Computação (EEC) e de Engenharia de Computação e Informação (ECI), com as turmas de 2026.2.
-
-Para atualizar, basta substituir o arquivo por um novo no mesmo formato, mantendo o nome `grade-eec-ufrj.json`. O site lê o arquivo do jeito que ele vem, sem precisar mudar o código.
+| Versão | O que chegou |
+|:---:|---|
+| 1.0 | Primeira versão no GitHub Pages com Firebase |
+| 1.1 | Horários em 24h e fim automático duas horas depois do início |
+| 1.2 | Mesma matéria vira um bloco só e blocos sozinhos ocupam a coluna inteira |
+| 1.3 | Horário e nomes cabendo dentro do bloco |
+| 1.4 | Professor da matéria, em itálico |
+| 1.5 | Arrastar e redimensionar as aulas |
+| 1.6 | Número da versão no topo |
+| 1.7 | Nome Gradeado e ícone novo |
+| 1.8 | Curso opcional e filtro por curso |
+| 1.9 | Ícone ao lado do nome |
+| 2.0 | Sugestões de matérias dos amigos e grades por período |
+| 2.1 | Períodos até 2035.2 |
+| 2.2 | Catálogo do SIGA com busca por código ou nome |
+| 2.3 | Descrição dos botões ao passar o mouse |
+| 2.4 | Ctrl+Z, Ctrl+Y e X para apagar no bloco |
+| 2.5 | Código separado em HTML, CSS e JavaScript |
+| 2.6 | README e correção da aba Comparar |
+| 2.7 | README novo, com banner e demonstração |
 
 ## Referências
 
@@ -90,3 +138,5 @@ FIREBASE. **Cloud Firestore**. Mountain View: Google, [s.d.]. Disponível em: ht
 GITHUB. **GitHub Pages documentation**. San Francisco: GitHub, [s.d.]. Disponível em: https://docs.github.com/pages. Acesso em: 21 dez. 2026.
 
 UNIVERSIDADE FEDERAL DO RIO DE JANEIRO. **Sistema Integrado de Gestão Acadêmica: grade horária e repositório de currículos**. Rio de Janeiro: UFRJ, 2026. Disponível em: https://siga.ufrj.br/sira/. Acesso em: 8 dez. 2026.
+
+<p align="center"><sub>Feito na UFRJ, por quem já cansou de comparar grade por print.</sub></p>
