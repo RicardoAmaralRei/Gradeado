@@ -41,9 +41,9 @@ h1{display:flex;align-items:center;gap:.35em;margin:0;font-size:clamp(24px,4vw,3
 #st.err{color:var(--bad)}
 </style>
 <!-- Versão do site: somar 0.1 a cada mudança publicada. -->
-<header><div><span class="ver">v2.1</span><h1><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#11806f"/><stop offset="1" stop-color="#58d1a0"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/><rect x="10" y="10" width="44" height="44" rx="6" fill="#121418"/><rect x="14" y="14" width="10" height="16" rx="3" fill="#c77dd8"/><rect x="27" y="22" width="10" height="16" rx="3" fill="#2aa7c9"/><rect x="40" y="14" width="10" height="12" rx="3" fill="#ec6f63"/><rect x="40" y="34" width="10" height="16" rx="3" fill="#e8b04a"/><rect x="14" y="36" width="10" height="14" rx="3" fill="#3fbf86"/></svg>Gradeado</h1></div>
-<div class="topo"><label class="per">Período<select id="per" aria-label="Período"></select></label>
-<nav class="tabs"><button id="t1" aria-selected="true">Minha grade</button><button id="t2" aria-selected="false">Comparar</button></nav></div></header>
+<header><div><span class="ver">v2.3</span><h1><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#11806f"/><stop offset="1" stop-color="#58d1a0"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/><rect x="10" y="10" width="44" height="44" rx="6" fill="#121418"/><rect x="14" y="14" width="10" height="16" rx="3" fill="#c77dd8"/><rect x="27" y="22" width="10" height="16" rx="3" fill="#2aa7c9"/><rect x="40" y="14" width="10" height="12" rx="3" fill="#ec6f63"/><rect x="40" y="34" width="10" height="16" rx="3" fill="#e8b04a"/><rect x="14" y="36" width="10" height="14" rx="3" fill="#3fbf86"/></svg>Gradeado</h1></div>
+<div class="topo"><label class="per">Período<select id="per" title="Escolhe o período letivo. Cada período tem grades separadas" aria-label="Período"></select></label>
+<nav class="tabs"><button id="t1" aria-selected="true" title="Mostra e edita a sua grade">Minha grade</button><button id="t2" aria-selected="false" title="Sobrepõe as grades dos amigos para ver horários em comum">Comparar</button></nav></div></header>
 <div id="st">Carregando...</div>
 
 <style>
@@ -92,7 +92,7 @@ main{padding:0 max(4vw,14px) 48px}
  .cores button[aria-pressed=true]{border-color:var(--ink)}
  .cores input{width:40px;height:34px;padding:0;border:0;background:none;cursor:pointer}
  .slot{display:grid;grid-template-columns:1fr 1fr 1fr 40px;gap:6px;margin-bottom:8px;align-items:end}
- .slot select,.slot input{margin:0}
+ .slot select,.slot input{margin:0;padding-inline:6px 2px}  /* menos margem interna: "08:00" cabe inteiro na coluna */
  .btn{border:0;border-radius:9px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600;background:#2a3039}
  .btn.pri{background:var(--acc);color:#06221d}.btn.ghost{background:none;color:var(--mut)}
  .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -102,20 +102,20 @@ main{padding:0 max(4vw,14px) 48px}
  #lista span{flex:1;overflow-wrap:anywhere}#lista small{color:var(--mut);display:block}
  </style>
  <div class="pn">
-  <label>Seu nome<input type="text" id="nome" maxlength="30" placeholder="Use sempre o mesmo nome"></label>
+  <label>Seu nome<input type="text" id="nome" title="Sua grade fica salva neste nome. Use sempre o mesmo" maxlength="30" placeholder="Use sempre o mesmo nome"></label>
   <p style="font-size:13px;color:var(--mut);margin:-6px 0 14px">Sua grade fica guardada nesse nome. Digite o mesmo nome no celular ou no PC para abrir a mesma grade.</p>
-  <label>Curso (opcional)<select id="curso"></select></label>
+  <label>Curso (opcional)<select id="curso" title="Seu curso (opcional). Serve para filtrar na aba Comparar"></select></label>
   <form id="f">
    <h2 id="ft">Nova matéria</h2>
-   <div class="sug-box"><label>Nome da matéria<input type="text" id="fn" maxlength="40" required placeholder="Computação II EL1" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug"></label>
+   <div class="sug-box"><label>Nome da matéria<input type="text" id="fn" title="Digite o nome ou o código da matéria. Aparecem sugestões dos amigos e do SIGA" maxlength="40" required placeholder="Nome ou código (ex.: EEL170)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug"></label>
    <ul id="sug" role="listbox" hidden></ul></div>
-   <label>Professor (opcional)<input type="text" id="fp" maxlength="40" placeholder="Nome do professor"></label>
+   <label>Professor (opcional)<input type="text" id="fp" title="Nome do professor (opcional). Aparece em itálico no bloco" maxlength="40" placeholder="Nome do professor"></label>
    <span style="font-size:14px;color:var(--mut)">Cor</span>
    <div class="cores" id="fc"></div>
    <span style="font-size:14px;color:var(--mut)">Horários (dia, início, fim)</span>
    <div id="fa" style="margin-top:6px"></div>
-   <button type="button" class="btn" id="addA">+ Horário</button>
-   <div class="row"><button class="btn pri">Salvar matéria</button><button type="button" class="btn ghost" id="cancel">Cancelar</button></div>
+   <button type="button" class="btn" id="addA" title="Adiciona mais um dia e horário para esta matéria">+ Horário</button>
+   <div class="row"><button class="btn pri" title="Salva a matéria na sua grade. Os amigos veem na hora">Salvar matéria</button><button type="button" class="btn ghost" id="cancel" title="Descarta o que está no formulário e volta para uma matéria nova">Cancelar</button></div>
   </form>
   <ul id="lista"></ul>
  </div>
@@ -132,7 +132,7 @@ main{padding:0 max(4vw,14px) 48px}
  .leg{font-size:14px;color:var(--mut);margin:0 0 10px}
  </style>
  <p class="leg">Marque quem entra na comparação. A mesma matéria no mesmo horário vira um bloco só. Listras verdes são horários em que todos os marcados estão livres.</p>
- <label style="max-width:360px">Filtrar por curso<select id="fcurso"></select></label>
+ <label style="max-width:360px">Filtrar por curso<select id="fcurso" title="Mostra só as pessoas do curso escolhido"></select></label>
  <div class="pes" id="pes"></div>
  <div class="gbox" id="g2"></div>
  <div class="res">
@@ -194,7 +194,7 @@ $('#curso').innerHTML='<option value="">Não informar</option>'+opCursos();
 let filtroCurso='';  // '' = todos, '-' = sem curso informado, ou o nome do curso
 
 // ---------- Períodos ----------
-// Cada período tem suas próprias grades no banco. As grades criadas antes da v2.1 ficaram em
+// Cada período tem suas próprias grades no banco. As grades criadas antes da v2.3 ficaram em
 // turmas/{t}/grades e são tratadas como o período LEGADO, sem precisar migrar nada.
 // Os demais ficam em turmas/{t}/periodos/{p}/grades.
 // Suposição: as grades atuais são do período de inscrição 2027.1. Se forem de outro, troque aqui.
@@ -228,7 +228,7 @@ function grade(el,pessoas,livres){
   if(livres)for(const[a,b]of livres[d])c+=`<div class="free" style="top:${y(a)}px;height:${y(b)-y(a)}px"></div>`;
   for(const e of dispor(eventos(pessoas,d))){
    const sub=uma?hhmm(e.ini)+'–<wbr>'+hhmm(e.fim):e.quem.map(q=>`<span class="q">${esc(q)}</span>`).join('');
-   c+=`<div class="bl${uma&&e.x?' x':''}${e.cols>1?' n':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}</small>${uma?'<i class="h t"></i><i class="h b"></i>':''}</div>`;
+   c+=`<div class="bl${uma&&e.x?' x':''}${e.cols>1?' n':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(uma?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}</small>${uma?'<i class="h t"></i><i class="h b"></i>':''}</div>`;
   }
   h+=`<div class="col" style="height:${H}px">${c}</div>`;
  }
@@ -289,7 +289,7 @@ function conflitos(p,d){
 // ---------- Aba "Minha grade" ----------
 function renderMinha(){
  grade($('#g1'),[mine]);
- $('#lista').innerHTML=mine.materias.length?mine.materias.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${esc(m.nome)}${m.prof?` <em class="pf">Prof. ${esc(m.prof)}</em>`:''}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover">✕</button></li>`).join(''):'<li style="color:var(--mut)">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
+ $('#lista').innerHTML=mine.materias.length?mine.materias.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${m.cod?esc(m.cod)+' · ':''}${esc(m.nome)}${m.prof?` <em class="pf">Prof. ${esc(m.prof)}</em>`:''}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}" title="Abre esta matéria no formulário para alterar">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover" title="Remove esta matéria da sua grade">✕</button></li>`).join(''):'<li style="color:var(--mut)">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
 }
 
 // Horários como lista (select) em vez de <input type="time">: o input nativo segue o
@@ -304,7 +304,7 @@ function opcoesHora(sel){
 
 function linhaHorario(a={dia:1,ini:'08:00',fim:'10:00'}){
  const r=document.createElement('div');r.className='slot';
- r.innerHTML=`<select aria-label="Dia">${DIAS.map((d,i)=>`<option value="${i}"${+a.dia===i?' selected':''}>${d}</option>`).join('')}</select><select aria-label="Início">${opcoesHora(a.ini)}</select><select aria-label="Fim">${opcoesHora(a.fim)}</select><button type="button" class="btn ghost" aria-label="Remover horário">✕</button>`;
+ r.innerHTML=`<select aria-label="Dia" title="Dia da semana">${DIAS.map((d,i)=>`<option value="${i}"${+a.dia===i?' selected':''}>${d}</option>`).join('')}</select><select aria-label="Início" title="Horário de início. O fim vai junto para 2 horas depois">${opcoesHora(a.ini)}</select><select aria-label="Fim" title="Horário de término">${opcoesHora(a.fim)}</select><button type="button" class="btn ghost" aria-label="Remover horário" title="Remove este dia e horário">✕</button>`;
  const[,ini,fim]=r.querySelectorAll('select');
  // Ao mudar o início, o fim vai para início + 2h (duração padrão das aulas), limitado a 23:00.
  // O fim continua editável depois, para aulas de duração diferente.
@@ -314,53 +314,93 @@ function linhaHorario(a={dia:1,ini:'08:00',fim:'10:00'}){
 }
 
 function renderCores(){
- $('#fc').innerHTML=CORES.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Cor ${c}" aria-pressed="${c===corSel}"></button>`).join('')+`<input type="color" id="fcc" value="${corSel}" aria-label="Outra cor">`;
+ $('#fc').innerHTML=CORES.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Cor ${c}" title="Usar esta cor" aria-pressed="${c===corSel}"></button>`).join('')+`<input type="color" id="fcc" value="${corSel}" aria-label="Outra cor" title="Escolher outra cor">`;
 }
 
 function abrirForm(m){
  editando=m?m.id:null;
  $('#ft').textContent=m?'Editar matéria':'Nova matéria';
- $('#fn').value=m?m.nome:'';$('#fp').value=m&&m.prof||'';
+ $('#fn').value=m?m.nome:'';codSel=m&&m.cod||'';$('#fp').value=m&&m.prof||'';
  corSel=m?cor(m.cor):CORES[mine.materias.length%CORES.length];
  renderCores();$('#fa').innerHTML='';
  (m?m.aulas:[undefined]).forEach(a=>linhaHorario(a));
 }
 
+// ---------- Catálogo do SIGA ----------
+// Lê o arquivo do scraping (grade-eec-ufrj.json, na mesma pasta do site no GitHub) no formato
+// em que ele foi gerado. Para atualizar o catálogo, basta trocar esse arquivo por um novo.
+// Se o arquivo não existir, o site funciona igual, só sem as sugestões do catálogo.
+const DIA_SIGA={dom:0,seg:1,ter:2,qua:3,qui:4,sex:5,sab:6};
+let catalogo=[],catPeriodo='';
+// Professores vêm em maiúsculas e com nome completo: vira "Fernanda Oliveira".
+const curto=n=>{const p=String(n).toLowerCase().split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1));return p.length>1?p[0]+' '+p[p.length-1]:p.join('')};
+fetch('grade-eec-ufrj.json').then(r=>r.ok?r.json():null).then(j=>{
+ if(!j||!Array.isArray(j.disciplinas))return;
+ catPeriodo=String(j.meta&&j.meta.periodo_grade_horaria||'').replace('-','.');
+ catalogo=j.disciplinas.map(d=>{
+  const chave=Object.keys(d).find(k=>k.startsWith('turmas'));
+  const turmas=(d[chave]||[]).map(t=>({
+   nome:String(t.nome_turma||''),
+   prof:(t.professores||[]).map(curto).join(' / '),
+   aulas:(t.horarios||[]).map(h=>({dia:DIA_SIGA[norm(h.dia).slice(0,3)],ini:String(h.inicio),fim:String(h.fim)})).filter(a=>a.dia!==undefined&&/^\d\d:\d\d$/.test(a.ini)&&/^\d\d:\d\d$/.test(a.fim))
+  }));
+  return{cod:String(d.codigo||''),nome:String(d.nome||''),turmas};
+ }).filter(d=>d.cod&&d.nome);
+}).catch(()=>{});
+
 // ---------- Sugestões de matéria ----------
-// Ao digitar o nome, lista as matérias que os amigos já cadastraram neste período, com
-// professor e horários. Escolher uma preenche o formulário inteiro igual ao do amigo,
-// o que faz os blocos se juntarem na comparação (mesmo nome e mesmo horário).
-let sugs=[],sugI=-1;
+// Ao digitar o nome ou o código, aparecem primeiro as matérias que os amigos já cadastraram
+// neste período e depois as do catálogo do SIGA, uma linha por turma.
+// Escolher uma preenche o formulário inteiro, o que faz os blocos se juntarem na comparação.
+let sugs=[],sugI=-1,codSel='';
+const ordenar=l=>l.slice().sort((a,b)=>a.dia-b.dia||toMin(a.ini)-toMin(b.ini));
 function montarSugs(q){
- q=norm(q);const g=new Map();
+ q=norm(q);const qc=q.replace(/\s/g,'');
+ const bate=(nome,cod)=>!q||norm(nome).includes(q)||(cod&&norm(cod).includes(qc));
+ const g=new Map();
  for(const[id,p]of Object.entries(todos)){
   if(id===me)continue;
   for(const m of p.materias||[]){
-   if(!m.nome||(q&&!norm(m.nome).includes(q)))continue;
-   const aulas=(m.aulas||[]).slice().sort((a,b)=>a.dia-b.dia||toMin(a.ini)-toMin(b.ini));
+   if(!m.nome||!bate(m.nome,m.cod))continue;
+   const aulas=ordenar(m.aulas||[]);
    // Mesma matéria, professor e horários = mesma turma, mesmo que várias pessoas tenham.
    const k=norm(m.nome)+'|'+norm(m.prof)+'|'+aulas.map(a=>a.dia+a.ini+a.fim).join(',');
-   if(!g.has(k))g.set(k,{nome:m.nome,prof:m.prof||'',cor:m.cor,aulas,quem:[]});
+   if(!g.has(k))g.set(k,{tipo:'amigo',nome:m.nome,cod:m.cod||'',prof:m.prof||'',cor:m.cor,aulas,quem:[]});
    g.get(k).quem.push(p.nome||'?');
   }
  }
- // As turmas com mais gente aparecem primeiro.
- return[...g.values()].sort((a,b)=>b.quem.length-a.quem.length||a.nome.localeCompare(b.nome)).slice(0,8);
+ const amigos=[...g.values()].sort((a,b)=>b.quem.length-a.quem.length||a.nome.localeCompare(b.nome)).slice(0,5);
+ // Catálogo só a partir de 2 letras, senão a lista vira as 343 disciplinas.
+ const cat=[];
+ if(q.length>=2)for(const d of catalogo){
+  if(!bate(d.nome,d.cod))continue;
+  if(d.turmas.length)for(const t of d.turmas)cat.push({tipo:'siga',nome:d.nome,cod:d.cod,turma:t.nome,prof:t.prof,aulas:ordenar(t.aulas)});
+  else cat.push({tipo:'siga',nome:d.nome,cod:d.cod,turma:'',prof:'',aulas:[]});
+ }
+ // Código que começa com o que foi digitado vem antes (EEL1 mostra EEL170 antes de outras).
+ cat.sort((a,b)=>(norm(b.cod).startsWith(qc)-norm(a.cod).startsWith(qc))||(b.aulas.length>0)-(a.aulas.length>0)||a.cod.localeCompare(b.cod));
+ return amigos.concat(cat.slice(0,12-amigos.length));
 }
 function mostrarSugs(){
  const el=$('#sug');sugs=editando?[]:montarSugs($('#fn').value);sugI=-1;
  if(!sugs.length){el.hidden=true;$('#fn').setAttribute('aria-expanded','false');return}
- el.innerHTML=sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${cor(x.cor)}"></i><span><b>${esc(x.nome)}</b>${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${x.aulas.map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small><small>${x.quem.map(esc).join(', ')}</small></span></li>`).join('');
+ const hor=x=>x.aulas.length?x.aulas.map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', '):'Sem turma publicada';
+ el.innerHTML=sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):'SIGA '+esc(catPeriodo)}</small></span></li>`).join('');
  el.hidden=false;$('#fn').setAttribute('aria-expanded','true');
 }
 function escolherSug(i){
  const x=sugs[i];if(!x)return;
- $('#fn').value=x.nome;$('#fp').value=x.prof;corSel=cor(x.cor);renderCores();
- $('#fa').innerHTML='';x.aulas.forEach(a=>linhaHorario(a));
+ $('#fn').value=x.nome;$('#fp').value=x.prof;codSel=x.cod;
+ if(x.tipo==='amigo'){corSel=cor(x.cor);renderCores()}
+ $('#fa').innerHTML='';(x.aulas.length?x.aulas:[undefined]).forEach(a=>linhaHorario(a));
  $('#sug').hidden=true;$('#fn').setAttribute('aria-expanded','false');
- st('Preenchido igual à matéria de '+x.quem.join(', ')+'. Confira e clique em Salvar matéria.');
+ // Horários do catálogo são do período em que o scraping foi feito, não necessariamente do escolhido.
+ st(x.tipo==='amigo'?'Preenchido igual à matéria de '+x.quem.join(', ')+'. Confira e clique em Salvar matéria.'
+  :x.aulas.length?'Preenchido com os horários do SIGA '+catPeriodo+(catPeriodo!==periodo?' (você está no período '+periodo+', os horários podem ter mudado)':'')+'. Confira e clique em Salvar matéria.'
+  :'Esta matéria não tem turma publicada no SIGA '+catPeriodo+'. Preencha os horários.',x.tipo==='siga'&&catPeriodo!==periodo);
 }
-$('#fn').oninput=mostrarSugs;
+// Digitar à mão desfaz o vínculo com o código escolhido antes.
+$('#fn').oninput=()=>{codSel='';mostrarSugs()};
 $('#fn').onfocus=mostrarSugs;
 // Pequeno atraso no blur para o clique na sugestão chegar antes de a lista sumir.
 $('#fn').onblur=()=>setTimeout(()=>{$('#sug').hidden=true},150);
@@ -387,7 +427,7 @@ $('#f').onsubmit=e=>{
  if(!aulas.length)return st('Adicione pelo menos um horário.',1);
  // Fim antes do início quase sempre é erro de digitação; melhor barrar do que desenhar bloco invertido.
  if(aulas.some(a=>toMin(a.fim)<=toMin(a.ini)))return st('Há horário com fim antes do início.',1);
- const m={id:editando||uid(),nome:$('#fn').value.trim(),prof:$('#fp').value.trim(),cor:corSel,aulas};
+ const m={id:editando||uid(),nome:$('#fn').value.trim(),cod:codSel,prof:$('#fp').value.trim(),cor:corSel,aulas};
  const i=mine.materias.findIndex(x=>x.id===m.id);
  i>=0?mine.materias[i]=m:mine.materias.push(m);
  abrirForm();salvar();
@@ -456,7 +496,7 @@ function renderComparar(){
  $('#fcurso').innerHTML='<option value="">Todos os cursos</option>'+usados.map(c=>`<option${c===filtroCurso?' selected':''}>${esc(c)}</option>`).join('')+`<option value="-"${filtroCurso==='-'?' selected':''}>Sem curso informado</option>`;
  const passa=p=>!filtroCurso||(filtroCurso==='-'?!p.curso:p.curso===filtroCurso);
  const ids=Object.keys(todos).filter(id=>((todos[id].materias||[]).length||id===me)&&passa(todos[id]));
- $('#pes').innerHTML=ids.length?ids.map(id=>`<label><input type="checkbox" data-p="${esc(id)}"${fora.has(id)?'':' checked'}>${esc(todos[id].nome||'Sem nome')}${id===me?' (você)':''}${todos[id].curso?` <small>${esc(todos[id].curso)}</small>`:''}</label>`).join(''):'<span style="color:var(--mut)">Ninguém com esse filtro.</span>';
+ $('#pes').innerHTML=ids.length?ids.map(id=>`<label title="Marque para incluir esta pessoa na comparação"><input type="checkbox" data-p="${esc(id)}"${fora.has(id)?'':' checked'}>${esc(todos[id].nome||'Sem nome')}${id===me?' (você)':''}${todos[id].curso?` <small>${esc(todos[id].curso)}</small>`:''}</label>`).join(''):'<span style="color:var(--mut)">Ninguém com esse filtro.</span>';
  const ps=ids.filter(id=>!fora.has(id)).map(id=>todos[id]);
  const livres=calcLivres(ps);
  grade($('#g2'),ps,ps.length?livres:null);
