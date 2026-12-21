@@ -37,6 +37,10 @@ export function criarFluxograma(ctx) {
   let dados = null, erro = '';
   let cur = null;          // currículo em uso
   let feitas = new Set();  // códigos aprovados
+  // Créditos de disciplinas que não existem em nenhum currículo de engenharia (ex.: NCG011,
+  // de outra unidade da UFRJ). O mapa global de créditos não as conhece, então o número vem
+  // do próprio histórico na importação. Sem isso, elas contavam 0 na livre escolha.
+  let extras = {};
   let sel = null;          // código do cartão selecionado (destaca as setas dele)
   let importado = null;    // resultado da leitura do PDF, aguardando confirmação
 
@@ -92,7 +96,7 @@ export function criarFluxograma(ctx) {
       const ob = cur.obrig.find(o => o.cod === cod);
       if (ob) { cat.o.feito += ob.cr; continue; }
       const k = cur.opt[cod] || 'l';
-      cat[k].feito += Number(dados.creditos[cod]) || 0;
+      cat[k].feito += Number(dados.creditos[cod] ?? extras[cod]) || 0;
     }
     let feito = 0, exige = 0;
     for (const k in cat) { cat[k].conta = Math.min(cat[k].feito, cat[k].exige); feito += cat[k].conta; exige += cat[k].exige; }
@@ -249,7 +253,7 @@ export function criarFluxograma(ctx) {
   $('#fcur').addEventListener('change', () => { cur = curriculoPorId($('#fcur').value) || null; sel = null; gravar(); render(); });
 
   function gravar() {
-    ctx.gravar({ curriculo: cur ? cur.id : '', feitas: [...feitas].sort() });
+    ctx.gravar({ curriculo: cur ? cur.id : '', feitas: [...feitas].sort(), extras });
   }
 
   // ---------- Importar histórico em PDF ----------
@@ -287,15 +291,19 @@ export function criarFluxograma(ctx) {
   // Cada disciplina vem numa linha: código, nome, créditos, carga, grau... e a situação final.
   // Só AP (aprovado) conta. O código tem que ter dígito, para não confundir com nomes em maiúsculas.
   function lerHistorico(txt) {
-    const aprov = new Set(), outras = new Set();
+    const aprov = new Set(), outras = new Set(), cred = {};
     for (const l of txt.split('\n')) {
       const m = l.match(/\b([A-Z]{3}[A-Z0-9]{3})\b\s+\S.*?\s(AP|RM|RF|RFM)\b/);
-      if (m && /\d/.test(m[1])) (m[2] === 'AP' ? aprov : outras).add(m[1]);
+      if (!m || !/\d/.test(m[1])) continue;
+      (m[2] === 'AP' ? aprov : outras).add(m[1]);
+      // CrR (créditos requisitados) é o primeiro número decimal depois do nome da disciplina.
+      const c = l.slice(l.indexOf(m[1]) + 6).match(/\s(\d{1,2}\.\d)\s/);
+      if (c) cred[m[1]] = Number(c[1]);
     }
     // Curso: o histórico traz "NNNNN - Nome do Curso". Procura um currículo com o mesmo nome.
     const tn = norm(txt);
     const curso = dados.curriculos.filter(c => !/noite|tarde/i.test(c.nome)).find(c => tn.includes(' - ' + norm(c.nome) + '\n') || tn.includes(' - ' + norm(c.nome) + ' '));
-    return { aprov, outras, curso };
+    return { aprov, outras, curso, cred };
   }
   $('#fpdf').addEventListener('change', async e => {
     const arq = e.target.files[0]; e.target.value = '';
@@ -320,7 +328,10 @@ export function criarFluxograma(ctx) {
     if (!x) return;
     if (x === 'ok' && importado) {
       if (importado.curso) cur = importado.curso;
-      importado.aprov.forEach(c => feitas.add(c));
+      importado.aprov.forEach(c => {
+        feitas.add(c);
+        if (dados.creditos[c] == null && importado.cred[c]) extras[c] = importado.cred[c];
+      });
       gravar(); sel = null; render();
       ctx.status('Histórico importado: ' + importado.aprov.size + ' disciplinas aprovadas.');
     }
@@ -332,11 +343,13 @@ export function criarFluxograma(ctx) {
     // Chamado quando o documento da pessoa chega do banco (ou muda em outro aparelho).
     receber(doc) {
       feitas = new Set(Array.isArray(doc && doc.feitas) ? doc.feitas.map(String) : []);
+      extras = {};
+      for (const [k, v] of Object.entries((doc && doc.extras) || {})) if (Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= 30) extras[String(k)] = Number(v);
       if (dados && doc && doc.curriculo && curriculoPorId(doc.curriculo)) cur = curriculoPorId(doc.curriculo);
       if (!$('#v3').hidden) render();
     },
     // Troca de pessoa (outro nome): começa do zero até o documento dela chegar.
-    reiniciar() { feitas = new Set(); cur = null; sel = null; },
+    reiniciar() { feitas = new Set(); extras = {}; cur = null; sel = null; },
     async mostrar() { await pronto; render(); },
   };
 }

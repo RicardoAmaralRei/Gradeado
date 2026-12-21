@@ -31,16 +31,21 @@ service cloud.firestore {
       allow write: if gradeValida();
     }
 
-    // v3.0: progresso do curso (aba Fluxograma). Guarda só o currículo escolhido e a lista de
-    // códigos de disciplinas aprovadas. Nenhum dado do histórico além disso.
+    // v3.0: progresso do curso (aba Fluxograma). Guarda só o currículo escolhido, a lista de
+    // códigos de disciplinas aprovadas e, para disciplinas de fora da engenharia, os créditos delas.
+    // Nenhum outro dado do histórico.
     match /turmas/{turma}/alunos/{pessoa} {
       allow read: if true;
       allow write: if request.resource == null
-        || (request.resource.data.keys().hasOnly(['curriculo', 'feitas'])
+        || (request.resource.data.keys().hasOnly(['curriculo', 'feitas', 'extras'])
             && request.resource.data.curriculo is string
             && request.resource.data.curriculo.size() <= 80
             && request.resource.data.feitas is list
-            && request.resource.data.feitas.size() <= 300);
+            && request.resource.data.feitas.size() <= 300
+            // v3.2: créditos de disciplinas de fora da engenharia, lidos do histórico.
+            && (!('extras' in request.resource.data)
+                || (request.resource.data.extras is map
+                    && request.resource.data.extras.size() <= 100)));
     }
   }
 }
