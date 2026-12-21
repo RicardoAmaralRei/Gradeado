@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-2bb3a3?style=for-the-badge" alt="Site no ar"></a>
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.7-11806f?style=for-the-badge" alt="Versão 2.7">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.8-11806f?style=for-the-badge" alt="Versão 2.8">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -36,7 +36,8 @@ O **Gradeado** acaba com a caça aos prints. Cada um monta a própria grade uma 
 ### Montar a sua grade
 
 - Grade semanal de domingo a sábado, das 06h às 23h, no mesmo formato da tela de inscrição do SIGA
-- Busca pelo **nome ou código** da matéria (EEL170, Cálculo III), com as turmas, professores e horários do SIGA
+- Busca pelo **nome ou código** da matéria (EEL170, Cálculo III) em quase 1.900 disciplinas de todas as engenharias da UFRJ, com turmas, professores e horários do SIGA
+- As disciplinas do seu curso aparecem primeiro
 - **Arraste** um bloco para mudar o dia ou o horário e puxe as bordas para mudar a duração
 - **X** no canto do bloco para apagar um horário
 - **Ctrl+Z** e **Ctrl+Y** para desfazer e refazer
@@ -81,7 +82,7 @@ O Gradeado é HTML, CSS e JavaScript puros, sem etapa de build. O GitHub Pages s
 ```mermaid
 flowchart LR
     A["Você e seus amigos<br/>(navegador)"] -->|abrem o link da turma| B["GitHub Pages<br/>index.html, styles.css, scripts.js"]
-    B -->|lê o catálogo| C["grade-eec-ufrj.json<br/>disciplinas e turmas do SIGA"]
+    B -->|lê o catálogo| C["catalogo.json<br/>disciplinas e turmas do SIGA"]
     B <-->|salva e escuta em tempo real| D[("Cloud Firestore<br/>turmas / período / grades")]
 ```
 
@@ -90,15 +91,24 @@ flowchart LR
 | `index.html` | Estrutura da página |
 | `styles.css` | Visual do site |
 | `scripts.js` | Lógica: Firebase, grade, formulário, sugestões e comparação |
-| `grade-eec-ufrj.json` | Catálogo de disciplinas e turmas extraído do SIGA |
+| `catalogo.json` | Catálogo enxuto de disciplinas e turmas de todas as engenharias, extraído do SIGA |
+| `tools/gerar_catalogo.py` | Script que gera o `catalogo.json` a partir do scraping |
 | `icon.svg` e `icon.png` | Ícone do site |
 | `docs/` | Imagens deste README |
 
 ### Atualizar o catálogo do SIGA
 
-O `grade-eec-ufrj.json` veio de um scraping do repositório de currículos e da grade horária pública do SIRA, da UFRJ. A versão atual cobre Engenharia Eletrônica e de Computação (EEC) e Engenharia de Computação e Informação (ECI), com as turmas de **2026.2**.
+O catálogo vem de um scraping do repositório de currículos e da grade horária pública do SIRA, da UFRJ. São 37 currículos: as 13 engenharias da Escola Politécnica com suas ênfases, as 3 da Escola de Química, Engenharia Matemática e as 3 do campus Macaé.
 
-Para atualizar, basta trocar o arquivo por um novo no mesmo formato, com o mesmo nome. O site lê o arquivo do jeito que ele vem, sem mexer no código.
+O scraping completo tem cerca de 9 MB, com ementas e requisitos. O site só precisa de código, nome, cursos e turmas, então um script gera uma versão enxuta, com cerca de 280 KB:
+
+```bash
+python tools/gerar_catalogo.py PASTA_DO_SCRAPING
+```
+
+A pasta precisa ter os arquivos de cada curso e o `_indice.json`. O script grava o `catalogo.json` na raiz do repositório e avisa se aparecer algum curso que o site ainda não conhece.
+
+> **Horários disponíveis hoje.** Só Engenharia Eletrônica e de Computação (EEC) e Engenharia de Computação e Informação (ECI) têm turmas de 2026.2. Os outros cursos têm o nome e o código das disciplinas, mas quase nenhum horário, porque a grade de 2027.1 ainda não foi publicada. Quando ela sair, basta refazer o scraping e rodar o script de novo.
 
 ## Como contribuir
 
@@ -130,6 +140,7 @@ Se a mudança criar um campo novo nas grades, as regras de segurança do Firesto
 | 2.5 | Código separado em HTML, CSS e JavaScript |
 | 2.6 | README e correção da aba Comparar |
 | 2.7 | README novo, com banner e demonstração |
+| 2.8 | Catálogo com todas as engenharias da UFRJ e Engenharia Matemática na lista de cursos |
 
 ## Referências
 

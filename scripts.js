@@ -38,12 +38,13 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
 
 // ---------- Cursos ----------
-// Cursos de engenharia da UFRJ (pesquisa de dez/2026): 13 da Escola Politécnica,
-// 3 da Escola de Química e 3 do campus Macaé. "Outro" cobre quem não é de engenharia,
+// Cursos de engenharia da UFRJ (pesquisa de dez/2026, conferida com o scraping do SIGA):
+// 13 da Escola Politécnica, 3 da Escola de Química, Engenharia Matemática e 3 do campus Macaé. "Outro" cobre quem não é de engenharia,
 // enquanto a lista não cresce. O valor salvo é o próprio texto do curso.
 const CURSOS={
  'Escola Politécnica':['Engenharia Ambiental','Engenharia Civil','Engenharia de Computação e Informação','Engenharia de Controle e Automação','Engenharia Elétrica','Engenharia Eletrônica e de Computação','Engenharia de Materiais','Engenharia Mecânica','Engenharia Metalúrgica','Engenharia Naval e Oceânica','Engenharia Nuclear','Engenharia de Petróleo','Engenharia de Produção'],
  'Escola de Química':['Engenharia Química','Engenharia de Alimentos','Engenharia de Bioprocessos'],
+ 'Instituto de Matemática':['Engenharia Matemática'],
  'Campus Macaé':['Engenharia Civil (Macaé)','Engenharia Mecânica (Macaé)','Engenharia de Produção (Macaé)'],
  'Outros':['Outro curso']
 };
@@ -210,26 +211,34 @@ function abrirForm(m){
 }
 
 // ---------- Catálogo do SIGA ----------
-// Lê o arquivo do scraping (grade-eec-ufrj.json, na mesma pasta do site no GitHub) no formato
-// em que ele foi gerado. Para atualizar o catálogo, basta trocar esse arquivo por um novo.
-// Se o arquivo não existir, o site funciona igual, só sem as sugestões do catálogo.
-const DIA_SIGA={dom:0,seg:1,ter:2,qua:3,qui:4,sex:5,sab:6};
-let catalogo=[],catPeriodo='',catErro='';
-// Professores vêm em maiúsculas e com nome completo: vira "Fernanda Oliveira".
-const curto=n=>{const p=String(n).toLowerCase().split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1));return p.length>1?p[0]+' '+p[p.length-1]:p.join('')};
-fetch('grade-eec-ufrj.json').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+// catalogo.json é gerado por tools/gerar_catalogo.py a partir do scraping do SIRA/SIGA
+// (todas as engenharias da UFRJ). Formato enxuto: código, nome, cursos e turmas por período,
+// com dia (0 = domingo) e horários já convertidos. Se o arquivo faltar, o site funciona igual,
+// só sem as sugestões do catálogo.
+let catalogo=[],catErro='';
+const okHora=t=>/^\d\d:\d\d$/.test(t);
+fetch('catalogo.json?v=2.8').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
- catPeriodo=String(j.meta&&j.meta.periodo_grade_horaria||'').replace('-','.');
- catalogo=j.disciplinas.map(d=>{
-  const chave=Object.keys(d).find(k=>k.startsWith('turmas'));
-  const turmas=(d[chave]||[]).map(t=>({
-   nome:String(t.nome_turma||''),
-   prof:(t.professores||[]).map(curto).join(' / '),
-   aulas:(t.horarios||[]).map(h=>({dia:DIA_SIGA[norm(h.dia).slice(0,3)],ini:String(h.inicio),fim:String(h.fim)})).filter(a=>a.dia!==undefined&&/^\d\d:\d\d$/.test(a.ini)&&/^\d\d:\d\d$/.test(a.fim))
-  }));
-  return{cod:String(d.codigo||''),nome:String(d.nome||''),turmas};
- }).filter(d=>d.cod&&d.nome);
+ catalogo=j.disciplinas.map(d=>({
+  cod:String(d.cod||''),nome:String(d.nome||''),
+  cursos:Array.isArray(d.cursos)?d.cursos.map(String):[],
+  // turmas: {"2026.2":[{nome,prof,aulas:[{dia,ini,fim}]}]}. Valida tudo, porque vem de fora.
+  turmas:Object.fromEntries(Object.entries(d.turmas||{}).map(([p,l])=>[String(p),(Array.isArray(l)?l:[]).map(t=>({
+   nome:String(t.nome||''),prof:String(t.prof||''),
+   aulas:(t.aulas||[]).filter(a=>Number.isInteger(a.dia)&&a.dia>=0&&a.dia<=6&&okHora(a.ini)&&okHora(a.fim)).map(a=>({dia:a.dia,ini:a.ini,fim:a.fim}))
+  }))]))
+ })).filter(d=>d.cod&&d.nome);
 }).catch(e=>{catErro=String(e&&e.message||e);console.warn('Catálogo do SIGA:',catErro)});
+
+// Qual período de turmas mostrar para uma disciplina: o escolhido no topo, se existir no catálogo.
+// Senão, o período regular (.1 ou .2) mais recente, porque o de verão (.3) tem poucas turmas
+// e não representa o semestre. Sem nenhum desses, usa o de verão.
+function periodoDoCatalogo(d){
+ const ps=Object.keys(d.turmas).filter(p=>d.turmas[p].length);
+ if(ps.includes(periodo))return periodo;
+ const reg=ps.filter(p=>!p.endsWith('.3')).sort();
+ return reg.length?reg[reg.length-1]:ps.sort().pop()||'';
+}
 
 // ---------- Sugestões de matéria ----------
 // Ao digitar o nome ou o código, aparecem primeiro as matérias que os amigos já cadastraram
@@ -253,23 +262,26 @@ function montarSugs(q){
   }
  }
  const amigos=[...g.values()].sort((a,b)=>b.quem.length-a.quem.length||a.nome.localeCompare(b.nome)).slice(0,5);
- // Catálogo só a partir de 2 letras, senão a lista vira as 343 disciplinas.
+ // Catálogo só a partir de 2 letras, senão a lista vira as quase 1.900 disciplinas.
  const cat=[];
  if(q.length>=2)for(const d of catalogo){
   if(!bate(d.nome,d.cod))continue;
-  if(d.turmas.length)for(const t of d.turmas)cat.push({tipo:'siga',nome:d.nome,cod:d.cod,turma:t.nome,prof:t.prof,aulas:ordenar(t.aulas)});
-  else cat.push({tipo:'siga',nome:d.nome,cod:d.cod,turma:'',prof:'',aulas:[]});
+  const per=periodoDoCatalogo(d),doCurso=!!mine.curso&&d.cursos.includes(mine.curso);
+  const base={tipo:'siga',nome:d.nome,cod:d.cod,per,doCurso};
+  if(per)for(const t of d.turmas[per])cat.push({...base,turma:t.nome,prof:t.prof,aulas:ordenar(t.aulas)});
+  else cat.push({...base,turma:'',prof:'',aulas:[]});
  }
- // Código que começa com o que foi digitado vem antes (EEL1 mostra EEL170 antes de outras).
- cat.sort((a,b)=>(norm(b.cod).startsWith(qc)-norm(a.cod).startsWith(qc))||(b.aulas.length>0)-(a.aulas.length>0)||a.cod.localeCompare(b.cod));
+ // Ordem: código que começa com o que foi digitado (EEL1 mostra EEL170 primeiro), depois as
+ // disciplinas do curso escolhido no formulário, depois as que têm turma com horário.
+ cat.sort((a,b)=>(norm(b.cod).startsWith(qc)-norm(a.cod).startsWith(qc))||(b.doCurso-a.doCurso)||(b.aulas.length>0)-(a.aulas.length>0)||a.cod.localeCompare(b.cod));
  return amigos.concat(cat.slice(0,12-amigos.length));
 }
 function mostrarSugs(){
  const el=$('#sug');sugs=editando?[]:montarSugs($('#fn').value);sugI=-1;
- const aviso=!editando&&norm($('#fn').value).length>=2&&!catalogo.length?`<li class="av">Catálogo do SIGA não carregou: ${esc(catErro||'carregando...')}. Confira se o arquivo grade-eec-ufrj.json está no GitHub, na mesma pasta do index.html.</li>`:'';
+ const aviso=!editando&&norm($('#fn').value).length>=2&&!catalogo.length?`<li class="av">Catálogo do SIGA não carregou: ${esc(catErro||'carregando...')}. Confira se o arquivo catalogo.json está no GitHub, na mesma pasta do index.html.</li>`:'';
  if(!sugs.length&&!aviso){el.hidden=true;$('#fn').setAttribute('aria-expanded','false');return}
  const hor=x=>x.aulas.length?x.aulas.map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', '):'Sem turma publicada';
- el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):'SIGA '+esc(catPeriodo)}</small></span></li>`).join('');
+ el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):(x.per?'SIGA '+esc(x.per):'SIGA, sem turma publicada')}</small></span></li>`).join('');
  el.hidden=false;$('#fn').setAttribute('aria-expanded','true');
 }
 function escolherSug(i){
@@ -280,8 +292,8 @@ function escolherSug(i){
  $('#sug').hidden=true;$('#fn').setAttribute('aria-expanded','false');
  // Horários do catálogo são do período em que o scraping foi feito, não necessariamente do escolhido.
  st(x.tipo==='amigo'?'Preenchido igual à matéria de '+x.quem.join(', ')+'. Confira e clique em Salvar matéria.'
-  :x.aulas.length?'Preenchido com os horários do SIGA '+catPeriodo+(catPeriodo!==periodo?' (você está no período '+periodo+', os horários podem ter mudado)':'')+'. Confira e clique em Salvar matéria.'
-  :'Esta matéria não tem turma publicada no SIGA '+catPeriodo+'. Preencha os horários.',x.tipo==='siga'&&catPeriodo!==periodo);
+  :x.aulas.length?'Preenchido com os horários do SIGA '+x.per+(x.per!==periodo?' (você está no período '+periodo+', os horários podem ter mudado)':'')+'. Confira e clique em Salvar matéria.'
+  :'Esta matéria não tem turma publicada no catálogo. Preencha os horários.',x.tipo==='siga'&&!!x.aulas.length&&x.per!==periodo);
 }
 // Digitar à mão desfaz o vínculo com o código escolhido antes.
 $('#fn').oninput=()=>{codSel='';mostrarSugs()};
