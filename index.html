@@ -17,6 +17,7 @@ button,input,select{font:inherit;color:inherit}
 
 <style>
 header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(4vw,14px);background:linear-gradient(90deg,#11806f,#2bb3a3 60%,#58d1a0)}
+.ver{display:block;font-size:13px;font-weight:600;color:#06221d;opacity:.7;margin-bottom:2px}
 h1{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05;font-weight:800;color:#06221d}
 .tabs{display:flex;gap:6px;background:#0a3a33;padding:4px;border-radius:12px}
 .tabs button{border:0;background:none;color:#cdeee7;padding:10px 16px;border-radius:9px;cursor:pointer;min-height:44px;font-weight:600}
@@ -24,7 +25,8 @@ h1{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05;font-weight:800;colo
 #st{padding:8px max(4vw,14px);font-size:14px;color:var(--mut);min-height:36px}
 #st.err{color:var(--bad)}
 </style>
-<header><h1>Grade da turma</h1>
+<!-- Versão do site: somar 0.1 a cada mudança publicada. -->
+<header><div><span class="ver">v1.6</span><h1>Grade da turma</h1></div>
 <nav class="tabs"><button id="t1" aria-selected="true">Minha grade</button><button id="t2" aria-selected="false">Comparar</button></nav></header>
 <div id="st">Carregando...</div>
 
