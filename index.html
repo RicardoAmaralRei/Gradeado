@@ -21,7 +21,19 @@ button,input,select{font:inherit;color:inherit}
 <style>
 header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(4vw,14px);background:linear-gradient(90deg,#11806f,#2bb3a3 60%,#58d1a0)}
 .ver{display:block;font-size:13px;font-weight:600;color:#06221d;opacity:.7;margin-bottom:2px}
-h1{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05;font-weight:800;color:#06221d}
+/* Ícone ao lado do nome, na altura da letra, como no logo do Gemini. */
+h1 .logo{width:1.1em;height:1.1em;flex:none}
+h1{display:flex;align-items:center;gap:.35em;margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05;font-weight:800;color:#06221d}
+.topo{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.per{display:flex;align-items:center;gap:8px;margin:0;color:#06221d;font-weight:600;font-size:14px}
+.per select{width:auto;margin:0;min-height:44px;padding:8px 10px;border-radius:10px;border:0;background:#0a3a33;color:#eef1f5;font-weight:600}
+/* Lista de sugestões embaixo do campo de nome da matéria. */
+.sug-box{position:relative}
+#sug{position:absolute;z-index:20;left:0;right:0;top:calc(100% - 8px);margin:0;padding:4px;list-style:none;background:#0f1216;border:1px solid var(--ln);border-radius:10px;max-height:320px;overflow-y:auto;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+#sug li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;cursor:pointer}
+#sug li[aria-selected=true],#sug li:hover{background:#2a3039}
+#sug i{width:12px;height:12px;border-radius:3px;flex:none;margin-top:4px}
+#sug b{display:block;font-weight:600}#sug small{display:block;color:var(--mut);font-size:12px}
 .tabs{display:flex;gap:6px;background:#0a3a33;padding:4px;border-radius:12px}
 .tabs button{border:0;background:none;color:#cdeee7;padding:10px 16px;border-radius:9px;cursor:pointer;min-height:44px;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--ink);color:#06221d}
@@ -29,8 +41,9 @@ h1{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05;font-weight:800;colo
 #st.err{color:var(--bad)}
 </style>
 <!-- Versão do site: somar 0.1 a cada mudança publicada. -->
-<header><div><span class="ver">v1.8</span><h1>Gradeado</h1></div>
-<nav class="tabs"><button id="t1" aria-selected="true">Minha grade</button><button id="t2" aria-selected="false">Comparar</button></nav></header>
+<header><div><span class="ver">v2.0</span><h1><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#11806f"/><stop offset="1" stop-color="#58d1a0"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/><rect x="10" y="10" width="44" height="44" rx="6" fill="#121418"/><rect x="14" y="14" width="10" height="16" rx="3" fill="#c77dd8"/><rect x="27" y="22" width="10" height="16" rx="3" fill="#2aa7c9"/><rect x="40" y="14" width="10" height="12" rx="3" fill="#ec6f63"/><rect x="40" y="34" width="10" height="16" rx="3" fill="#e8b04a"/><rect x="14" y="36" width="10" height="14" rx="3" fill="#3fbf86"/></svg>Gradeado</h1></div>
+<div class="topo"><label class="per">Período<select id="per" aria-label="Período"></select></label>
+<nav class="tabs"><button id="t1" aria-selected="true">Minha grade</button><button id="t2" aria-selected="false">Comparar</button></nav></div></header>
 <div id="st">Carregando...</div>
 
 <style>
@@ -90,11 +103,12 @@ main{padding:0 max(4vw,14px) 48px}
  </style>
  <div class="pn">
   <label>Seu nome<input type="text" id="nome" maxlength="30" placeholder="Use sempre o mesmo nome"></label>
-  <label>Curso (opcional)<select id="curso"></select></label>
   <p style="font-size:13px;color:var(--mut);margin:-6px 0 14px">Sua grade fica guardada nesse nome. Digite o mesmo nome no celular ou no PC para abrir a mesma grade.</p>
+  <label>Curso (opcional)<select id="curso"></select></label>
   <form id="f">
    <h2 id="ft">Nova matéria</h2>
-   <label>Nome da matéria<input type="text" id="fn" maxlength="40" required placeholder="Computação II EL1"></label>
+   <div class="sug-box"><label>Nome da matéria<input type="text" id="fn" maxlength="40" required placeholder="Computação II EL1" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug"></label>
+   <ul id="sug" role="listbox" hidden></ul></div>
    <label>Professor (opcional)<input type="text" id="fp" maxlength="40" placeholder="Nome do professor"></label>
    <span style="font-size:14px;color:var(--mut)">Cor</span>
    <div class="cores" id="fc"></div>
@@ -179,8 +193,21 @@ const opCursos=()=>Object.entries(CURSOS).map(([g,l])=>`<optgroup label="${esc(g
 $('#curso').innerHTML='<option value="">Não informar</option>'+opCursos();
 let filtroCurso='';  // '' = todos, '-' = sem curso informado, ou o nome do curso
 
+// ---------- Períodos ----------
+// Cada período tem suas próprias grades no banco. As grades criadas antes da v2.0 ficaram em
+// turmas/{t}/grades e são tratadas como o período LEGADO, sem precisar migrar nada.
+// Os demais ficam em turmas/{t}/periodos/{p}/grades.
+// Suposição: as grades atuais são do período de inscrição 2027.1. Se forem de outro, troque aqui.
+const LEGADO='2027.1';
+// Lista: de 2026.1 até o fim do ano seguinte ao atual (em 2026, vai até 2027.2).
+const PERIODOS=(()=>{const l=[],f=new Date().getFullYear()+1;for(let a=2026;a<=f;a++)l.push(a+'.1',a+'.2');return l})();
+let periodo=LEGADO;
+try{const p=localStorage.getItem('grade-periodo');if(PERIODOS.includes(p))periodo=p}catch{}
+const caminho=()=>periodo===LEGADO?['turmas',TURMA,'grades']:['turmas',TURMA,'periodos',periodo,'grades'];
+$('#per').innerHTML=PERIODOS.map(p=>`<option${p===periodo?' selected':''}>${p}</option>`).join('');
+
 // ---------- Estado ----------
-let db=null,me=null,carregou=false;   // me = id da pessoa, derivado do nome digitado
+let db=null,me=null,carregou=false,carregouGrade=false;   // me = id da pessoa, derivado do nome digitado
 let mine={nome:'',curso:'',materias:[]};
 let todos={};          // id da pessoa -> {nome, materias}
 let fora=new Set();    // ids desmarcados na comparação (padrão: todos marcados)
@@ -298,6 +325,56 @@ function abrirForm(m){
  renderCores();$('#fa').innerHTML='';
  (m?m.aulas:[undefined]).forEach(a=>linhaHorario(a));
 }
+
+// ---------- Sugestões de matéria ----------
+// Ao digitar o nome, lista as matérias que os amigos já cadastraram neste período, com
+// professor e horários. Escolher uma preenche o formulário inteiro igual ao do amigo,
+// o que faz os blocos se juntarem na comparação (mesmo nome e mesmo horário).
+let sugs=[],sugI=-1;
+function montarSugs(q){
+ q=norm(q);const g=new Map();
+ for(const[id,p]of Object.entries(todos)){
+  if(id===me)continue;
+  for(const m of p.materias||[]){
+   if(!m.nome||(q&&!norm(m.nome).includes(q)))continue;
+   const aulas=(m.aulas||[]).slice().sort((a,b)=>a.dia-b.dia||toMin(a.ini)-toMin(b.ini));
+   // Mesma matéria, professor e horários = mesma turma, mesmo que várias pessoas tenham.
+   const k=norm(m.nome)+'|'+norm(m.prof)+'|'+aulas.map(a=>a.dia+a.ini+a.fim).join(',');
+   if(!g.has(k))g.set(k,{nome:m.nome,prof:m.prof||'',cor:m.cor,aulas,quem:[]});
+   g.get(k).quem.push(p.nome||'?');
+  }
+ }
+ // As turmas com mais gente aparecem primeiro.
+ return[...g.values()].sort((a,b)=>b.quem.length-a.quem.length||a.nome.localeCompare(b.nome)).slice(0,8);
+}
+function mostrarSugs(){
+ const el=$('#sug');sugs=editando?[]:montarSugs($('#fn').value);sugI=-1;
+ if(!sugs.length){el.hidden=true;$('#fn').setAttribute('aria-expanded','false');return}
+ el.innerHTML=sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${cor(x.cor)}"></i><span><b>${esc(x.nome)}</b>${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${x.aulas.map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small><small>${x.quem.map(esc).join(', ')}</small></span></li>`).join('');
+ el.hidden=false;$('#fn').setAttribute('aria-expanded','true');
+}
+function escolherSug(i){
+ const x=sugs[i];if(!x)return;
+ $('#fn').value=x.nome;$('#fp').value=x.prof;corSel=cor(x.cor);renderCores();
+ $('#fa').innerHTML='';x.aulas.forEach(a=>linhaHorario(a));
+ $('#sug').hidden=true;$('#fn').setAttribute('aria-expanded','false');
+ st('Preenchido igual à matéria de '+x.quem.join(', ')+'. Confira e clique em Salvar matéria.');
+}
+$('#fn').oninput=mostrarSugs;
+$('#fn').onfocus=mostrarSugs;
+// Pequeno atraso no blur para o clique na sugestão chegar antes de a lista sumir.
+$('#fn').onblur=()=>setTimeout(()=>{$('#sug').hidden=true},150);
+// mousedown com preventDefault: o campo não perde o foco antes de escolher.
+$('#sug').onmousedown=e=>{const li=e.target.closest('li');if(li){e.preventDefault();escolherSug(+li.dataset.i)}};
+$('#fn').onkeydown=e=>{
+ if($('#sug').hidden||!sugs.length)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();sugI=(sugI+(e.key==='ArrowDown'?1:-1)+sugs.length)%sugs.length;
+  [...$('#sug').children].forEach((li,i)=>li.setAttribute('aria-selected',i===sugI));
+  $('#sug').children[sugI].scrollIntoView({block:'nearest'});
+ }else if(e.key==='Enter'&&sugI>=0){e.preventDefault();escolherSug(sugI)}
+ else if(e.key==='Escape'){$('#sug').hidden=true}
+};
 
 $('#fc').onclick=e=>{const c=e.target.dataset.c;if(c){corSel=c;renderCores()}};
 $('#fc').oninput=e=>{if(e.target.id==='fcc')corSel=e.target.value};
@@ -434,12 +511,13 @@ function entrar(nome){
  if(!id){st('Digite seu nome para salvar a grade.',1);return}
  const antes=me;me=id;
  try{localStorage.setItem('grade-nome',nome)}catch{}
- if(todos[id]&&id!==antes){
+ if(todos[id]&&(id!==antes||!carregouGrade)){carregouGrade=true;
   // Nome já existe no banco: carrega a grade salva (por exemplo, abrindo no celular).
   mine={nome,curso:todos[id].curso||'',materias:todos[id].materias||[]};$('#curso').value=mine.curso;renderTudo();st('Grade de '+nome+' carregada.');
  }else{
   // Nome novo: o que já foi preenchido na tela passa a pertencer a ele.
-  mine.nome=nome;salvar();
+  // Sem matérias, não grava nada, para não criar grade vazia só por abrir um período.
+  mine.nome=nome;if(mine.materias.length)salvar();else renderTudo();
  }
 }
 
@@ -456,10 +534,39 @@ function salvar(){
  if(!me){st('Digite seu nome no campo "Seu nome" para salvar.',1);return}
  if(!db){st('Sem conexão com o banco: nada foi salvo.',1);return}
  const dado={nome:mine.nome,curso:mine.curso||'',materias:JSON.parse(JSON.stringify(mine.materias))};
- const alvo=doc(db,'turmas',TURMA,'grades',me);
+ const alvo=doc(db,...caminho(),me);
  st('Salvando...');
  fila=fila.then(()=>setDoc(alvo,dado)).then(()=>st('Salvo. Seus amigos já veem a atualização.'),e=>st('Erro ao salvar: '+(e&&e.message||e),1));
 }
+
+let pararEscuta=null;   // função que cancela a escuta do período anterior
+
+function escutar(){
+ if(pararEscuta)pararEscuta();
+ carregou=false;todos={};
+ let nomeSalvo='';try{nomeSalvo=localStorage.getItem('grade-nome')||''}catch{}
+ // Escuta a coleção inteira do período: qualquer amigo que salvar aparece na hora para todos.
+ pararEscuta=onSnapshot(collection(db,...caminho()),s=>{
+  const novos={};
+  s.forEach(d=>{const x=d.data();novos[d.id]={nome:String(x.nome||''),curso:String(x.curso||''),materias:Array.isArray(x.materias)?x.materias:[]}});
+  todos=novos;
+  if(!carregou){
+   carregou=true;
+   const n=$('#nome').value||nomeSalvo;
+   if(n){const tem=!!todos[slug(n)];me=null;entrar(n);if(!tem)st('Período '+periodo+': você ainda não tem matérias aqui.')}else st('Conectado ao período '+periodo+'. Digite seu nome para começar.');
+  }
+  renderTudo();
+ },e=>st('Erro ao ler o banco: '+(e&&e.message||e),1));
+}
+
+// Trocar de período começa com a grade vazia daquele período; nome e curso continuam.
+$('#per').onchange=()=>{
+ periodo=$('#per').value;carregouGrade=false;
+ try{localStorage.setItem('grade-periodo',periodo)}catch{}
+ mine={nome:mine.nome,curso:mine.curso,materias:[]};abrirForm();renderTudo();
+ st('Carregando o período '+periodo+'...');
+ if(db)escutar();
+};
 
 function iniciar(){
  abrirForm();renderMinha();
@@ -468,17 +575,7 @@ function iniciar(){
  db=getFirestore(initializeApp(firebaseConfig));
  let nomeSalvo='';try{nomeSalvo=localStorage.getItem('grade-nome')||''}catch{}
  $('#nome').value=nomeSalvo;
- // Escuta a coleção inteira: qualquer amigo que salvar aparece na hora para todos.
- onSnapshot(collection(db,'turmas',TURMA,'grades'),s=>{
-  const novos={};
-  s.forEach(d=>{const x=d.data();novos[d.id]={nome:String(x.nome||''),curso:String(x.curso||''),materias:Array.isArray(x.materias)?x.materias:[]}});
-  todos=novos;
-  if(!carregou){
-   carregou=true;
-   if(nomeSalvo)entrar(nomeSalvo);else st('Conectado. Digite seu nome para começar.');
-  }
-  renderTudo();
- },e=>st('Erro ao ler o banco: '+(e&&e.message||e),1));
+ escutar();
 }
 iniciar();
 }
