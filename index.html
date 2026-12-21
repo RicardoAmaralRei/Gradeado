@@ -45,10 +45,19 @@ main{padding:0 max(4vw,14px) 48px}
 /* Blocos que dividem o horário com outros: letra e margem menores para caber mais texto. */
 /* Um nome por linha, sem quebrar no meio da palavra; se não couber na largura, termina em "…".
    O nome completo continua no tooltip do bloco. */
+/* Professor em itálico e com "Prof.", separado visualmente da lista de alunos. */
+.bl .pf{display:block;font-size:12px;line-height:1.15;overflow-wrap:break-word}
+#lista .pf{font-size:13px;color:var(--mut)}
 .bl .q{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bl.n{font-size:12px;padding:3px 4px}.bl.n small{font-size:11px}
 .bl.x{outline:2px solid var(--bad);outline-offset:-2px}
-.mine .bl{cursor:pointer}
+.mine .bl{cursor:grab;touch-action:none;user-select:none}
+/* Alças de 8px no topo e na base do bloco para mudar início e fim. touch-action:none deixa
+   arrastar no celular sem rolar a página quando o dedo começa em cima de um bloco. */
+.mine .bl .h{position:absolute;left:0;right:0;height:8px;cursor:ns-resize}
+.mine .bl .h.t{top:0}.mine .bl .h.b{bottom:0}
+.mine .bl:hover .h::after{content:"";position:absolute;left:35%;right:35%;top:3px;height:2px;border-radius:2px;background:rgba(0,0,0,.45)}
+.mine .bl.arr{cursor:grabbing;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.5);opacity:.92}
 .free{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(43,179,163,.22) 0 6px,rgba(43,179,163,.08) 6px 12px)}
 </style>
 <main>
@@ -80,6 +89,7 @@ main{padding:0 max(4vw,14px) 48px}
   <form id="f">
    <h2 id="ft">Nova matéria</h2>
    <label>Nome da matéria<input type="text" id="fn" maxlength="40" required placeholder="Computação II EL1"></label>
+   <label>Professor (opcional)<input type="text" id="fp" maxlength="40" placeholder="Nome do professor"></label>
    <span style="font-size:14px;color:var(--mut)">Cor</span>
    <div class="cores" id="fc"></div>
    <span style="font-size:14px;color:var(--mut)">Horários (dia, início, fim)</span>
@@ -169,7 +179,7 @@ function grade(el,pessoas,livres){
   if(livres)for(const[a,b]of livres[d])c+=`<div class="free" style="top:${y(a)}px;height:${y(b)-y(a)}px"></div>`;
   for(const e of dispor(eventos(pessoas,d))){
    const sub=uma?hhmm(e.ini)+'–<wbr>'+hhmm(e.fim):e.quem.map(q=>`<span class="q">${esc(q)}</span>`).join('');
-   c+=`<div class="bl${uma&&e.x?' x':''}${e.cols>1?' n':''}" data-m="${esc(e.mid)}" title="${esc(e.nome+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b><small>${sub}</small></div>`;
+   c+=`<div class="bl${uma&&e.x?' x':''}${e.cols>1?' n':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}</small>${uma?'<i class="h t"></i><i class="h b"></i>':''}</div>`;
   }
   h+=`<div class="col" style="height:${H}px">${c}</div>`;
  }
@@ -184,14 +194,18 @@ function eventos(pessoas,d){
  const g=new Map();
  for(const p of pessoas){
   const choques=conflitos(p,d);
-  for(const m of p.materias||[])for(const a of m.aulas||[]){
-   if(+a.dia!==d)continue;
+  for(const m of p.materias||[])(m.aulas||[]).forEach((a,ai)=>{
+   if(+a.dia!==d)return;
    const k=norm(m.nome)+'|'+a.ini+'|'+a.fim;
-   if(!g.has(k))g.set(k,{nome:m.nome,cor:m.cor,mid:m.id,ini:toMin(a.ini),fim:toMin(a.fim),quem:[],x:false});
+   if(!g.has(k))g.set(k,{nome:m.nome,cor:m.cor,mid:m.id,ai,ini:toMin(a.ini),fim:toMin(a.fim),quem:[],profs:[],x:false});
    const e=g.get(k);
    if(!e.quem.includes(p.nome||'?'))e.quem.push(p.nome||'?');
+   // Professor: junta os nomes distintos. Se duas pessoas escreverem professores diferentes
+   // para a mesma matéria e horário, os dois aparecem e o erro fica visível.
+   const pf=String(m.prof||'').trim();
+   if(pf&&!e.profs.some(x=>norm(x)===norm(pf)))e.profs.push(pf);
    if(choques.has(a))e.x=true;
-  }
+  });
  }
  return[...g.values()];
 }
@@ -226,7 +240,7 @@ function conflitos(p,d){
 // ---------- Aba "Minha grade" ----------
 function renderMinha(){
  grade($('#g1'),[mine]);
- $('#lista').innerHTML=mine.materias.length?mine.materias.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${esc(m.nome)}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover">✕</button></li>`).join(''):'<li style="color:var(--mut)">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
+ $('#lista').innerHTML=mine.materias.length?mine.materias.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${esc(m.nome)}${m.prof?` <em class="pf">Prof. ${esc(m.prof)}</em>`:''}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover">✕</button></li>`).join(''):'<li style="color:var(--mut)">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
 }
 
 // Horários como lista (select) em vez de <input type="time">: o input nativo segue o
@@ -257,7 +271,7 @@ function renderCores(){
 function abrirForm(m){
  editando=m?m.id:null;
  $('#ft').textContent=m?'Editar matéria':'Nova matéria';
- $('#fn').value=m?m.nome:'';
+ $('#fn').value=m?m.nome:'';$('#fp').value=m&&m.prof||'';
  corSel=m?cor(m.cor):CORES[mine.materias.length%CORES.length];
  renderCores();$('#fa').innerHTML='';
  (m?m.aulas:[undefined]).forEach(a=>linhaHorario(a));
@@ -274,7 +288,7 @@ $('#f').onsubmit=e=>{
  if(!aulas.length)return st('Adicione pelo menos um horário.',1);
  // Fim antes do início quase sempre é erro de digitação; melhor barrar do que desenhar bloco invertido.
  if(aulas.some(a=>toMin(a.fim)<=toMin(a.ini)))return st('Há horário com fim antes do início.',1);
- const m={id:editando||uid(),nome:$('#fn').value.trim(),cor:corSel,aulas};
+ const m={id:editando||uid(),nome:$('#fn').value.trim(),prof:$('#fp').value.trim(),cor:corSel,aulas};
  const i=mine.materias.findIndex(x=>x.id===m.id);
  i>=0?mine.materias[i]=m:mine.materias.push(m);
  abrirForm();salvar();
@@ -286,7 +300,52 @@ $('#lista').onclick=e=>{
  if(rm){mine.materias=mine.materias.filter(m=>m.id!==rm);if(editando===rm)abrirForm();salvar()}
 };
 // Clicar num bloco da própria grade abre a matéria para edição.
-$('#g1').onclick=e=>{const b=e.target.closest('.bl');if(b)abrirForm(mine.materias.find(m=>m.id===b.dataset.m))};
+// ---------- Arrastar blocos na própria grade ----------
+// Meio do bloco: move (horário e dia). Alça de cima: muda o início. Alça de baixo: muda o fim.
+// Passo de 15 min, igual à lista de horários. O ponteiro é capturado pela grade (#g1), que não
+// é recriada durante o arraste, então o bloco pode mudar de coluna sem perder o evento.
+// Movimento menor que 5 px conta como clique e abre a matéria para edição.
+let arr=null;
+const passo=v=>Math.round(v/15)*15;
+$('#g1').onpointerdown=e=>{
+ const b=e.target.closest('.bl');if(!b||e.button>0)return;
+ const m=mine.materias.find(x=>x.id===b.dataset.m),a=m&&m.aulas[+b.dataset.a];if(!a)return;
+ e.preventDefault();$('#g1').setPointerCapture(e.pointerId);
+ const modo=e.target.classList.contains('t')?'ini':e.target.classList.contains('b')?'fim':'mover';
+ arr={b,m,a,modo,x0:e.clientX,y0:e.clientY,ini:toMin(a.ini),fim:toMin(a.fim),dia:+a.dia,mexeu:false};
+};
+$('#g1').onpointermove=e=>{
+ if(!arr)return;
+ const dx=e.clientX-arr.x0,dy=e.clientY-arr.y0;
+ if(!arr.mexeu&&Math.hypot(dx,dy)<5)return;
+ if(!arr.mexeu){arr.mexeu=true;arr.b.classList.add('arr');arr.b.style.left='2px';arr.b.style.width='calc(100% - 4px)'}
+ const d=passo(dy/PX*60),dur=arr.fim-arr.ini;
+ let ini=arr.ini,fim=arr.fim,dia=arr.dia;
+ if(arr.modo==='mover'){
+  // Mantém a duração e não deixa sair da faixa 06h–23h.
+  ini=Math.min(Math.max(arr.ini+d,H0*60),H1*60-dur);fim=ini+dur;
+  // Dia: a coluna que está debaixo do ponteiro.
+  const cols=[...$('#g1').querySelectorAll('.col')];
+  const i=cols.findIndex(c=>{const r=c.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<r.right});
+  if(i>=0)dia=i;
+  if(arr.b.parentNode!==cols[dia])cols[dia].append(arr.b);
+ }else if(arr.modo==='ini')ini=Math.min(Math.max(arr.ini+d,H0*60),arr.fim-15);
+ else fim=Math.max(Math.min(arr.fim+d,H1*60),arr.ini+15);
+ arr.novo={ini,fim,dia};
+ arr.b.style.top=y(ini)+'px';arr.b.style.height=Math.max(y(fim)-y(ini),14)+'px';
+ const sm=arr.b.querySelector('small');if(sm)sm.textContent=hhmm(ini)+'–'+hhmm(fim);
+};
+const soltar=()=>{
+ if(!arr)return;const{m,a,mexeu,novo}=arr;arr=null;
+ if(!mexeu){abrirForm(m);return}
+ if(novo){a.ini=hhmm(novo.ini);a.fim=hhmm(novo.fim);a.dia=novo.dia}
+ // Se a matéria arrastada está aberta no formulário, recarrega para não salvar o horário antigo por cima.
+ if(editando===m.id)abrirForm(m);
+ salvar();
+};
+$('#g1').onpointerup=soltar;
+// Cancelado pelo sistema (ex.: gesto do celular): desfaz a prévia sem salvar.
+$('#g1').onpointercancel=()=>{if(arr){arr=null;renderMinha()}};
 $('#nome').onchange=()=>entrar($('#nome').value);
 
 // ---------- Aba "Comparar" ----------
@@ -300,7 +359,7 @@ function renderComparar(){
  const L=[];livres.forEach((iv,d)=>{const t=iv.filter(([a,b])=>b-a>=30);if(t.length)L.push(`<li><b>${DIAS[d]}</b> ${t.map(([a,b])=>hhmm(a)+'–'+hhmm(b)).join(', ')}</li>`)});
  $('#livres').innerHTML=ps.length<2?'<li>Marque pelo menos duas pessoas.</li>':L.join('')||'<li>Nenhum horário livre em comum.</li>';
  const J=juntas(ps);
- $('#juntas').innerHTML=J.length?J.map(j=>`<li><b>${esc(j.nome)}</b>, ${DIAS[j.dia]} ${hhmm(j.ini)}–${hhmm(j.fim)}: ${j.quem.map(esc).join(', ')}</li>`).join(''):'<li>Nenhuma matéria com mesmo nome no mesmo horário.</li>';
+ $('#juntas').innerHTML=J.length?J.map(j=>`<li><b>${esc(j.nome)}</b>${j.prof?` <em>(Prof. ${esc(j.prof)})</em>`:''}, ${DIAS[j.dia]} ${hhmm(j.ini)}–${hhmm(j.fim)}: ${j.quem.map(esc).join(', ')}</li>`).join(''):'<li>Nenhuma matéria com mesmo nome no mesmo horário.</li>';
 }
 $('#pes').onchange=e=>{const id=e.target.dataset.p;if(id){e.target.checked?fora.delete(id):fora.add(id);renderComparar()}};
 
@@ -322,7 +381,8 @@ function juntas(ps){
  const g={};
  for(const p of ps)for(const m of p.materias||[])for(const a of m.aulas||[]){
   const k=norm(m.nome)+'|'+a.dia+'|'+a.ini+'|'+a.fim;
-  (g[k]=g[k]||{nome:m.nome,dia:+a.dia,ini:toMin(a.ini),fim:toMin(a.fim),quem:[]}).quem.push(p.nome||'Sem nome');
+  (g[k]=g[k]||{nome:m.nome,prof:'',dia:+a.dia,ini:toMin(a.ini),fim:toMin(a.fim),quem:[]}).quem.push(p.nome||'Sem nome');
+  if(m.prof&&!g[k].prof)g[k].prof=String(m.prof);
  }
  return Object.values(g).filter(x=>x.quem.length>1).sort((a,b)=>a.dia-b.dia||a.ini-b.ini);
 }
