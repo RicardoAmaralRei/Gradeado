@@ -4,6 +4,8 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
+import{criarFluxograma}from'./fluxograma.js?v=3.0';
+
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
 // Essa chave não é segredo: quem protege os dados são as regras do Firestore.
@@ -444,11 +446,11 @@ function juntas(ps){
 
 // ---------- Abas ----------
 function aba(n){
- $('#t1').setAttribute('aria-selected',n===1);$('#t2').setAttribute('aria-selected',n===2);
- $('#v1').hidden=n!==1;$('#v2').hidden=n!==2;
+ [1,2,3].forEach(i=>{$('#t'+i).setAttribute('aria-selected',n===i);$('#v'+i).hidden=n!==i});
  if(n===2)renderComparar();
+ if(n===3)flux.mostrar();
 }
-$('#t1').onclick=()=>aba(1);$('#t2').onclick=()=>aba(2);
+$('#t1').onclick=()=>aba(1);$('#t2').onclick=()=>aba(2);$('#t3').onclick=()=>aba(3);
 
 // ---------- Identidade pelo nome ----------
 // Sem login, a pessoa é identificada pelo nome normalizado (sem acento, minúsculo).
@@ -460,7 +462,7 @@ function entrar(nome){
  if(!id){st('Digite seu nome para salvar a grade.',1);return}
  const antes=me;me=id;
  try{localStorage.setItem('grade-nome',nome)}catch{}
- if(id!==antes)zerarHist();
+ if(id!==antes){zerarHist();flux.reiniciar();escutarAluno()}
  if(todos[id]&&(id!==antes||!carregouGrade)){carregouGrade=true;
   // Nome já existe no banco: carrega a grade salva (por exemplo, abrindo no celular).
   mine={nome,curso:todos[id].curso||'',materias:todos[id].materias||[]};$('#curso').value=mine.curso;renderTudo();st('Grade de '+nome+' carregada.');
@@ -517,6 +519,30 @@ $('#per').onchange=()=>{
  st('Carregando o período '+periodo+'...');
  if(db)escutar();
 };
+
+// ---------- Progresso do curso (aba Fluxograma) ----------
+// Fica em turmas/{t}/alunos/{pessoa}, fora dos períodos, porque o que foi concluído vale
+// para o curso inteiro, não para um semestre. Guarda só o currículo e os códigos aprovados.
+let alunoDoc={},pararAluno=null;
+function escutarAluno(){
+ if(pararAluno){pararAluno();pararAluno=null}
+ alunoDoc={};
+ if(!db||!me)return;
+ pararAluno=onSnapshot(doc(db,'turmas',TURMA,'alunos',me),s=>{alunoDoc=(s.exists&&s.exists()?s.data():{})||{};flux.receber(alunoDoc)},
+  e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
+}
+const flux=criarFluxograma({
+ versao:'3.0',
+ curso:()=>mine.curso||$('#curso').value,
+ salvo:()=>alunoDoc,
+ status:st,
+ gravar:d=>{
+  alunoDoc=d;
+  if(!me){st('Digite seu nome na aba Minha grade para salvar o seu progresso.',1);return}
+  if(!db){st('Sem conexão com o banco: o progresso não foi salvo.',1);return}
+  setDoc(doc(db,'turmas',TURMA,'alunos',me),d).then(()=>st('Progresso salvo.'),e=>st('Erro ao salvar o progresso: '+(e&&e.message||e),1));
+ }
+});
 
 function iniciar(){
  abrirForm();renderMinha();

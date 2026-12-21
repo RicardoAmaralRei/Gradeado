@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Aceita só os campos que o site usa, para ninguém encher o banco com lixo.
+    // v1.8: campo "curso" (opcional). v2.0: mesma regra para as grades de cada período.
+    // v3.0: documento de progresso por aluno (aba Fluxograma), mais abaixo.
+    function gradeValida() {
+      return request.resource == null
+        || (request.resource.data.keys().hasOnly(['nome', 'curso', 'materias'])
+            && request.resource.data.nome is string
+            && request.resource.data.nome.size() <= 30
+            && (!('curso' in request.resource.data)
+                || (request.resource.data.curso is string
+                    && request.resource.data.curso.size() <= 60))
+            && request.resource.data.materias is list
+            && request.resource.data.materias.size() <= 30);
+    }
+
+    // Só existe acesso às grades de uma turma específica (quem tem o código do link).
+    // Como não há regra para /turmas nem para /periodos, ninguém consegue listar os códigos.
+
+    // Grades criadas antes da v2.0: o site trata como o período 2027.1.
+    match /turmas/{turma}/grades/{pessoa} {
+      allow read: if true;
+      allow write: if gradeValida();
+    }
+
+    // Grades dos demais períodos (2026.1, 2026.2, 2027.2...).
+    match /turmas/{turma}/periodos/{periodo}/grades/{pessoa} {
+      allow read: if true;
+      allow write: if gradeValida();
+    }
+
+    // v3.0: progresso do curso (aba Fluxograma). Guarda só o currículo escolhido e a lista de
+    // códigos de disciplinas aprovadas. Nenhum dado do histórico além disso.
+    match /turmas/{turma}/alunos/{pessoa} {
+      allow read: if true;
+      allow write: if request.resource == null
+        || (request.resource.data.keys().hasOnly(['curriculo', 'feitas'])
+            && request.resource.data.curriculo is string
+            && request.resource.data.curriculo.size() <= 80
+            && request.resource.data.feitas is list
+            && request.resource.data.feitas.size() <= 300);
+    }
+  }
+}

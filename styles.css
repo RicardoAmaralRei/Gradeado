@@ -109,3 +109,55 @@ main{padding:0 max(4vw,14px) 48px}
 .rot{font-size:14px;color:var(--mut)}
 .mt6{margin-top:6px}
 .w360{max-width:360px}
+
+/* ---------- Aba Fluxograma ---------- */
+.ftopo{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:6px}
+.fsel{flex:1 1 320px;max-width:560px;margin:0}
+.fup{display:inline-flex;align-items:center;cursor:pointer;margin:0}
+.fpriv{font-size:13px;margin:4px 0 14px}
+#fimp{margin-bottom:14px}#fimp p{margin:0 0 8px}
+
+/* Barra de progresso: preenchimento verde com a porcentagem e os créditos por cima. */
+.pbar{position:relative;height:34px;border-radius:999px;background:#2a3039;overflow:hidden;margin:6px 0 10px}
+.pbar>div{height:100%;background:linear-gradient(90deg,#11806f,#58d1a0);border-radius:999px;transition:width .6s ease}
+.pbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.pcats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px 18px;margin-bottom:8px}
+.pcat{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13px}
+.pcat b{font-weight:600}.pcat small{color:var(--mut);white-space:nowrap}
+.mini{height:8px;border-radius:99px;background:#2a3039;overflow:hidden}.mini>div{height:100%;background:#2bb3a3}
+.pnota{font-size:13px;margin:2px 0 10px}
+
+/* Legenda */
+.fleg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.lg{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink)}
+.lg::before{content:"";width:16px;height:12px;border-radius:3px;border:2px solid var(--ln)}
+.lg.feita::before{background:#2e8f5f;border-color:#58d1a0}.lg.livre::before{border-color:#e8b04a}.lg.bloq::before{opacity:.45}
+.lg.co::before{height:0;border-width:2px 0 0;border-style:dashed;border-color:var(--mut);border-radius:0}
+
+/* Área do fluxograma: rola para o lado, como o fluxograma impresso. */
+.fscroll{overflow:auto;background:#000;border-radius:12px;max-height:78vh}
+.fwrap{position:relative}
+.fper{position:absolute;top:12px;text-align:center;font-weight:800;font-size:14px;background:#eef1f5;color:#121418;border-radius:6px;padding:3px 0}
+.fsvg{position:absolute;inset:0;pointer-events:none}
+.fsvg path{fill:none;stroke-width:2;transition:opacity .15s}
+.fsvg .pt{stroke:none}
+.ar.off{opacity:.12}.ar.on path{stroke-width:3.5}
+.fc{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;padding:7px 30px 6px 10px;border-radius:9px;background:#1b1f26;border:2px solid var(--ln);cursor:pointer;line-height:1.15;transition:opacity .15s,box-shadow .15s}
+.fc b{font-size:14px}.fc b small{font-size:11px;font-weight:400;color:var(--mut);margin-left:4px}
+.fc span{font-size:12px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fc.feita{background:#1e5f44;border-color:#58d1a0}
+.fc.livre{border-color:#e8b04a}
+.fc.bloq{opacity:.5}
+.fc.sel{box-shadow:0 0 0 3px #eef1f5;opacity:1}
+.fc.rel{opacity:1;box-shadow:0 0 0 2px #eef1f5}
+.fc.off{opacity:.25}
+.fc .ck{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;border:2px solid var(--mut);background:transparent;color:#06221d;font-weight:800;font-size:13px;line-height:18px;padding:0;cursor:pointer}
+.fc.feita .ck{background:#58d1a0;border-color:#58d1a0}
+.fc .ck:hover{border-color:#58d1a0}
+
+/* Detalhe da disciplina selecionada: canto da tela no computador, rodapé no celular. */
+#fdet{position:fixed;right:18px;bottom:18px;width:300px;max-height:60vh;overflow:auto;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#fdet small{display:block;color:var(--mut)}#fdet p{margin:10px 0 4px;font-weight:600}
+#fdet ul{margin:0;padding-left:0;list-style:none}#fdet li{font-size:14px;margin:2px 0}
+#fdet li.ok{color:#58d1a0}#fdet li.no{color:var(--bad)}
+@media(max-width:600px){#fdet{left:8px;right:8px;width:auto;bottom:8px;max-height:45vh}}

@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-2bb3a3?style=for-the-badge" alt="Site no ar"></a>
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.9-11806f?style=for-the-badge" alt="Versão 2.9">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-3.0-11806f?style=for-the-badge" alt="Versão 3.0">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -57,6 +57,19 @@ O **Gradeado** acaba com a caça aos prints. Cada um monta a própria grade uma 
 
 </td>
 </tr>
+<tr>
+<td colspan="2" valign="top">
+
+### Acompanhar o curso
+
+- Aba **Fluxograma** com as obrigatórias de qualquer uma das 37 grades de engenharia da UFRJ, organizadas por período, com todas as setas de pré-requisito
+- Cores para o que está **concluído**, **liberado** (pré-requisitos cumpridos) e **bloqueado**
+- Clique numa disciplina para destacar o que ela exige e o que ela libera
+- **Importar o histórico em PDF**: o site lê o arquivo no próprio navegador e marca as aprovações. Do PDF, só os códigos das disciplinas são guardados
+- **Barra de progresso** com a porcentagem e os créditos concluídos, separados por obrigatórias, escolha restrita, condicionada e livre
+
+</td>
+</tr>
 </table>
 
 <p align="center">
@@ -83,7 +96,8 @@ O Gradeado é HTML, CSS e JavaScript puros, sem etapa de build. O GitHub Pages s
 flowchart LR
     A["Você e seus amigos<br/>(navegador)"] -->|abrem o link da turma| B["GitHub Pages<br/>index.html, styles.css, scripts.js"]
     B -->|lê o catálogo| C["catalogo.json<br/>disciplinas e turmas do SIGA"]
-    B <-->|salva e escuta em tempo real| D[("Cloud Firestore<br/>turmas / período / grades")]
+    B -->|lê os currículos| E["fluxogramas.json<br/>obrigatórias e requisitos"]
+    B <-->|salva e escuta em tempo real| D[("Cloud Firestore<br/>grades por período e progresso")]
 ```
 
 | Arquivo | Para que serve |
@@ -91,8 +105,12 @@ flowchart LR
 | `index.html` | Estrutura da página |
 | `styles.css` | Visual do site |
 | `scripts.js` | Lógica: Firebase, grade, formulário, sugestões e comparação |
+| `fluxograma.js` | Aba Fluxograma: desenho, setas, progresso e leitura do histórico em PDF |
+| `fluxogramas.json` | Obrigatórias, requisitos e créditos exigidos dos 37 currículos de engenharia |
+| `firestore.rules` | Regras de segurança do Firestore, para colar no console do Firebase |
 | `catalogo.json` | Catálogo enxuto de disciplinas e turmas de todas as engenharias, extraído do SIGA |
 | `tools/gerar_catalogo.py` | Script que gera o `catalogo.json` a partir do scraping |
+| `tools/gerar_fluxogramas.py` | Script que gera o `fluxogramas.json` a partir do scraping |
 | `icon.svg` e `icon.png` | Ícone do site |
 | `docs/` | Imagens deste README |
 
@@ -104,6 +122,7 @@ O scraping completo tem cerca de 9 MB, com ementas e requisitos. O site só prec
 
 ```bash
 python tools/gerar_catalogo.py PASTA_DO_SCRAPING
+python tools/gerar_fluxogramas.py PASTA_DO_SCRAPING
 ```
 
 A pasta precisa ter os arquivos de cada curso e o `_indice.json`. O script grava o `catalogo.json` na raiz do repositório e avisa se aparecer algum curso que o site ainda não conhece.
@@ -142,6 +161,7 @@ Se a mudança criar um campo novo nas grades, as regras de segurança do Firesto
 | 2.7 | README novo, com banner e demonstração |
 | 2.8 | Catálogo com todas as engenharias da UFRJ e Engenharia Matemática na lista de cursos |
 | 2.9 | Correção do X e das alças de arraste aparecendo na aba Comparar |
+| 3.0 | Aba Fluxograma com progresso do curso e importação do histórico em PDF |
 
 ## Referências
 
