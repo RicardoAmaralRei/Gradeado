@@ -161,3 +161,9 @@ main{padding:0 max(4vw,14px) 48px}
 #fdet ul{margin:0;padding-left:0;list-style:none}#fdet li{font-size:14px;margin:2px 0}
 #fdet li.ok{color:#58d1a0}#fdet li.no{color:var(--bad)}
 @media(max-width:600px){#fdet{left:8px;right:8px;width:auto;bottom:8px;max-height:45vh}}
+
+/* ---------- Renomear e apagar perfil ---------- */
+.perfil-bt{margin:-4px 0 12px}.perfil-bt .btn{min-height:36px;padding:6px 12px;font-size:14px}
+.perfil{background:#0f1216;border:1px solid var(--ln);border-radius:10px;padding:12px;margin-bottom:14px}
+.perfil p{margin:0 0 8px}
+.btn.del{background:var(--bad);color:#fff}

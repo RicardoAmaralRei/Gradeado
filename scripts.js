@@ -2,9 +2,9 @@
 // Carregado como módulo pelo index.html, por isso pode importar o Firebase direto da CDN.
 
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import{getFirestore,collection,doc,setDoc,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=3.0';
+import{criarFluxograma}from'./fluxograma.js?v=3.1';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -64,7 +64,8 @@ const LEGADO='2027.1';
 const PERIODOS=(()=>{const l=[];for(let a=2026;a<=2035;a++)l.push(a+'.1',a+'.2');return l})();
 let periodo=LEGADO;
 try{const p=localStorage.getItem('grade-periodo');if(PERIODOS.includes(p))periodo=p}catch{}
-const caminho=()=>periodo===LEGADO?['turmas',TURMA,'grades']:['turmas',TURMA,'periodos',periodo,'grades'];
+const caminhoDe=p=>p===LEGADO?['turmas',TURMA,'grades']:['turmas',TURMA,'periodos',p,'grades'];
+const caminho=()=>caminhoDe(periodo);
 $('#per').innerHTML=PERIODOS.map(p=>`<option${p===periodo?' selected':''}>${p}</option>`).join('');
 
 // ---------- Estado ----------
@@ -220,7 +221,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=2.9').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=3.1').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -532,7 +533,7 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'3.0',
+ versao:'3.1',
  curso:()=>mine.curso||$('#curso').value,
  salvo:()=>alunoDoc,
  status:st,
@@ -543,6 +544,70 @@ const flux=criarFluxograma({
   setDoc(doc(db,'turmas',TURMA,'alunos',me),d).then(()=>st('Progresso salvo.'),e=>st('Erro ao salvar o progresso: '+(e&&e.message||e),1));
  }
 });
+
+// ---------- Renomear e apagar o próprio perfil ----------
+// Um "perfil" é o nome: uma grade em cada período em que foi usado, mais o progresso do curso.
+// Renomear copia tudo para o nome novo e apaga o antigo numa única operação (writeBatch):
+// ou tudo acontece, ou nada, então não sobra metade dos dados em cada nome.
+async function docsDoPerfil(id){
+ const refs=[...PERIODOS.map(p=>doc(db,...caminhoDe(p),id)),doc(db,'turmas',TURMA,'alunos',id)];
+ const snaps=await Promise.all(refs.map(r=>getDoc(r)));
+ return refs.map((r,i)=>({ref:r,existe:snaps[i].exists(),dados:snaps[i].exists()?snaps[i].data():null}));
+}
+function painelPerfil(html){const b=$('#perfil');b.innerHTML=html;b.hidden=!html}
+$('#pren').onclick=()=>{
+ if(!me)return st('Digite seu nome primeiro.',1);
+ painelPerfil(`<label>Novo nome<input type="text" id="pnovo" maxlength="30" value="${esc(mine.nome)}"></label>
+  <p class="dica">A grade de todos os períodos e o progresso do fluxograma passam para o nome novo. O nome antigo deixa de existir.</p>
+  <div class="row"><button type="button" class="btn pri" data-p="ren">Renomear</button><button type="button" class="btn ghost" data-p="x">Cancelar</button></div>`);
+ $('#pnovo').focus();$('#pnovo').select();
+};
+$('#pdel').onclick=()=>{
+ if(!me)return st('Digite seu nome primeiro.',1);
+ painelPerfil(`<p><b>Apagar tudo de ${esc(mine.nome)}?</b></p>
+  <p class="dica">Apaga a grade em todos os períodos e o progresso do fluxograma. Não dá para desfazer.</p>
+  <div class="row"><button type="button" class="btn del" data-p="del">Apagar</button><button type="button" class="btn ghost" data-p="x">Cancelar</button></div>`);
+};
+$('#perfil').onclick=async e=>{
+ const a=e.target.dataset.p;if(!a)return;
+ if(a==='x')return painelPerfil('');
+ if(!db)return st('Sem conexão com o banco.',1);
+ e.target.disabled=true;
+ try{
+  const velhos=await docsDoPerfil(me);
+  if(a==='ren'){
+   const nome=$('#pnovo').value.trim(),id=slug(nome);
+   if(!id){e.target.disabled=false;return st('Digite o nome novo.',1)}
+   if(id===me){
+    // Só mudou maiúscula, acento ou espaço: o identificador é o mesmo, basta trocar o texto do nome.
+    mine.nome=nome;$('#nome').value=nome;try{localStorage.setItem('grade-nome',nome)}catch{}
+    const b=writeBatch(db);velhos.filter(d=>d.existe&&'nome' in d.dados).forEach(d=>b.set(d.ref,{...d.dados,nome}));await b.commit();
+    renderTudo();painelPerfil('');return st('Nome atualizado para '+nome+'.');
+   }
+   // Não junta com um nome que já tem dados: isso misturaria duas grades sem perguntar.
+   const novos=await docsDoPerfil(id);
+   if(novos.some(d=>d.existe)){e.target.disabled=false;return st('Já existe um perfil com o nome '+nome+'. Abra esse nome e use "Apagar meus dados" nele, ou escolha outro nome.',1)}
+   const b=writeBatch(db);
+   velhos.forEach((d,i)=>{if(!d.existe)return;b.set(novos[i].ref,'nome' in d.dados?{...d.dados,nome}:d.dados);b.delete(d.ref)});
+   await b.commit();
+   // A escuta do banco pode ter rodado durante o commit e recolocado o id antigo na lista.
+   delete todos[me];
+   me=id;mine.nome=nome;$('#nome').value=nome;carregouGrade=true;
+   try{localStorage.setItem('grade-nome',nome)}catch{}
+   zerarHist();flux.reiniciar();escutarAluno();renderTudo();painelPerfil('');
+   st('Perfil renomeado para '+nome+'.');
+  }else if(a==='del'){
+   const nome=mine.nome,b=writeBatch(db);
+   velhos.filter(d=>d.existe).forEach(d=>b.delete(d.ref));
+   await b.commit();
+   delete todos[me];
+   me=null;mine={nome:'',curso:'',materias:[]};$('#nome').value='';$('#curso').value='';carregouGrade=false;
+   try{localStorage.removeItem('grade-nome')}catch{}
+   zerarHist();flux.reiniciar();escutarAluno();abrirForm();renderTudo();painelPerfil('');
+   st('Os dados de '+nome+' foram apagados.');
+  }
+ }catch(err){e.target.disabled=false;st('Não foi possível concluir: '+(err&&err.message||err),1)}
+};
 
 function iniciar(){
  abrirForm();renderMinha();
