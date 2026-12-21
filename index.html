@@ -31,6 +31,7 @@ h1{display:flex;align-items:center;gap:.35em;margin:0;font-size:clamp(24px,4vw,3
 .sug-box{position:relative}
 #sug{position:absolute;z-index:20;left:0;right:0;top:calc(100% - 8px);margin:0;padding:4px;list-style:none;background:#0f1216;border:1px solid var(--ln);border-radius:10px;max-height:320px;overflow-y:auto;box-shadow:0 10px 24px rgba(0,0,0,.5)}
 #sug li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;cursor:pointer}
+#sug li.av{cursor:default;color:var(--bad);font-size:13px}
 #sug li[aria-selected=true],#sug li:hover{background:#2a3039}
 #sug i{width:12px;height:12px;border-radius:3px;flex:none;margin-top:4px}
 #sug b{display:block;font-weight:600}#sug small{display:block;color:var(--mut);font-size:12px}
@@ -41,7 +42,7 @@ h1{display:flex;align-items:center;gap:.35em;margin:0;font-size:clamp(24px,4vw,3
 #st.err{color:var(--bad)}
 </style>
 <!-- Versão do site: somar 0.1 a cada mudança publicada. -->
-<header><div><span class="ver">v2.3</span><h1><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#11806f"/><stop offset="1" stop-color="#58d1a0"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/><rect x="10" y="10" width="44" height="44" rx="6" fill="#121418"/><rect x="14" y="14" width="10" height="16" rx="3" fill="#c77dd8"/><rect x="27" y="22" width="10" height="16" rx="3" fill="#2aa7c9"/><rect x="40" y="14" width="10" height="12" rx="3" fill="#ec6f63"/><rect x="40" y="34" width="10" height="16" rx="3" fill="#e8b04a"/><rect x="14" y="36" width="10" height="14" rx="3" fill="#3fbf86"/></svg>Gradeado</h1></div>
+<header><div><span class="ver">v2.4</span><h1><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#11806f"/><stop offset="1" stop-color="#58d1a0"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/><rect x="10" y="10" width="44" height="44" rx="6" fill="#121418"/><rect x="14" y="14" width="10" height="16" rx="3" fill="#c77dd8"/><rect x="27" y="22" width="10" height="16" rx="3" fill="#2aa7c9"/><rect x="40" y="14" width="10" height="12" rx="3" fill="#ec6f63"/><rect x="40" y="34" width="10" height="16" rx="3" fill="#e8b04a"/><rect x="14" y="36" width="10" height="14" rx="3" fill="#3fbf86"/></svg>Gradeado</h1></div>
 <div class="topo"><label class="per">Período<select id="per" title="Escolhe o período letivo. Cada período tem grades separadas" aria-label="Período"></select></label>
 <nav class="tabs"><button id="t1" aria-selected="true" title="Mostra e edita a sua grade">Minha grade</button><button id="t2" aria-selected="false" title="Sobrepõe as grades dos amigos para ver horários em comum">Comparar</button></nav></div></header>
 <div id="st">Carregando...</div>
@@ -72,6 +73,12 @@ main{padding:0 max(4vw,14px) 48px}
 .mine .bl{cursor:grab;touch-action:none;user-select:none}
 /* Alças de 8px no topo e na base do bloco para mudar início e fim. touch-action:none deixa
    arrastar no celular sem rolar a página quando o dedo começa em cima de um bloco. */
+.mine .bl .del{position:absolute;top:3px;right:3px;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:22px;cursor:pointer;opacity:0;transition:opacity .12s}
+.mine .bl b{padding-right:20px}  /* espaço para o X não cobrir o nome */
+.mine .bl:hover .del,.mine .bl .del:focus-visible{opacity:1}
+.mine .bl .del:hover{background:var(--bad)}
+/* Celular não tem "mouse em cima": o X fica sempre visível. */
+@media (hover:none){.mine .bl .del{opacity:.85}}
 .mine .bl .h{position:absolute;left:0;right:0;height:8px;cursor:ns-resize}
 .mine .bl .h.t{top:0}.mine .bl .h.b{bottom:0}
 .mine .bl:hover .h::after{content:"";position:absolute;left:35%;right:35%;top:3px;height:2px;border-radius:2px;background:rgba(0,0,0,.45)}
@@ -94,6 +101,7 @@ main{padding:0 max(4vw,14px) 48px}
  .slot{display:grid;grid-template-columns:1fr 1fr 1fr 40px;gap:6px;margin-bottom:8px;align-items:end}
  .slot select,.slot input{margin:0;padding-inline:6px 2px}  /* menos margem interna: "08:00" cabe inteiro na coluna */
  .btn{border:0;border-radius:9px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600;background:#2a3039}
+ .btn:disabled{opacity:.4;cursor:default}
  .btn.pri{background:var(--acc);color:#06221d}.btn.ghost{background:none;color:var(--mut)}
  .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
  #lista{list-style:none;padding:0;margin:16px 0 0}
@@ -117,6 +125,7 @@ main{padding:0 max(4vw,14px) 48px}
    <button type="button" class="btn" id="addA" title="Adiciona mais um dia e horário para esta matéria">+ Horário</button>
    <div class="row"><button class="btn pri" title="Salva a matéria na sua grade. Os amigos veem na hora">Salvar matéria</button><button type="button" class="btn ghost" id="cancel" title="Descarta o que está no formulário e volta para uma matéria nova">Cancelar</button></div>
   </form>
+  <div class="row"><button type="button" class="btn" id="undo" disabled title="Desfaz a última mudança na grade (Ctrl+Z)">Desfazer</button><button type="button" class="btn" id="redo" disabled title="Refaz o que foi desfeito (Ctrl+Y)">Refazer</button></div>
   <ul id="lista"></ul>
  </div>
 </section>
@@ -194,7 +203,7 @@ $('#curso').innerHTML='<option value="">Não informar</option>'+opCursos();
 let filtroCurso='';  // '' = todos, '-' = sem curso informado, ou o nome do curso
 
 // ---------- Períodos ----------
-// Cada período tem suas próprias grades no banco. As grades criadas antes da v2.3 ficaram em
+// Cada período tem suas próprias grades no banco. As grades criadas antes da v2.4 ficaram em
 // turmas/{t}/grades e são tratadas como o período LEGADO, sem precisar migrar nada.
 // Os demais ficam em turmas/{t}/periodos/{p}/grades.
 // Suposição: as grades atuais são do período de inscrição 2027.1. Se forem de outro, troque aqui.
@@ -213,6 +222,31 @@ let todos={};          // id da pessoa -> {nome, materias}
 let fora=new Set();    // ids desmarcados na comparação (padrão: todos marcados)
 let editando=null,corSel=CORES[0];
 
+// ---------- Desfazer / refazer ----------
+// Guarda cópias das matérias antes de cada mudança (salvar, remover, arrastar, X do bloco).
+// Ctrl+Z desfaz e Ctrl+Y (ou Ctrl+Shift+Z) refaz. Dentro de campos de texto o Ctrl+Z continua
+// sendo o do próprio campo. O histórico é só desta aba do navegador e zera ao trocar de
+// período ou de nome, para não desfazer mudanças de outra grade.
+let hist=[],refeito=[];
+const copia=()=>JSON.parse(JSON.stringify(mine.materias));
+function guardar(){hist.push(copia());if(hist.length>50)hist.shift();refeito=[];botoesHist()}
+function zerarHist(){hist=[];refeito=[];botoesHist()}
+function voltar(de,para,msg){
+ if(!de.length){st(msg==='Desfeito'?'Nada para desfazer.':'Nada para refazer.');return}
+ para.push(copia());mine.materias=de.pop();
+ if(editando&&!mine.materias.some(m=>m.id===editando))abrirForm();
+ salvar();st(msg+'.');botoesHist();
+}
+const desfazer=()=>voltar(hist,refeito,'Desfeito'),refazer=()=>voltar(refeito,hist,'Refeito');
+function botoesHist(){const d=document.getElementById('undo'),r=document.getElementById('redo');if(d)d.disabled=!hist.length;if(r)r.disabled=!refeito.length}
+document.addEventListener('keydown',e=>{
+ if(!(e.ctrlKey||e.metaKey))return;
+ if(e.target.matches('input[type=text]'))return;
+ const k=e.key.toLowerCase();
+ if(k==='z'&&!e.shiftKey){e.preventDefault();desfazer()}
+ else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();refazer()}
+});
+
 const st=(t,err)=>{$('#st').textContent=t;$('#st').className=err?'err':''};
 
 // ---------- Grade (usada nas duas abas) ----------
@@ -228,7 +262,7 @@ function grade(el,pessoas,livres){
   if(livres)for(const[a,b]of livres[d])c+=`<div class="free" style="top:${y(a)}px;height:${y(b)-y(a)}px"></div>`;
   for(const e of dispor(eventos(pessoas,d))){
    const sub=uma?hhmm(e.ini)+'–<wbr>'+hhmm(e.fim):e.quem.map(q=>`<span class="q">${esc(q)}</span>`).join('');
-   c+=`<div class="bl${uma&&e.x?' x':''}${e.cols>1?' n':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(uma?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}</small>${uma?'<i class="h t"></i><i class="h b"></i>':''}</div>`;
+   c+=`<div class="bl${uma&&e.x?' x':''}${e.cols>1?' n':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(uma?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}</small>${uma?'<i class="h t"></i><i class="h b"></i><button type="button" class="del" aria-label="Apagar" title="Apaga este horário da grade (Ctrl+Z desfaz)">✕</button>':''}</div>`;
   }
   h+=`<div class="col" style="height:${H}px">${c}</div>`;
  }
@@ -331,11 +365,11 @@ function abrirForm(m){
 // em que ele foi gerado. Para atualizar o catálogo, basta trocar esse arquivo por um novo.
 // Se o arquivo não existir, o site funciona igual, só sem as sugestões do catálogo.
 const DIA_SIGA={dom:0,seg:1,ter:2,qua:3,qui:4,sex:5,sab:6};
-let catalogo=[],catPeriodo='';
+let catalogo=[],catPeriodo='',catErro='';
 // Professores vêm em maiúsculas e com nome completo: vira "Fernanda Oliveira".
 const curto=n=>{const p=String(n).toLowerCase().split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1));return p.length>1?p[0]+' '+p[p.length-1]:p.join('')};
-fetch('grade-eec-ufrj.json').then(r=>r.ok?r.json():null).then(j=>{
- if(!j||!Array.isArray(j.disciplinas))return;
+fetch('grade-eec-ufrj.json').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+ if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catPeriodo=String(j.meta&&j.meta.periodo_grade_horaria||'').replace('-','.');
  catalogo=j.disciplinas.map(d=>{
   const chave=Object.keys(d).find(k=>k.startsWith('turmas'));
@@ -346,7 +380,7 @@ fetch('grade-eec-ufrj.json').then(r=>r.ok?r.json():null).then(j=>{
   }));
   return{cod:String(d.codigo||''),nome:String(d.nome||''),turmas};
  }).filter(d=>d.cod&&d.nome);
-}).catch(()=>{});
+}).catch(e=>{catErro=String(e&&e.message||e);console.warn('Catálogo do SIGA:',catErro)});
 
 // ---------- Sugestões de matéria ----------
 // Ao digitar o nome ou o código, aparecem primeiro as matérias que os amigos já cadastraram
@@ -383,9 +417,10 @@ function montarSugs(q){
 }
 function mostrarSugs(){
  const el=$('#sug');sugs=editando?[]:montarSugs($('#fn').value);sugI=-1;
- if(!sugs.length){el.hidden=true;$('#fn').setAttribute('aria-expanded','false');return}
+ const aviso=!editando&&norm($('#fn').value).length>=2&&!catalogo.length?`<li class="av">Catálogo do SIGA não carregou: ${esc(catErro||'carregando...')}. Confira se o arquivo grade-eec-ufrj.json está no GitHub, na mesma pasta do index.html.</li>`:'';
+ if(!sugs.length&&!aviso){el.hidden=true;$('#fn').setAttribute('aria-expanded','false');return}
  const hor=x=>x.aulas.length?x.aulas.map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', '):'Sem turma publicada';
- el.innerHTML=sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):'SIGA '+esc(catPeriodo)}</small></span></li>`).join('');
+ el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):'SIGA '+esc(catPeriodo)}</small></span></li>`).join('');
  el.hidden=false;$('#fn').setAttribute('aria-expanded','true');
 }
 function escolherSug(i){
@@ -410,11 +445,14 @@ $('#fn').onkeydown=e=>{
  if($('#sug').hidden||!sugs.length)return;
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
   e.preventDefault();sugI=(sugI+(e.key==='ArrowDown'?1:-1)+sugs.length)%sugs.length;
-  [...$('#sug').children].forEach((li,i)=>li.setAttribute('aria-selected',i===sugI));
-  $('#sug').children[sugI].scrollIntoView({block:'nearest'});
+  const lis=[...$('#sug').querySelectorAll('li[data-i]')];  // ignora a linha de aviso
+  lis.forEach((li,i)=>li.setAttribute('aria-selected',i===sugI));
+  lis[sugI].scrollIntoView({block:'nearest'});
  }else if(e.key==='Enter'&&sugI>=0){e.preventDefault();escolherSug(sugI)}
  else if(e.key==='Escape'){$('#sug').hidden=true}
 };
+
+$('#undo').onclick=desfazer;$('#redo').onclick=refazer;
 
 $('#fc').onclick=e=>{const c=e.target.dataset.c;if(c){corSel=c;renderCores()}};
 $('#fc').oninput=e=>{if(e.target.id==='fcc')corSel=e.target.value};
@@ -429,6 +467,7 @@ $('#f').onsubmit=e=>{
  if(aulas.some(a=>toMin(a.fim)<=toMin(a.ini)))return st('Há horário com fim antes do início.',1);
  const m={id:editando||uid(),nome:$('#fn').value.trim(),cod:codSel,prof:$('#fp').value.trim(),cor:corSel,aulas};
  const i=mine.materias.findIndex(x=>x.id===m.id);
+ guardar();
  i>=0?mine.materias[i]=m:mine.materias.push(m);
  abrirForm();salvar();
 };
@@ -436,7 +475,7 @@ $('#f').onsubmit=e=>{
 $('#lista').onclick=e=>{
  const ed=e.target.dataset.ed,rm=e.target.dataset.rm;
  if(ed)abrirForm(mine.materias.find(m=>m.id===ed));
- if(rm){mine.materias=mine.materias.filter(m=>m.id!==rm);if(editando===rm)abrirForm();salvar()}
+ if(rm){guardar();mine.materias=mine.materias.filter(m=>m.id!==rm);if(editando===rm)abrirForm();salvar()}
 };
 // Clicar num bloco da própria grade abre a matéria para edição.
 // ---------- Arrastar blocos na própria grade ----------
@@ -449,6 +488,14 @@ const passo=v=>Math.round(v/15)*15;
 $('#g1').onpointerdown=e=>{
  const b=e.target.closest('.bl');if(!b||e.button>0)return;
  const m=mine.materias.find(x=>x.id===b.dataset.m),a=m&&m.aulas[+b.dataset.a];if(!a)return;
+ // X do bloco: apaga só este horário. Se era o único horário da matéria, a matéria sai da grade.
+ if(e.target.closest('.del')){
+  e.preventDefault();guardar();
+  m.aulas.splice(+b.dataset.a,1);
+  if(!m.aulas.length){mine.materias=mine.materias.filter(x=>x!==m);if(editando===m.id)abrirForm()}
+  else if(editando===m.id)abrirForm(m);
+  salvar();st('Horário de '+m.nome+' apagado. Ctrl+Z desfaz.');return;
+ }
  e.preventDefault();$('#g1').setPointerCapture(e.pointerId);
  const modo=e.target.classList.contains('t')?'ini':e.target.classList.contains('b')?'fim':'mover';
  arr={b,m,a,modo,x0:e.clientX,y0:e.clientY,ini:toMin(a.ini),fim:toMin(a.fim),dia:+a.dia,mexeu:false};
@@ -477,7 +524,7 @@ $('#g1').onpointermove=e=>{
 const soltar=()=>{
  if(!arr)return;const{m,a,mexeu,novo}=arr;arr=null;
  if(!mexeu){abrirForm(m);return}
- if(novo){a.ini=hhmm(novo.ini);a.fim=hhmm(novo.fim);a.dia=novo.dia}
+ if(novo){guardar();a.ini=hhmm(novo.ini);a.fim=hhmm(novo.fim);a.dia=novo.dia}
  // Se a matéria arrastada está aberta no formulário, recarrega para não salvar o horário antigo por cima.
  if(editando===m.id)abrirForm(m);
  salvar();
@@ -551,6 +598,7 @@ function entrar(nome){
  if(!id){st('Digite seu nome para salvar a grade.',1);return}
  const antes=me;me=id;
  try{localStorage.setItem('grade-nome',nome)}catch{}
+ if(id!==antes)zerarHist();
  if(todos[id]&&(id!==antes||!carregouGrade)){carregouGrade=true;
   // Nome já existe no banco: carrega a grade salva (por exemplo, abrindo no celular).
   mine={nome,curso:todos[id].curso||'',materias:todos[id].materias||[]};$('#curso').value=mine.curso;renderTudo();st('Grade de '+nome+' carregada.');
@@ -603,7 +651,7 @@ function escutar(){
 $('#per').onchange=()=>{
  periodo=$('#per').value;carregouGrade=false;
  try{localStorage.setItem('grade-periodo',periodo)}catch{}
- mine={nome:mine.nome,curso:mine.curso,materias:[]};abrirForm();renderTudo();
+ mine={nome:mine.nome,curso:mine.curso,materias:[]};zerarHist();abrirForm();renderTudo();
  st('Carregando o período '+periodo+'...');
  if(db)escutar();
 };
