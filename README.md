@@ -158,7 +158,9 @@ A pasta precisa ter os arquivos de cada curso e o `_indice.json`. O script grava
 
 1. Faça as mudanças e teste abrindo o site.
 2. Some 0.1 na versão do topo da página (`<span class="ver">` no `index.html`) e troque também o `?v=` dos links de `styles.css`, `scripts.js` e dos ícones. Assim o navegador não usa arquivos antigos do cache.
-3. Envie para a branch `main`. O GitHub Pages publica sozinho em cerca de 1 minuto.
+3. Envie primeiro para a branch `teste` e confira em `https://raw.githack.com/RicardoAmaralRei/Gradeado/teste/index.html?t=teste`. O `?t=teste` usa uma turma separada, sem mexer nas grades reais. O raw.githack pode levar alguns minutos para mostrar a versão nova.
+4. Depois de aprovada, leve a mesma versão para a branch `main`. O GitHub Pages publica sozinho em cerca de 1 minuto.
+5. Escreva a descrição do commit como nota de versão: a versão no título e uma lista com o que mudou, a mesma lista que entra em **Notas de versão** abaixo.
 
 Se a mudança criar um campo novo nas grades, atualize também o `firestore.rules`. A Action **Publicar regras do Firestore** publica as regras no Firebase sozinha a cada envio que mude esse arquivo. Ela usa o segredo `FIREBASE_SERVICE_ACCOUNT` do repositório.
 
