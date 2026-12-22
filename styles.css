@@ -234,3 +234,9 @@ main{padding:0 max(4vw,14px) 48px}
 .fcr{margin:10px 0 0;color:var(--acc)}.fcr:empty{display:none}
 /* v4.4: botão de remover todas as matérias, abaixo da lista */
 #limpar{margin-top:10px;width:100%}
+/* v4.6: cadeia para frente (o que a disciplina libera direta ou indiretamente): pontilhada, mais apagada que a de requisitos. */
+.ar.fut{opacity:.3}.ar.fut path{stroke-dasharray:2 4}
+.fc.fut{opacity:.6;box-shadow:0 0 0 2px rgba(238,241,245,.25);border-style:dotted}
+#fdet li.fut{opacity:.65}
+.fleg .lg[title]{cursor:help}
+.fleg .lg.co{text-decoration:underline dotted;text-underline-offset:3px}

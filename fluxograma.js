@@ -239,6 +239,20 @@ export function criarFluxograma(ctx) {
   // Todos os requisitos indiretos de uma disciplina: os requisitos dos requisitos, e assim por
   // diante, sem os diretos (que já têm destaque próprio). Segue as mesmas origens das setas,
   // então equivalências (ex.: EEL330 -> FIM230 + FIN231) entram do mesmo jeito.
+  // v4.6: o caminho para frente. Tudo o que a disciplina libera direta ou indiretamente
+  // (o que ela libera, o que isso libera, e assim por diante). O mapa reverso é montado uma vez
+  // por currículo, porque percorrer todas as disciplinas a cada clique seria repetitivo.
+  function descendentes(cod) {
+    if (!cur._lib) {
+      cur._lib = {};
+      for (const x of [...cur.obrig, ...cur.opt]) for (const [r] of x.req) for (const s of origens(x, r)) (cur._lib[s] = cur._lib[s] || new Set()).add(x.cod);
+    }
+    const diretos = new Set(cur._lib[cod] || []), todos = new Set(diretos), fila = [...diretos];
+    while (fila.length) for (const d of cur._lib[fila.shift()] || []) if (!todos.has(d) && d !== cod) { todos.add(d); fila.push(d); }
+    todos.diretos = diretos;
+    return todos;
+  }
+
   function ancestrais(cod) {
     const diretos = new Set(), todos = new Set();
     const o0 = cur.porCod[cod];
@@ -270,19 +284,24 @@ export function criarFluxograma(ctx) {
     const anc = sel ? ancestrais(sel) : new Set();
     // Seta da cadeia: liga dois requisitos (diretos ou indiretos) da disciplina selecionada.
     const cadeia = e => anc.has(e.s) && anc.has(e.d);
+    // Cadeia para frente: setas entre disciplinas liberadas direta ou indiretamente, mais apagadas.
+    const des = sel ? descendentes(sel) : new Set();
+    const futura = e => des.has(e.s) && des.has(e.d);
     let h = `<div class="fwrap" style="width:${W}px;height:${H}px">`;
     h += L.titulos.map(t => `<div class="fper" style="left:${xCol(t.c)}px;width:${CW}px">${esc(t.txt)}</div>`).join('');
     h += `<svg class="fsvg" width="${W}" height="${H}" aria-hidden="true">`;
     const ligada = e => sel && (e.s === sel || e.d === sel);
     const indireta = e => !ligada(e) && cadeia(e);
+    const fut = e => !ligada(e) && !indireta(e) && futura(e);
     for (const e of A.slice().sort((a, b) => ligada(a) - ligada(b))) {
-      h += `<g class="ar${ligada(e) ? ' on' : indireta(e) ? ' ind' : sel ? ' off' : ''}"><path d="${e.path}" stroke="${e.cor}"${e.t === 'C' ? ' stroke-dasharray="5 4"' : ''}/><path class="pt" d="M${e.x2},${e.y2} l-7,-4 v8 z" fill="${e.cor}"/></g>`;
+      h += `<g class="ar${ligada(e) ? ' on' : indireta(e) ? ' ind' : fut(e) ? ' fut' : sel ? ' off' : ''}"><path d="${e.path}" stroke="${e.cor}"${e.t === 'C' ? ' stroke-dasharray="5 4"' : ''}/><path class="pt" d="M${e.x2},${e.y2} l-7,-4 v8 z" fill="${e.cor}"/></g>`;
     }
     h += '</svg>';
     for (const k of L.cards) {
       const o = k.o, st = estado(o);
       const ind = anc.has(o.cod) && !rel.has(o.cod);
-      const cls = ['fc', st, k.fonte ? 'fonte' : '', o.fora ? 'fora' : '', sel === o.cod ? 'sel' : '', sel && sel !== o.cod && !rel.has(o.cod) && !ind ? 'off' : '', rel.has(o.cod) ? 'rel' : '', ind ? 'ind' : ''].join(' ');
+      const fu = !ind && des.has(o.cod) && !rel.has(o.cod);
+      const cls = ['fc', st, k.fonte ? 'fonte' : '', o.fora ? 'fora' : '', sel === o.cod ? 'sel' : '', sel && sel !== o.cod && !rel.has(o.cod) && !ind && !fu ? 'off' : '', rel.has(o.cod) ? 'rel' : '', ind ? 'ind' : '', fu ? 'fut' : ''].join(' ');
       const dica = { feita: 'Concluída', livre: 'Liberada: você já tem os pré-requisitos', bloq: 'Bloqueada: falta pré-requisito' }[st];
       const valor = emHoras && o.opt ? o.ch + ' h' : (o.cr !== '' ? o.cr + ' cr' : '');
       const sub = k.fonte && o.per ? o.per + 'º' : '';   // período da obrigatória, curto para caber na linha
@@ -382,6 +401,13 @@ export function criarFluxograma(ctx) {
     return `<p>Antes, também precisa de</p><ul>${l.map(c => `<li class="${feitas.has(c) ? 'ok' : 'no'} ind">${feitas.has(c) ? '✓' : '✗'} ${esc(c)} ${esc((cur.porCod[c] || {}).nome || '')}</li>`).join('')}</ul>`;
   }
 
+  // Lista "Depois, também libera": o que fica liberado mais adiante na cadeia (sem os diretos).
+  function futurosHtml(o) {
+    const d = descendentes(o.cod), l = [...d].filter(c => !d.diretos.has(c)).sort();
+    if (!l.length) return '';
+    return `<p>Depois, também libera</p><ul>${l.map(c => `<li class="fut">${esc(c)} ${esc((cur.porCod[c] || {}).nome || '')}</li>`).join('')}</ul>`;
+  }
+
   // Painel com requisitos e o que a disciplina libera, para quem prefere ler a seguir setas.
   function detalhe() {
     const box = $('#fdet');
@@ -398,7 +424,8 @@ export function criarFluxograma(ctx) {
     box.innerHTML = `<b>${esc(o.cod)} · ${esc(o.nome)}</b><small>${esc(tipo)}</small>${cargas(o)}
       <p>Exige</p><ul>${o.req.length ? o.req.map(linha).join('') : '<li class="mut">Nenhum requisito</li>'}</ul>
       ${indiretosHtml(o)}
-      <p>Libera</p><ul>${libera.length ? libera.map(x => `<li>${esc(x.cod)} ${esc(x.nome)}</li>`).join('') : '<li class="mut">Nada neste currículo</li>'}</ul>`;
+      <p>Libera</p><ul>${libera.length ? libera.map(x => `<li>${esc(x.cod)} ${esc(x.nome)}</li>`).join('') : '<li class="mut">Nada neste currículo</li>'}</ul>
+      ${futurosHtml(o)}`;
     box.hidden = false;
   }
 
