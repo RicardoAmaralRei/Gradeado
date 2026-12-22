@@ -2,14 +2,14 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gradeado</title>
 <!-- "?v=" muda a cada versão para o navegador não usar CSS/JS antigos do cache. -->
-<link rel="stylesheet" href="styles.css?v=4.6">
+<link rel="stylesheet" href="styles.css?v=4.7">
 <!-- Ícone: SVG para abas de navegador, PNG 180px para a tela inicial do iPhone. -->
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=4.6">
-<link rel="apple-touch-icon" href="icon.png?v=4.6">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=4.7">
+<link rel="apple-touch-icon" href="icon.png?v=4.7">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet"></head><body>
 <!-- Versão do site: somar 0.1 a cada mudança publicada.
      Ao mudar, trocar também os "?v=" dos links de styles.css, scripts.js e dos ícones. -->
-<header><div><span class="ver">v4.6</span><h1><img class="logo" src="icon.svg?v=4.6" alt="">Gradeado</h1></div>
+<header><div><span class="ver">v4.7</span><h1><img class="logo" src="icon.svg?v=4.7" alt="">Gradeado</h1></div>
 <div class="topo"><label class="per">Período<select id="per" title="Escolhe o período letivo. Cada período tem grades separadas" aria-label="Período"></select></label>
 <nav class="tabs"><button id="t1" aria-selected="true" title="Mostra e edita a sua grade">Minha grade</button><button id="t2" aria-selected="false" title="Sobrepõe as grades dos amigos para ver horários em comum">Comparar</button><button id="t3" aria-selected="false" title="Mostra o fluxograma do seu curso, o que você já concluiu e o que falta">Fluxograma</button></nav></div></header>
 <div id="st">Carregando...</div>
@@ -17,7 +17,7 @@
 <section id="v1" class="wrap">
  <div class="esq">
  <div class="gbox mine" id="g1"></div>
- <!-- v4.6: créditos do período e estágio, no espaço vazio abaixo da grade. -->
+ <!-- v4.7: créditos do período e estágio, no espaço vazio abaixo da grade. -->
  <div class="pn carga">
   <div class="cr-topo"><h2>Créditos neste período</h2><b id="crn">0 / 32</b></div>
   <div class="cr-barra"><i id="crb"></i></div>
@@ -85,12 +85,13 @@
  <p class="mut fpriv">O PDF é lido só no seu navegador. Nenhum dado pessoal sai do seu computador: o site guarda apenas os códigos das disciplinas aprovadas.</p>
  <div id="fimp" class="pn" hidden></div>
  <div id="fprog"></div>
- <p class="leg fleg"><span class="lg feita" title="Você já foi aprovado nesta disciplina">Concluída</span><span class="lg livre" title="Você já tem todos os requisitos: pode se inscrever">Liberada</span><span class="lg bloq" title="Ainda falta algum requisito">Bloqueada</span><span class="lg co" tabindex="0" title="Co-requisito: disciplina que precisa ser cursada junto, no mesmo período, ou já ter sido cursada antes. Diferente do pré-requisito, que precisa estar concluído antes de você se inscrever. Ex.: se A é co-requisito de B, dá para se inscrever em A e B no mesmo período.">Co-requisito</span> Clique numa disciplina para destacar o que ela exige e o que ela libera. Use o círculo no canto para marcar como concluída.</p>
+ <p class="leg fleg"><span class="lgq"><span class="lg feita" title="Você já foi aprovado nesta disciplina">Concluída</span><button type="button" class="qq" data-q="Você já foi aprovado nesta disciplina" aria-label="O que é Concluída?" aria-expanded="false">?</button></span><span class="lgq"><span class="lg livre" title="Você já tem todos os requisitos: pode se inscrever">Liberada</span><button type="button" class="qq" data-q="Você já tem todos os requisitos: pode se inscrever" aria-label="O que é Liberada?" aria-expanded="false">?</button></span><span class="lgq"><span class="lg bloq" title="Ainda falta algum requisito">Bloqueada</span><button type="button" class="qq" data-q="Ainda falta algum requisito" aria-label="O que é Bloqueada?" aria-expanded="false">?</button></span><span class="lgq"><span class="lg co" title="Co-requisito: disciplina que precisa ser cursada junto, no mesmo período, ou já ter sido cursada antes. Diferente do pré-requisito, que precisa estar concluído antes de você se inscrever. Ex.: se A é co-requisito de B, dá para se inscrever em A e B no mesmo período.">Co-requisito</span><button type="button" class="qq" data-q="Co-requisito: disciplina que precisa ser cursada junto, no mesmo período, ou já ter sido cursada antes. Diferente do pré-requisito, que precisa estar concluído antes de você se inscrever. Ex.: se A é co-requisito de B, dá para se inscrever em A e B no mesmo período." aria-label="O que é Co-requisito?" aria-expanded="false">?</button></span> Clique numa disciplina para destacar o que ela exige e o que ela libera. Use o círculo no canto para marcar como concluída.</p>
+ <p class="qajuda" id="qajuda" role="status" hidden></p>
  <div id="flx"></div>
  <div id="ftab"></div>
  <aside id="fdet" class="pn" hidden></aside>
 </section>
 </main>
 
-<script type="module" src="scripts.js?v=4.6"></script>
+<script type="module" src="scripts.js?v=4.7"></script>
 </body></html>

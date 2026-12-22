@@ -4,7 +4,7 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.6';
+import{criarFluxograma}from'./fluxograma.js?v=4.7';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -239,7 +239,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.6').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.7').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -527,6 +527,17 @@ $('#g1').onpointercancel=()=>{if(arr){arr=null;renderMinha()}};
 $('#nome').onchange=()=>entrar($('#nome').value);
 $('#curso').onchange=()=>{mine.curso=$('#curso').value;salvar()};
 
+// ---------- Explicações da legenda do fluxograma (v4.7) ----------
+// O "?" ao lado de cada item abre a explicação com um toque, porque no celular não existe passar o
+// mouse por cima (o title só funciona no computador). Tocar de novo, em outro "?" ou fora fecha.
+document.addEventListener('click',e=>{
+ const b=e.target.closest('.qq'),box=$('#qajuda');if(!box)return;
+ const aberto=document.querySelector('.qq[aria-expanded="true"]');
+ if(aberto)aberto.setAttribute('aria-expanded','false');
+ if(!b||b===aberto){box.hidden=true;return}
+ b.setAttribute('aria-expanded','true');box.textContent=b.dataset.q;box.hidden=false;
+});
+
 // ---------- Seleção, copiar e colar (v4.1) ----------
 // Clicar numa aula seleciona a matéria (contorno branco de 3px em todos os blocos dela) e lembra
 // qual horário foi clicado. Ctrl+C copia esse horário. Ctrl+V cola uma cópia no dia e horário que
@@ -576,7 +587,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.6').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.7').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
