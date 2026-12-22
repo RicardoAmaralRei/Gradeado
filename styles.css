@@ -232,3 +232,5 @@ main{padding:0 max(4vw,14px) 48px}
 /* v4.1: créditos nas sugestões e no formulário */
 #sug .crs{font-size:12px;font-weight:600;color:var(--acc);margin-left:4px;white-space:nowrap}
 .fcr{margin:10px 0 0;color:var(--acc)}.fcr:empty{display:none}
+/* v4.4: botão de remover todas as matérias, abaixo da lista */
+#limpar{margin-top:10px;width:100%}

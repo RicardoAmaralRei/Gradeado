@@ -4,7 +4,7 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.3';
+import{criarFluxograma}from'./fluxograma.js?v=4.4';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -189,6 +189,7 @@ function renderMinha(){
  grade($('#g1'),[mine],null,true);
  renderCarga();
  const ms=mine.materias.filter(m=>!m.est);
+ $('#limpar').hidden=!ms.length;
  $('#lista').innerHTML=ms.length?ms.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${m.cod?esc(m.cod)+' · ':''}${esc(m.nome)}${crInfo(m)?` <b class="crm" title="${crInfo(m).est?'Estimado pelas horas semanais (matéria fora do SIGA)':'Créditos da disciplina no SIGA'}">${fmtCr(crInfo(m))}</b>`:''}${m.prof?` <em class="pf">Prof. ${esc(m.prof)}</em>`:''}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}" title="Abre esta matéria no formulário para alterar">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover" title="Remove esta matéria da sua grade">✕</button></li>`).join(''):'<li class="mut">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
 }
 
@@ -238,7 +239,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.3').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.4').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -451,6 +452,23 @@ $('#lista').onclick=e=>{
  if(ed)abrirForm(mine.materias.find(m=>m.id===ed));
  if(rm){guardar();mine.materias=mine.materias.filter(m=>m.id!==rm);if(editando===rm)abrirForm();salvar()}
 };
+// v4.4: remover todas as matérias do período atual. Confirmação em dois cliques no próprio botão
+// (sem janela do navegador): o primeiro clique troca o texto por 4 s, o segundo apaga. O estágio
+// fica, porque não é matéria. Ctrl+Z desfaz enquanto a aba estiver aberta.
+let limparT=null;
+$('#limpar').onclick=()=>{
+ const n=mine.materias.filter(m=>!m.est).length,bt=$('#limpar');
+ if(!n)return;
+ if(!limparT){
+  bt.textContent=`Confirmar: apagar ${n} matéria${n>1?'s':''} de ${periodo}`;bt.classList.add('del');
+  limparT=setTimeout(()=>{limparT=null;bt.textContent='Remover todas as matérias';bt.classList.remove('del')},4000);
+  return;
+ }
+ clearTimeout(limparT);limparT=null;bt.textContent='Remover todas as matérias';bt.classList.remove('del');
+ guardar();mine.materias=mine.materias.filter(m=>m.est);selM=null;selAi=null;
+ if(editando)abrirForm();
+ salvar();st(`${n} matéria${n>1?'s':''} removida${n>1?'s':''} de ${periodo}. Ctrl+Z desfaz.`);
+};
 // Clicar num bloco da própria grade abre a matéria para edição.
 // ---------- Arrastar blocos na própria grade ----------
 // Meio do bloco: move (horário e dia). Alça de cima: muda o início. Alça de baixo: muda o fim.
@@ -558,7 +576,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.3').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.4').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
