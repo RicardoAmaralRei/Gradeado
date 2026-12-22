@@ -58,7 +58,7 @@ main{padding:0 max(4vw,14px) 48px}
 #lista .pf{font-size:13px;color:var(--mut)}
 .bl .q{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bl.n{font-size:12px;padding:3px 4px}.bl.n small{font-size:11px}
-.bl.x{outline:2px solid var(--bad);outline-offset:-2px}
+.bl.x{outline:3px solid var(--bad);outline-offset:-3px}
 .mine .bl{cursor:grab;touch-action:none;user-select:none}
 /* Alças de 8px no topo e na base do bloco para mudar início e fim. touch-action:none deixa
    arrastar no celular sem rolar a página quando o dedo começa em cima de um bloco. */
@@ -227,8 +227,8 @@ main{padding:0 max(4vw,14px) 48px}
 
 /* v4.0: créditos de cada matéria na lista */
 #lista .crm{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
-/* v4.3: matéria selecionada na grade: contorno branco de 2px. Vermelho fica só para choque de horário. */
-.mine .bl.sel{box-shadow:0 0 0 2px #fff}
+/* v4.5: matéria selecionada na grade: contorno branco de 3px (choque de horário: vermelho de 3px). Vermelho fica só para choque de horário. */
+.mine .bl.sel{box-shadow:0 0 0 3px #fff}
 /* v4.1: créditos nas sugestões e no formulário */
 #sug .crs{font-size:12px;font-weight:600;color:var(--acc);margin-left:4px;white-space:nowrap}
 .fcr{margin:10px 0 0;color:var(--acc)}.fcr:empty{display:none}
