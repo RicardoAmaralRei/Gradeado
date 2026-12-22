@@ -168,9 +168,13 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v4.5 (em teste)
+
+- Menu de três tracinhos no canto direito do topo, com a gaveta abrindo pela direita
+
 ### v4.4 (em teste)
 
-- Menu de três tracinhos no canto do topo, no modo com conta
+- Menu de três tracinhos no topo, no modo com conta
 - Minha conta, com os dados da conta e o botão de apagar os dados
 - Importar grade antiga e Sair da conta dentro do menu
 
