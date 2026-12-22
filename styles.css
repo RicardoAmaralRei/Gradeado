@@ -44,7 +44,9 @@ main{padding:0 max(4vw,14px) 48px}
 .g{display:grid;grid-template-columns:48px repeat(7,minmax(64px,1fr));min-width:520px}
 .dh{text-align:center;font-weight:600;padding:6px 0;border-bottom:1px solid var(--ln);font-size:14px}
 .hrs{position:relative}.hrs span{position:absolute;right:6px;font-size:13px;color:var(--mut);transform:translateY(-1px)}
-.col{position:relative;border-left:1px solid var(--ln);background:repeating-linear-gradient(to bottom,var(--ln) 0 1px,transparent 1px 44px)}
+.col{position:relative;border-left:1px solid var(--ln)}
+/* v4.1: linha de cada hora (antes um degradê repetido, que sumia com zoom diferente de 100%) */
+.col .hl{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--ln);pointer-events:none}
 .bl{position:absolute;border-radius:7px;padding:3px 5px;font-size:13px;line-height:1.2;overflow:hidden;color:#0d0d10;border:1px solid rgba(0,0,0,.35);cursor:default}
 .bl b{display:block;font-weight:600;overflow-wrap:break-word}
 /* Horário e nomes podem quebrar linha: em coluna estreita "13:00–15:00" vira duas linhas
@@ -76,7 +78,7 @@ main{padding:0 max(4vw,14px) 48px}
  .pn{background:var(--pn);border-radius:12px;padding:18px}
  .pn h2{font-size:20px;margin:0 0 12px}
  label{display:block;font-size:14px;color:var(--mut);margin-bottom:12px}
- input[type=text],input[type=time],select{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;font-size:16px;min-height:44px}
+ input[type=text],input[type=time],input[type=number],select{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;font-size:16px;min-height:44px}
  input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
  .cores{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
  .cores button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer}

@@ -4,7 +4,7 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.0';
+import{criarFluxograma}from'./fluxograma.js?v=4.1';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -24,7 +24,7 @@ const TURMA=new URLSearchParams(location.search).get('t');
 {
 // ---------- Constantes e utilitários ----------
 // Faixa da grade igual à do app da UFRJ (06h às 23h). PX é a altura de 1 hora;
-// precisa bater com o 44px do repeating-linear-gradient do .col no CSS.
+// As linhas das horas são desenhadas em grade() com esse mesmo PX.
 const DIAS=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
 const H0=6,H1=23,PX=44;
 const CORES=['#c77dd8','#b89ae8','#e273d8','#2aa7c9','#3fbf86','#e8b04a','#ec6f63','#7d8cf0'];
@@ -120,7 +120,9 @@ function grade(el,pessoas,livres,propria=false){
  let h='<div class="g"><div></div>'+DIAS.map(d=>`<div class="dh">${d}</div>`).join('');
  h+=`<div class="hrs" style="height:${H}px">`+Array.from({length:H1-H0},(_,i)=>`<span style="top:${i*PX}px">${hhmm((H0+i)*60)}</span>`).join('')+'</div>';
  for(let d=0;d<7;d++){
-  let c='';
+  // v4.1: linhas das horas como elementos com borda. Antes eram um degradê repetido no CSS, e com
+  // zoom do navegador diferente de 100% algumas linhas caíam entre pixels e sumiam.
+  let c=Array.from({length:H1-H0},(_,i)=>`<i class="hl" style="top:${i*PX}px"></i>`).join('');
   if(livres)for(const[a,b]of livres[d])c+=`<div class="free" style="top:${y(a)}px;height:${y(b)-y(a)}px"></div>`;
   for(const e of dispor(eventos(pessoas,d))){
    const sub=uma?hhmm(e.ini)+'–<wbr>'+hhmm(e.fim):e.quem.map(q=>`<span class="q">${esc(q)}</span>`).join('');
@@ -239,7 +241,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.0').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.1').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -587,7 +589,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.0').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.1').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -624,7 +626,7 @@ function renderCarga(){
  $('#crd').textContent=(tot>lim?'Acima do limite em '+numBr(tot-lim)+' crédito'+(tot-lim>1?'s':'')+'. ':'')+
   (sem.length?'Estimado pelas horas semanais (fora do SIGA): '+[...new Set(sem)].join(', ')+'.'+(catalogo.length?'':' O catálogo do SIGA ainda não carregou'+(catErro?' ('+catErro+')':'')+', então matérias digitadas à mão também estão estimadas por enquanto.'):'');
  // Painel do estágio: o seletor reflete o que está salvo, exceto enquanto a pessoa mexe nele.
- const sel=!est?'0':['20','30'].includes(String(est.horas))?String(est.horas):'c';
+ const sel=!est?'0':est.modo==='c'||!['20','30'].includes(String(est.horas))?'c':String(est.horas);
  const ativo=document.activeElement;
  if(ativo!==$('#esth')&&ativo!==$('#estc')){$('#esth').value=sel;if(sel==='c')$('#estc').value=est.horas}
  $('#estcl').hidden=$('#esth').value!=='c';
@@ -665,6 +667,7 @@ function gravarEst(comHorarios){
   if(aulas.some(a=>toMin(a.fim)<=toMin(a.ini))){hist.pop();botoesHist();return st('Há horário de estágio com fim antes do início.',1)}
  }
  const m={id:i>=0?mine.materias[i].id:'estagio',est:true,nome:'Estágio',cor:'#9aa3af',horas:h,aulas};
+ if($('#esth').value==='c')m.modo='c';
  i>=0?mine.materias[i]=m:mine.materias.push(m);
  salvar();
 }

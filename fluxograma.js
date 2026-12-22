@@ -343,7 +343,13 @@ export function criarFluxograma(ctx) {
       h += secao('Optativas de escolha restrita' + (g ? ' (' + esc(g) + ')' : ''), `${p.cat.r.conta}/${p.cat.r.exige} créditos`, layoutOpt(cur.opt.filter(o => o.tipo === 'r' && (o.grupo || '') === g)), false, 'Requisitos de outros cursos aparecem à esquerda, com contorno azul.');
     for (const g of grupos.filter(g => cur.horasGrupo.has(g)))
       h += secao('Atividades complementares' + (g ? ' (' + esc(g) + ')' : ''), `${p.cat.a.conta}/${p.cat.a.exige} horas`, layoutOpt(cur.opt.filter(o => o.tipo === 'r' && (o.grupo || '') === g)), true, 'Não valem créditos: contam horas. Marque as que você já fez.');
+    // v4.1: o redesenho troca todo o HTML, e as caixas com rolagem voltavam para o começo a cada
+    // clique (marcar como concluída jogava a tela para a esquerda). Guarda a posição de cada caixa
+    // e devolve depois, desde que seja o mesmo currículo.
+    const pos = el.dataset.cur === cur.id ? [...el.querySelectorAll('.fscroll')].map(b => [b.scrollLeft, b.scrollTop]) : [];
     el.innerHTML = h;
+    el.dataset.cur = cur.id;
+    el.querySelectorAll('.fscroll').forEach((b, i) => { if (pos[i]) [b.scrollLeft, b.scrollTop] = pos[i]; });
     tabela(p);
     detalhe();
   }
