@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-2bb3a3?style=for-the-badge" alt="Site no ar"></a>
-  <img src="https://img.shields.io/badge/vers%C3%A3o-4.0-11806f?style=for-the-badge" alt="Versão 4.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-4.1-11806f?style=for-the-badge" alt="Versão 4.1">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -105,7 +105,7 @@ E tem a outra pergunta de todo começo de período: *o que ainda falta para eu m
 | **1** | Abra a aba **Fluxograma**. Se você escolheu o curso na aba Minha grade, o currículo já vem selecionado |
 | **2** | Clique em **Importar histórico (PDF)** e escolha o histórico baixado do SIGA. O site marca as disciplinas aprovadas e acerta o currículo sozinho |
 | **3** | Ou marque à mão: o círculo no canto de cada disciplina marca e desmarca como concluída |
-| **4** | Clique numa disciplina para destacar as setas dela e ver o que ela exige, o que ela libera e a divisão entre créditos teóricos e práticos. Os requisitos dos requisitos aparecem tracejados |
+| **4** | Clique numa disciplina para destacar as setas dela e ver o que ela exige, o que ela libera e a divisão entre créditos teóricos e práticos. Os requisitos dos requisitos aparecem tracejados, e o que ela libera mais adiante aparece pontilhado e mais apagado |
 | **5** | No fim da página, a tabela de critérios mostra o que falta em cada categoria para se formar |
 
 > **Sobre o histórico.** O PDF do SIGA tem dados pessoais, como CPF e identidade. O Gradeado lê o arquivo só no seu navegador e guarda apenas os códigos das disciplinas aprovadas. O PDF não é enviado para lugar nenhum. Mesmo assim, não mande o seu histórico no grupo da turma.
@@ -162,41 +162,158 @@ A pasta precisa ter os arquivos de cada curso e o `_indice.json`. O script grava
 
 Se a mudança criar um campo novo nas grades, atualize também o `firestore.rules`. A Action **Publicar regras do Firestore** publica as regras no Firebase sozinha a cada envio que mude esse arquivo. Ela usa o segredo `FIREBASE_SERVICE_ACCOUNT` do repositório.
 
-## Linha do tempo
+## Notas de versão
 
-| Versão | O que chegou |
-|:---:|---|
-| 1.0 | Primeira versão no GitHub Pages com Firebase |
-| 1.1 | Horários em 24h e fim automático duas horas depois do início |
-| 1.2 | Mesma matéria vira um bloco só e blocos sozinhos ocupam a coluna inteira |
-| 1.3 | Horário e nomes cabendo dentro do bloco |
-| 1.4 | Professor da matéria, em itálico |
-| 1.5 | Arrastar e redimensionar as aulas |
-| 1.6 | Número da versão no topo |
-| 1.7 | Nome Gradeado e ícone novo |
-| 1.8 | Curso opcional e filtro por curso |
-| 1.9 | Ícone ao lado do nome |
-| 2.0 | Sugestões de matérias dos amigos e grades por período |
-| 2.1 | Períodos até 2035.2 |
-| 2.2 | Catálogo do SIGA com busca por código ou nome |
-| 2.3 | Descrição dos botões ao passar o mouse |
-| 2.4 | Ctrl+Z, Ctrl+Y e X para apagar no bloco |
-| 2.5 | Código separado em HTML, CSS e JavaScript |
-| 2.6 | README e correção da aba Comparar |
-| 2.7 | README novo, com banner e demonstração |
-| 2.8 | Catálogo com todas as engenharias da UFRJ e Engenharia Matemática na lista de cursos |
-| 2.9 | Correção do X e das alças de arraste aparecendo na aba Comparar |
-| 3.0 | Aba Fluxograma com progresso do curso e importação do histórico em PDF |
-| 3.1 | Renomear e apagar o próprio perfil |
-| 3.2 | Disciplinas de fora da engenharia contam na livre escolha com os créditos do histórico |
-| 3.3 | Fluxograma com optativas, atividades complementares e tabela de critérios de conclusão |
-| 3.4 | Exportar a grade para agenda (.ics) |
-| 3.5 | Créditos teóricos e práticos no detalhe de cada disciplina |
-| 3.6 | Modo de edição visível, sugestões também ao editar e Esc para cancelar a edição |
-| 3.7 | Setas do fluxograma não passam mais por cima dos títulos dos períodos |
-| 3.8 | Ao selecionar uma disciplina, o fluxograma destaca também os requisitos dos requisitos |
-| 3.9 | Créditos do período com limite, caixa de estágio que reduz o limite e horários de estágio só na grade pessoal |
-| 4.0 | Créditos de cada matéria (estimados pelas horas nas matérias criadas pelo aluno), Ctrl+C e Ctrl+V de aulas, botão de remover todas as matérias e cadeia do que cada disciplina libera no fluxograma |
+Da mais nova para a mais antiga.
+
+### v4.1
+
+- Estágio de carga personalizada não trava mais em 30h depois de digitar um valor acima do limite
+- Fluxograma mantém a posição da rolagem ao marcar uma disciplina como concluída
+- Linhas das horas da grade não somem mais com zoom do navegador diferente de 100%
+- Campo de horas do estágio com o mesmo visual dos outros campos
+
+### v4.0
+
+- Créditos de cada matéria, estimados pelas horas nas matérias criadas pelo aluno
+- Créditos na busca e no formulário, antes de salvar
+- Contorno branco de seleção, com o vermelho de choque de horário mais grosso
+- Ctrl+C e Ctrl+V de aulas
+- Botão de remover todas as matérias
+- No fluxograma, a cadeia do que cada disciplina libera e o "?" na legenda
+
+### v3.9
+
+- Créditos do período com o limite de 32 e barra de progresso
+- Caixa de estágio (20h, 30h ou personalizada) que reduz o limite de créditos
+- Horários de estágio hachurados, só na grade pessoal, fora da comparação
+- Disciplina clicada no fluxograma com contorno vermelho
+
+### v3.8
+
+- Ao selecionar uma disciplina, o fluxograma destaca também os requisitos dos requisitos
+
+### v3.7
+
+- Setas do fluxograma não passam mais por cima dos títulos dos períodos
+
+### v3.6
+
+- Modo de edição visível
+- Sugestões também ao editar uma matéria
+- Esc para cancelar a edição
+
+### v3.5
+
+- Créditos teóricos e práticos no detalhe de cada disciplina
+
+### v3.4
+
+- Exportar a grade para agenda (.ics)
+
+### v3.3
+
+- Fluxograma com optativas e atividades complementares
+- Tabela de critérios para conclusão do curso
+
+### v3.2
+
+- Disciplinas de fora da engenharia contam na livre escolha com os créditos do histórico
+
+### v3.1
+
+- Renomear e apagar o próprio perfil
+
+### v3.0
+
+- Aba Fluxograma com o progresso do curso
+- Importação do histórico em PDF, lido só no navegador
+
+### v2.9
+
+- Correção do X e das alças de arraste aparecendo na aba Comparar
+
+### v2.8
+
+- Catálogo com todas as engenharias da UFRJ
+- Engenharia Matemática na lista de cursos
+
+### v2.7
+
+- README novo, com banner e demonstração
+
+### v2.6
+
+- README
+- Correção da aba Comparar
+
+### v2.5
+
+- Código separado em HTML, CSS e JavaScript
+
+### v2.4
+
+- Ctrl+Z e Ctrl+Y para desfazer e refazer
+- X no bloco para apagar a aula
+
+### v2.3
+
+- Descrição dos botões ao passar o mouse
+
+### v2.2
+
+- Catálogo do SIGA com busca por código ou nome
+
+### v2.1
+
+- Períodos até 2035.2
+
+### v2.0
+
+- Sugestões de matérias dos amigos
+- Grades separadas por período
+
+### v1.9
+
+- Ícone ao lado do nome
+
+### v1.8
+
+- Curso opcional e filtro por curso
+
+### v1.7
+
+- Nome Gradeado e ícone novo
+
+### v1.6
+
+- Número da versão no topo
+
+### v1.5
+
+- Arrastar e redimensionar as aulas
+
+### v1.4
+
+- Professor da matéria, em itálico
+
+### v1.3
+
+- Horário e nomes cabendo dentro do bloco
+
+### v1.2
+
+- Mesma matéria vira um bloco só
+- Blocos sozinhos ocupam a coluna inteira
+
+### v1.1
+
+- Horários em 24h
+- Fim automático duas horas depois do início
+
+### v1.0
+
+- Primeira versão no GitHub Pages com Firebase
 
 ## Referências
 
