@@ -224,3 +224,6 @@ main{padding:0 max(4vw,14px) 48px}
 .bl.est{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.38) 0 5px,transparent 5px 11px);color:#fff;text-shadow:0 1px 2px #000}
 /* Fluxograma: disciplina clicada com contorno vermelho. Vem por último para vencer feita/fonte/ind. */
 .fc.sel,.fc.sel.feita,.fc.sel.fonte{border-color:var(--bad);border-style:solid;box-shadow:0 0 0 3px var(--bad);opacity:1}
+
+/* v4.0: créditos de cada matéria na lista */
+#lista .crm{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
