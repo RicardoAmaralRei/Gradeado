@@ -168,6 +168,10 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v5.0 (em teste)
+
+- Botão Remover todas as matérias com fundo de botão, igual ao Editar
+
 ### v4.9 (em teste)
 
 - Botão Meus grupos com contorno e seta, para não parecer texto
