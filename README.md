@@ -168,6 +168,11 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v4.3 (em teste)
+
+- Importação no teste lê a grade antiga do projeto oficial, só para leitura
+- Mensagens de erro do login com espaço e destaque próprios
+
 ### v4.2 (em teste)
 
 - Login com Google ou com e-mail e senha, no link sem `?t=`

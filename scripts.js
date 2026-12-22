@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.2';
+import{criarFluxograma}from'./fluxograma.js?v=4.3';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -14,14 +14,14 @@ import{criarFluxograma}from'./fluxograma.js?v=4.2';
 // se faz testando chega nas grades reais. Essas chaves não são segredo: quem protege os dados
 // são as regras do Firestore e a lista de domínios autorizados do login.
 const OFICIAL=location.hostname==='ricardoamaralrei.github.io';
-const firebaseConfig=OFICIAL?{
+const CFG_OFICIAL={
  apiKey:"AIzaSyDoatKfJY9QGE0A_yWAjmLOb7ICdiTVrK4",
  authDomain:"grade-comum.firebaseapp.com",
  projectId:"grade-comum",
  storageBucket:"grade-comum.firebasestorage.app",
  messagingSenderId:"126405990596",
  appId:"1:126405990596:web:d3c346fd400225d75a9191"
-}:{
+},CFG_TESTE={
  apiKey:"AIzaSyA1Fv1CwaldNnrmZkDB5EF6Ibzn5Al4gHY",
  authDomain:"gradeado-teste-4401b.firebaseapp.com",
  projectId:"gradeado-teste-4401b",
@@ -29,6 +29,7 @@ const firebaseConfig=OFICIAL?{
  messagingSenderId:"898323191245",
  appId:"1:898323191245:web:e2033c15998053d7de6084"
 };
+const firebaseConfig=OFICIAL?CFG_OFICIAL:CFG_TESTE;
 // Código da turma vem do link (?t=...). Sem ele ninguém sabe em que coleção estão as grades,
 // e as regras do Firestore impedem listar as turmas existentes.
 const TURMA=new URLSearchParams(location.search).get('t');
@@ -258,7 +259,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.2').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.3').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -610,7 +611,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.2').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.3').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -937,7 +938,7 @@ $('#perfil').onclick=async e=>{
 // ---------- Conta e login (v4.2) ----------
 // Login com Google ou com e-mail e senha (Firebase Authentication). O uid da conta vira o "me":
 // as regras do Firestore só deixam cada uid ler e escrever usuarios/{uid}.
-let auth=null,perfilSalvo='',avisoPendente='';   // aviso para mostrar depois que a grade recarregar
+let auth=null,dbAntigo=null,perfilSalvo='',avisoPendente='';   // aviso para mostrar depois que a grade recarregar
 // Navegadores embutidos em apps (Instagram, Facebook, alguns WebViews do Android) não deixam o
 // Google fazer login. Nesses, a tela sugere abrir no navegador ou usar e-mail e senha.
 const embutido=/FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(navigator.userAgent);
@@ -956,6 +957,11 @@ function telaLogin(mostrar){
 }
 function iniciarConta(app){
  auth=getAuth(app);auth.languageCode='pt';
+ // As grades antigas (links com ?t=) estão no projeto oficial. No teste, a importação lê de lá
+ // por uma segunda conexão, só leitura (as regras antigas já deixam qualquer um ler), e grava
+ // na conta do projeto de teste. Assim dá para testar a importação com a grade real sem
+ // mexer em nada do oficial.
+ dbAntigo=OFICIAL?db:getFirestore(initializeApp(CFG_OFICIAL,'oficial'));
  // Modo conta: sem comparação até os grupos (etapa 2); o nome vira só o nome de exibição.
  $('#t2').hidden=true;$('#pren').hidden=true;$('#conta').hidden=false;
  $('#nome').title='Como o seu nome aparece. Sua grade fica guardada na sua conta, não no nome';
@@ -1016,9 +1022,9 @@ document.addEventListener('click',async e=>{
  e.target.disabled=true;st('Procurando a grade antiga...');
  try{
   const de=p=>p===LEGADO?['turmas',t,'grades',id]:['turmas',t,'periodos',p,'grades',id];
-  const velhos=await Promise.all(PERIODOS.map(p=>getDoc(doc(db,...de(p)))));
+  const velhos=await Promise.all(PERIODOS.map(p=>getDoc(doc(dbAntigo,...de(p)))));
   const meus=await Promise.all(PERIODOS.map(p=>getDoc(doc(db,'usuarios',me,'periodos',p))));
-  const aluno=await getDoc(doc(db,'turmas',t,'alunos',id)),meuAluno=await getDoc(alunoRef());
+  const aluno=await getDoc(doc(dbAntigo,'turmas',t,'alunos',id)),meuAluno=await getDoc(alunoRef());
   const b=writeBatch(db);let n=0,pulados=[],perfil=null;
   PERIODOS.forEach((p,i)=>{
    if(!velhos[i].exists())return;

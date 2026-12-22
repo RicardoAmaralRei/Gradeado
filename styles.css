@@ -257,6 +257,8 @@ main{padding:0 max(4vw,14px) 48px}
 .lgoogle{width:100%;margin:8px 0 4px}
 .login .ou{text-align:center;color:var(--mut);margin:14px 0 6px;font-size:14px}
 .login .aviso{background:#3a2a10;border:1px solid #8a6a2a;border-radius:8px;padding:10px 12px;font-size:14px}
-#lmsg.erro{color:var(--bad)}
+/* mensagem do login com espaço próprio abaixo dos botões (antes colava neles) */
+#lmsg{margin:14px 0 0;font-size:14px}#lmsg:empty{display:none}
+#lmsg.erro{color:var(--bad);background:rgba(236,111,99,.1);border:1px solid rgba(236,111,99,.4);border-radius:8px;padding:8px 12px}
 body.sem-conta .topo{display:none}
 .conta{margin:-4px 0 12px}
