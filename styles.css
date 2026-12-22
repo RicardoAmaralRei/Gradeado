@@ -262,3 +262,23 @@ main{padding:0 max(4vw,14px) 48px}
 #lmsg.erro{color:var(--bad);background:rgba(236,111,99,.1);border:1px solid rgba(236,111,99,.4);border-radius:8px;padding:8px 12px}
 body.sem-conta .topo{display:none}
 .conta{margin:-4px 0 12px}
+/* v4.4: menu de três tracinhos, no canto esquerdo do topo (só no modo com conta) */
+.marca{display:flex;align-items:center;gap:12px}
+.mbt{width:44px;height:44px;border:0;border-radius:10px;background:rgba(6,34,29,.12);color:#06221d;cursor:pointer;display:grid;place-items:center;flex:none}
+.mbt:hover,.mbt[aria-expanded="true"]{background:rgba(6,34,29,.24)}
+.mbt[hidden]{display:none}
+.mfundo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40}
+.menu{position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);background:var(--pn);border-right:1px solid var(--ln);z-index:41;padding:20px 12px;display:flex;flex-direction:column;gap:4px;box-shadow:8px 0 24px rgba(0,0,0,.4)}
+.menu .mquem{margin:0 8px 14px;display:flex;flex-direction:column;gap:2px}
+.menu .mquem span{color:var(--mut);font-size:14px;word-break:break-all}
+.menu button{text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-weight:600;padding:12px;border-radius:9px;cursor:pointer;min-height:44px}
+.menu button:hover,.menu button:focus-visible{background:#2a3039}
+.menu button[data-m="sair"]{margin-top:auto;color:var(--mut)}
+/* caixa de diálogo do menu (Minha conta, Importar) */
+.dlg{background:var(--pn);color:var(--ink);border:1px solid var(--ln);border-radius:14px;padding:20px;width:min(460px,92vw)}
+.dlg::backdrop{background:rgba(0,0,0,.55)}
+.dlg h2{margin-top:0}
+.dlg input[type=text]{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;color:var(--ink);font-size:16px;min-height:44px}
+.dados{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 12px}
+.dados dt{color:var(--mut)}.dados dd{margin:0;word-break:break-word}
+.imsg:empty{display:none}.imsg.erro{color:var(--bad)}

@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.3';
+import{criarFluxograma}from'./fluxograma.js?v=4.4';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -259,7 +259,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.3').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.4').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -611,7 +611,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.3').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.4').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -963,20 +963,20 @@ function iniciarConta(app){
  // mexer em nada do oficial.
  dbAntigo=OFICIAL?db:getFirestore(initializeApp(CFG_OFICIAL,'oficial'));
  // Modo conta: sem comparação até os grupos (etapa 2); o nome vira só o nome de exibição.
- $('#t2').hidden=true;$('#pren').hidden=true;$('#conta').hidden=false;
+ $('#t2').hidden=true;$('.perfil-bt').hidden=true;   // renomear e apagar ficam no menu, em Minha conta
  $('#nome').title='Como o seu nome aparece. Sua grade fica guardada na sua conta, não no nome';
  $('#ndica').textContent='Sua grade fica guardada na sua conta. Entre com a mesma conta no celular ou no PC para abrir a mesma grade.';
  st('Verificando o login...');
  onAuthStateChanged(auth,async u=>{
-  if(!u){me=null;telaLogin(true);st('Entre para usar o Gradeado.');return}
+  if(!u){me=null;usuarioAtual=null;$('#mbt').hidden=true;fecharMenu();telaLogin(true);st('Entre para usar o Gradeado.');return}
   telaLogin(false);aba(1);
-  me=u.uid;$('#cmail').textContent=u.email||'';
+  me=u.uid;usuarioAtual=u;$('#mmail').textContent=u.email||'';$('#mbt').hidden=false;
   // Perfil: nome e curso. Na primeira vez, o nome vem da conta do Google ou do começo do e-mail.
   let p={};
   try{const s=await getDoc(doc(db,'usuarios',me));if(s.exists())p=s.data()||{}}catch(e){st('Erro ao ler o perfil: '+(e&&e.message||e),1)}
   mine={nome:String(p.nome||u.displayName||(u.email||'').split('@')[0]||'Aluno').slice(0,30),curso:String(p.curso||''),materias:[]};
   perfilSalvo=p.nome?JSON.stringify({nome:String(p.nome),curso:String(p.curso||'')}):'';
-  $('#nome').value=mine.nome;$('#curso').value=mine.curso;
+  $('#nome').value=mine.nome;$('#curso').value=mine.curso;$('#mnome').textContent=mine.nome;
   zerarHist();flux.reiniciar();escutarAluno();escutar();
  });
 }
@@ -991,7 +991,46 @@ $('#lesqueci').onclick=()=>{
  sendPasswordResetEmail(auth,lEmail()).then(()=>lMsg('Se existir conta com esse e-mail, chegou um link para criar uma senha nova. Confira o spam.'),e=>lMsg(msgErro(e),1));
 };
 $('#lform').onsubmit=e=>{e.preventDefault();$('#lentrar').click()};
-$('#csair').onclick=()=>{if(pararEscuta)pararEscuta();if(pararAluno)pararAluno();pararEscuta=pararAluno=null;signOut(auth)};
+function sair(){if(pararEscuta)pararEscuta();if(pararAluno)pararAluno();pararEscuta=pararAluno=null;signOut(auth)}
+
+// ---------- Menu de três tracinhos (v4.4) ----------
+// Só no modo com conta. Guarda o que é da conta (ver a conta, importar, sair). As abas
+// principais continuam no topo, fora do menu, como o Ricardo pediu.
+let usuarioAtual=null;
+function abrirMenu(){$('#menu').hidden=false;$('#mfundo').hidden=false;$('#mbt').setAttribute('aria-expanded','true');$('#mnome').textContent=mine.nome;$('#menu button').focus()}
+function fecharMenu(){$('#menu').hidden=true;$('#mfundo').hidden=true;$('#mbt').setAttribute('aria-expanded','false')}
+$('#mbt').onclick=()=>$('#menu').hidden?abrirMenu():fecharMenu();
+$('#mfundo').onclick=fecharMenu;
+// Esc fecha o menu antes de qualquer outra coisa (o Esc da edição de matéria vem depois).
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#menu').hidden){e.stopImmediatePropagation();fecharMenu();$('#mbt').focus()}},true);
+// Caixa de diálogo do menu: <dialog> nativo, que já fecha com Esc e prende o foco dentro dela.
+function caixa(html){$('#dlgc').innerHTML=html;$('#dlg').showModal()}
+const fecharCaixa=()=>$('#dlg').close();
+$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg')||e.target.closest('[data-fechar]'))fecharCaixa()});
+const dataBr=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'})};
+function verConta(){
+ const u=usuarioAtual||{},prov=((u.providerData||[])[0]||{}).providerId;
+ caixa(`<h2>Minha conta</h2>
+  <dl class="dados"><dt>Nome</dt><dd>${esc(mine.nome)}</dd><dt>E-mail</dt><dd>${esc(u.email||'')}</dd>
+  <dt>Entrou com</dt><dd>${prov==='google.com'?'Google':prov==='password'?'E-mail e senha':'Outro'}</dd>
+  ${u.metadata&&u.metadata.creationTime?`<dt>Conta criada em</dt><dd>${esc(dataBr(u.metadata.creationTime))}</dd>`:''}
+  <dt>Curso</dt><dd>${esc(mine.curso||'Não informado')}</dd></dl>
+  <p class="dica">O nome e o curso se mudam na aba Minha grade.</p>
+  <div class="row"><button type="button" class="btn" data-fechar>Fechar</button><button type="button" class="btn ghost del-t" id="capagar">Apagar meus dados</button></div>`);
+}
+// Apagar pede um segundo clique no mesmo botão, como o "Remover todas as matérias".
+document.addEventListener('click',e=>{
+ const b=e.target.closest('#capagar');if(!b)return;
+ if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmar: apagar grade de todos os períodos e o fluxograma';b.classList.add('del');return}
+ b.disabled=true;apagarConta(b).then(fecharCaixa);
+});
+$('#menu').onclick=e=>{
+ const m=e.target.dataset.m;if(!m)return;
+ fecharMenu();
+ if(m==='conta')verConta();
+ else if(m==='imp')abrirImportar();
+ else if(m==='sair')sair();
+};
 
 // Apagar os dados da conta: perfil, grade de todos os períodos e progresso. A conta em si
 // continua existindo (apagar a conta pede login recente; fica para depois, se fizer falta).
@@ -1002,7 +1041,7 @@ async function apagarConta(bt){
   b.delete(doc(db,'usuarios',me,'fluxo','progresso'));b.delete(doc(db,'usuarios',me));
   await b.commit();
   mine={nome:mine.nome,curso:'',materias:[]};perfilSalvo='';$('#curso').value='';
-  zerarHist();flux.reiniciar();escutarAluno();abrirForm();renderTudo();painelPerfil('');
+  zerarHist();flux.reiniciar();escutarAluno();abrirForm();renderTudo();
   st('Seus dados foram apagados. A conta continua, vazia.');
  }catch(err){bt.disabled=false;st('Não foi possível apagar: '+(err&&err.message||err),1)}
 }
@@ -1011,12 +1050,17 @@ async function apagarConta(bt){
 // Copia o que a pessoa tinha no modo antigo (código da turma + nome) para a conta: a grade de
 // cada período e o progresso do fluxograma. Não sobrescreve nada: período que já tem matérias
 // na conta fica como está, e o progresso só vem se a conta ainda não tiver um.
-$('#cimp').onclick=()=>painelPerfil(`<label>Código da turma<input type="text" id="itur" maxlength="40" placeholder="O que vem depois de ?t= no link antigo"></label>
+const stGeral=(...a)=>st(...a);
+function abrirImportar(){caixa(`<h2>Importar grade antiga</h2>
+ <label>Código da turma<input type="text" id="itur" maxlength="40" placeholder="O que vem depois de ?t= no link antigo"></label>
  <label>Nome que você usava<input type="text" id="inome" maxlength="30" value="${esc(mine.nome)}"></label>
  <p class="dica">Copia a sua grade de todos os períodos e o progresso do fluxograma. Período que já tem matérias na conta não é alterado.</p>
- <div class="row"><button type="button" class="btn pri" id="iok">Importar</button><button type="button" class="btn ghost" data-p="x">Cancelar</button></div>`);
+ <p class="dica imsg" id="imsg" aria-live="polite"></p>
+ <div class="row"><button type="button" class="btn pri" id="iok">Importar</button><button type="button" class="btn ghost" data-fechar>Cancelar</button></div>`);$('#itur').focus()}
 document.addEventListener('click',async e=>{
  if(e.target.id!=='iok')return;
+ // Mensagens aparecem dentro da caixa (a barra de status fica atrás do fundo escurecido) e na barra.
+ const st=(t,erro)=>{const m=$('#imsg');if(m){m.textContent=t;m.classList.toggle('erro',!!erro)}stGeral(t,erro)};
  const t=$('#itur').value.trim(),id=slug($('#inome').value);
  if(!t||!id)return st('Preencha o código da turma e o nome.',1);
  e.target.disabled=true;st('Procurando a grade antiga...');
@@ -1040,7 +1084,7 @@ document.addEventListener('click',async e=>{
   if(!n&&!prog){e.target.disabled=false;return st(pulados.length?'Nada importado: os períodos '+pulados.join(', ')+' já têm matérias na conta.':'Não achei grade com esse código e esse nome. Confira os dois.',1)}
   if(perfil&&!mine.curso){mine.curso=perfil;$('#curso').value=perfil;b.set(doc(db,'usuarios',me),{nome:mine.nome,curso:perfil});perfilSalvo=JSON.stringify({nome:mine.nome,curso:perfil})}
   await b.commit();
-  painelPerfil('');
+  fecharCaixa();
   avisoPendente=(`Importado: ${n} período${n===1?'':'s'}${prog?' e o progresso do fluxograma':''}.`+(pulados.length?' Ficaram como estavam, por já terem matérias: '+pulados.join(', ')+'.':''));
   st(avisoPendente);escutar();flux.reiniciar();escutarAluno();
  }catch(err){e.target.disabled=false;st('Não foi possível importar: '+(err&&err.message||err),1)}

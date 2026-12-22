@@ -168,6 +168,12 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v4.4 (em teste)
+
+- Menu de três tracinhos no canto do topo, no modo com conta
+- Minha conta, com os dados da conta e o botão de apagar os dados
+- Importar grade antiga e Sair da conta dentro do menu
+
 ### v4.3 (em teste)
 
 - Importação no teste lê a grade antiga do projeto oficial, só para leitura
