@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Gradeado: monte sua grade, compare com a turma e descubra onde os horários batem" width="100%">
+  <img src="docs/banner.svg" alt="Gradeado: compare horários com a turma e acompanhe o curso no fluxograma" width="100%">
 </p>
 
 <p align="center">
@@ -20,6 +20,8 @@
 Abre o SIGA, monta a grade, tira print, manda no grupo. Alguém responde com outro print. Começa a caça: *quem mais vai fazer Computação II na terça?* *Sobra algum horário livre para estudar junto?* Dez prints depois, ninguém sabe mais de nada.
 
 O **Gradeado** acaba com a caça aos prints. Cada um monta a própria grade uma vez, e o site cruza todas sozinho: mostra as aulas que vocês fazem juntos e pinta de verde os horários em que todo mundo está livre.
+
+E tem a outra pergunta de todo começo de período: *o que ainda falta para eu me formar?* A aba **Fluxograma** responde. Ela desenha o fluxograma do seu curso, lê o seu histórico em PDF e mostra, numa barra de progresso, quanto você já concluiu e o que cada disciplina libera.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Demonstração: buscar matéria pelo código, arrastar um bloco para outro horário e abrir a comparação" width="90%">
@@ -80,6 +82,12 @@ O **Gradeado** acaba com a caça aos prints. Cada um monta a própria grade uma 
   <img src="docs/comparar.png" alt="Aba Comparar com as grades de três pessoas sobrepostas" width="90%">
 </p>
 
+<p align="center">
+  <img src="docs/fluxograma.png" alt="Aba Fluxograma com a barra de progresso e as obrigatórias por período" width="90%">
+</p>
+
+<p align="center"><sub>Aba Fluxograma de uma aluna fictícia de Engenharia Eletrônica e de Computação.</sub></p>
+
 ## Como usar
 
 | Passo | O que fazer |
@@ -89,6 +97,18 @@ O **Gradeado** acaba com a caça aos prints. Cada um monta a própria grade uma 
 | **3** | Escolha o período no topo da página |
 | **4** | Comece a digitar o nome ou o código da matéria e escolha uma sugestão, ou preencha à mão |
 | **5** | Abra a aba **Comparar** e veja onde os horários batem |
+
+### Acompanhar o curso na aba Fluxograma
+
+| Passo | O que fazer |
+|:---:|---|
+| **1** | Abra a aba **Fluxograma**. Se você escolheu o curso na aba Minha grade, o currículo já vem selecionado |
+| **2** | Clique em **Importar histórico (PDF)** e escolha o histórico baixado do SIGA. O site marca as disciplinas aprovadas e acerta o currículo sozinho |
+| **3** | Ou marque à mão: o círculo no canto de cada disciplina marca e desmarca como concluída |
+| **4** | Clique numa disciplina para destacar as setas dela e ver o que ela exige, o que ela libera e a divisão entre créditos teóricos e práticos |
+| **5** | No fim da página, a tabela de critérios mostra o que falta em cada categoria para se formar |
+
+> **Sobre o histórico.** O PDF do SIGA tem dados pessoais, como CPF e identidade. O Gradeado lê o arquivo só no seu navegador e guarda apenas os códigos das disciplinas aprovadas. O PDF não é enviado para lugar nenhum. Mesmo assim, não mande o seu histórico no grupo da turma.
 
 > **Sobre o código da turma.** Ele funciona como uma senha simples: só quem tem o link completo vê as grades. Não publique o link com o código em lugares abertos.
 
@@ -100,7 +120,7 @@ O Gradeado é HTML, CSS e JavaScript puros, sem etapa de build. O GitHub Pages s
 flowchart LR
     A["Você e seus amigos<br/>(navegador)"] -->|abrem o link da turma| B["GitHub Pages<br/>index.html, styles.css, scripts.js"]
     B -->|lê o catálogo| C["catalogo.json<br/>disciplinas e turmas do SIGA"]
-    B -->|lê os currículos| E["fluxogramas.json<br/>obrigatórias e requisitos"]
+    B -->|lê o currículo escolhido| E["fluxogramas/<br/>um arquivo por currículo"]
     B <-->|salva e escuta em tempo real| D[("Cloud Firestore<br/>grades por período e progresso")]
 ```
 

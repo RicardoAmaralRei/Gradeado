@@ -23,8 +23,8 @@
     <rect x="14" y="54" width="18" height="28" rx="5" fill="#3fbf86"/>
   </g>
   <text x="190" y="168" font-family="Figtree, Segoe UI, Helvetica, Arial, sans-serif" font-size="78" font-weight="800" fill="#06221d">Gradeado</text>
-  <text x="72" y="248" font-family="Figtree, Segoe UI, Helvetica, Arial, sans-serif" font-size="27" font-weight="600" fill="#06221d" opacity="0.85">Monte sua grade. Compare com a turma.</text>
-  <text x="72" y="288" font-family="Figtree, Segoe UI, Helvetica, Arial, sans-serif" font-size="27" font-weight="600" fill="#06221d" opacity="0.85">Descubra onde os horários batem.</text>
+  <text x="72" y="248" font-family="Figtree, Segoe UI, Helvetica, Arial, sans-serif" font-size="27" font-weight="600" fill="#06221d" opacity="0.85">Compare horários com a turma.</text>
+  <text x="72" y="288" font-family="Figtree, Segoe UI, Helvetica, Arial, sans-serif" font-size="27" font-weight="600" fill="#06221d" opacity="0.85">Acompanhe o curso no fluxograma.</text>
 
   <!-- Mini grade semanal -->
   <g transform="translate(700,46)">
