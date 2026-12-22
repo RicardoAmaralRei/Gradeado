@@ -227,20 +227,20 @@ main{padding:0 max(4vw,14px) 48px}
 
 /* v4.0: créditos de cada matéria na lista */
 #lista .crm{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
-/* v4.5: matéria selecionada na grade: contorno branco de 3px (choque de horário: vermelho de 3px). Vermelho fica só para choque de horário. */
+/* v4.0: matéria selecionada na grade: contorno branco de 3px (choque de horário: vermelho de 3px). Vermelho fica só para choque de horário. */
 .mine .bl.sel{box-shadow:0 0 0 3px #fff}
-/* v4.1: créditos nas sugestões e no formulário */
+/* v4.0: créditos nas sugestões e no formulário */
 #sug .crs{font-size:12px;font-weight:600;color:var(--acc);margin-left:4px;white-space:nowrap}
 .fcr{margin:10px 0 0;color:var(--acc)}.fcr:empty{display:none}
-/* v4.4: botão de remover todas as matérias, abaixo da lista */
+/* v4.0: botão de remover todas as matérias, abaixo da lista */
 #limpar{margin-top:10px;width:100%}
-/* v4.6: cadeia para frente (o que a disciplina libera direta ou indiretamente): pontilhada, mais apagada que a de requisitos. */
+/* v4.0: cadeia para frente (o que a disciplina libera direta ou indiretamente): pontilhada, mais apagada que a de requisitos. */
 .ar.fut{opacity:.3}.ar.fut path{stroke-dasharray:2 4}
 .fc.fut{opacity:.6;box-shadow:0 0 0 2px rgba(238,241,245,.25);border-style:dotted}
 #fdet li.fut{opacity:.65}
 .fleg .lg[title]{cursor:help}
 .fleg .lg.co{text-decoration:underline dotted;text-underline-offset:3px}
-/* v4.7: "?" da legenda do fluxograma e a caixa de explicação que ele abre */
+/* v4.0: "?" da legenda do fluxograma e a caixa de explicação que ele abre */
 .qq{width:20px;height:20px;min-height:0;padding:0;border:1px solid var(--mut);border-radius:50%;background:transparent;color:var(--mut);font-size:12px;font-weight:700;line-height:18px;cursor:pointer;flex:none}
 .qq:hover,.qq[aria-expanded="true"]{border-color:var(--acc);color:var(--acc)}
 /* área de toque maior que o desenho, para acertar com o dedo */

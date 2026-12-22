@@ -4,7 +4,7 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.7';
+import{criarFluxograma}from'./fluxograma.js?v=4.0';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -74,7 +74,7 @@ let mine={nome:'',curso:'',materias:[]};
 let todos={};          // id da pessoa -> {nome, materias}
 let fora=new Set();    // ids desmarcados na comparação (padrão: todos marcados)
 let editando=null,corSel=CORES[0];
-// v4.1: matéria selecionada na grade (selM), horário clicado (selAi), clique aguardando o formulário
+// v4.0: matéria selecionada na grade (selM), horário clicado (selAi), clique aguardando o formulário
 // (selPend), aula copiada com Ctrl+C (clip) e posição do mouse na grade para o Ctrl+V (mouse).
 let selM=null,selAi=null,selPend={},clip=null,mouse=null;
 
@@ -239,7 +239,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.7').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.0').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -452,7 +452,7 @@ $('#lista').onclick=e=>{
  if(ed)abrirForm(mine.materias.find(m=>m.id===ed));
  if(rm){guardar();mine.materias=mine.materias.filter(m=>m.id!==rm);if(editando===rm)abrirForm();salvar()}
 };
-// v4.4: remover todas as matérias do período atual. Confirmação em dois cliques no próprio botão
+// v4.0: remover todas as matérias do período atual. Confirmação em dois cliques no próprio botão
 // (sem janela do navegador): o primeiro clique troca o texto por 4 s, o segundo apaga. O estágio
 // fica, porque não é matéria. Ctrl+Z desfaz enquanto a aba estiver aberta.
 let limparT=null;
@@ -527,7 +527,7 @@ $('#g1').onpointercancel=()=>{if(arr){arr=null;renderMinha()}};
 $('#nome').onchange=()=>entrar($('#nome').value);
 $('#curso').onchange=()=>{mine.curso=$('#curso').value;salvar()};
 
-// ---------- Explicações da legenda do fluxograma (v4.7) ----------
+// ---------- Explicações da legenda do fluxograma (v4.0) ----------
 // O "?" ao lado de cada item abre a explicação com um toque, porque no celular não existe passar o
 // mouse por cima (o title só funciona no computador). Tocar de novo, em outro "?" ou fora fecha.
 document.addEventListener('click',e=>{
@@ -538,7 +538,7 @@ document.addEventListener('click',e=>{
  b.setAttribute('aria-expanded','true');box.textContent=b.dataset.q;box.hidden=false;
 });
 
-// ---------- Seleção, copiar e colar (v4.1) ----------
+// ---------- Seleção, copiar e colar (v4.0) ----------
 // Clicar numa aula seleciona a matéria (contorno branco de 3px em todos os blocos dela) e lembra
 // qual horário foi clicado. Ctrl+C copia esse horário. Ctrl+V cola uma cópia no dia e horário que
 // estão debaixo do mouse, com a mesma duração. Se a matéria existe nesta grade, a cópia vira mais
@@ -587,7 +587,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.7').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.0').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -596,7 +596,7 @@ function crDe(m){
  const d=catalogo.find(d=>norm(d.nome)===norm(m.nome));
  return d&&creditos[d.cod]!=null?+creditos[d.cod]:null;
 }
-// v4.1: matéria criada pelo aluno (fora do SIGA) vale as horas semanais dela, a regra pedida pelo
+// v4.0: matéria criada pelo aluno (fora do SIGA) vale as horas semanais dela, a regra pedida pelo
 // Ricardo. É estimativa: no SIGA o crédito prático vale mais horas que o teórico, então para
 // disciplinas do catálogo continua valendo o número oficial. Estimativas aparecem com "~".
 const horasDe=aulas=>(aulas||[]).reduce((s,a)=>s+Math.max(0,toMin(a.fim)-toMin(a.ini)),0)/60;

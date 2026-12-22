@@ -239,7 +239,7 @@ export function criarFluxograma(ctx) {
   // Todos os requisitos indiretos de uma disciplina: os requisitos dos requisitos, e assim por
   // diante, sem os diretos (que já têm destaque próprio). Segue as mesmas origens das setas,
   // então equivalências (ex.: EEL330 -> FIM230 + FIN231) entram do mesmo jeito.
-  // v4.6: o caminho para frente. Tudo o que a disciplina libera direta ou indiretamente
+  // v4.0: o caminho para frente. Tudo o que a disciplina libera direta ou indiretamente
   // (o que ela libera, o que isso libera, e assim por diante). O mapa reverso é montado uma vez
   // por currículo, porque percorrer todas as disciplinas a cada clique seria repetitivo.
   function descendentes(cod) {
