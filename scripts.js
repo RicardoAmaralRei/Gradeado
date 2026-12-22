@@ -4,7 +4,7 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=3.5';
+import{criarFluxograma}from'./fluxograma.js?v=3.6';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -221,7 +221,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=3.5').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=3.6').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -280,9 +280,12 @@ function montarSugs(q){
  cat.sort((a,b)=>(norm(b.cod).startsWith(qc)-norm(a.cod).startsWith(qc))||(b.doCurso-a.doCurso)||(b.aulas.length>0)-(a.aulas.length>0)||a.cod.localeCompare(b.cod));
  return amigos.concat(cat.slice(0,12-amigos.length));
 }
-function mostrarSugs(){
- const el=$('#sug');sugs=editando?[]:montarSugs($('#fn').value);sugI=-1;
- const aviso=!editando&&norm($('#fn').value).length>=2&&!catalogo.length?`<li class="av">Catálogo do SIGA não carregou: ${esc(catErro||'carregando...')}. Confira se o arquivo catalogo.json está no GitHub, na mesma pasta do index.html.</li>`:'';
+// digitou: true quando veio de digitação. Ao editar uma matéria que já existe, a lista não abre
+// só por clicar no campo (atrapalharia quem só quer mudar o horário), mas abre assim que a pessoa
+// digita, porque aí ela está procurando outro nome. Antes ela nunca abria na edição.
+function mostrarSugs(digitou){
+ const el=$('#sug');const ativo=!editando||digitou===true;sugs=ativo?montarSugs($('#fn').value):[];sugI=-1;
+ const aviso=ativo&&norm($('#fn').value).length>=2&&!catalogo.length?`<li class="av">Catálogo do SIGA não carregou: ${esc(catErro||'carregando...')}. Confira se o arquivo catalogo.json está no GitHub, na mesma pasta do index.html.</li>`:'';
  if(!sugs.length&&!aviso){el.hidden=true;$('#fn').setAttribute('aria-expanded','false');return}
  const hor=x=>x.aulas.length?x.aulas.map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', '):'Sem turma publicada';
  el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):(x.per?'SIGA '+esc(x.per):'SIGA, sem turma publicada')}</small></span></li>`).join('');
@@ -300,8 +303,8 @@ function escolherSug(i){
   :'Esta matéria não tem turma publicada no catálogo. Preencha os horários.',x.tipo==='siga'&&!!x.aulas.length&&x.per!==periodo);
 }
 // Digitar à mão desfaz o vínculo com o código escolhido antes.
-$('#fn').oninput=()=>{codSel='';mostrarSugs()};
-$('#fn').onfocus=mostrarSugs;
+$('#fn').oninput=()=>{codSel='';mostrarSugs(true)};
+$('#fn').onfocus=()=>mostrarSugs(false);
 // Pequeno atraso no blur para o clique na sugestão chegar antes de a lista sumir.
 $('#fn').onblur=()=>setTimeout(()=>{$('#sug').hidden=true},150);
 // mousedown com preventDefault: o campo não perde o foco antes de escolher.
@@ -595,7 +598,7 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'3.5',
+ versao:'3.6',
  curso:()=>mine.curso||$('#curso').value,
  salvo:()=>alunoDoc,
  status:st,
