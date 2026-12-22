@@ -235,24 +235,54 @@ export function criarFluxograma(ctx) {
     return { cards, arestas, titulos: [], ncols: c0 + Math.min(COLS_OPT, ordem.length), nlin: Math.max(fontes.length, Math.ceil(ordem.length / COLS_OPT)) };
   }
 
+  // ---------- Cadeia de requisitos ----------
+  // Todos os requisitos indiretos de uma disciplina: os requisitos dos requisitos, e assim por
+  // diante, sem os diretos (que já têm destaque próprio). Segue as mesmas origens das setas,
+  // então equivalências (ex.: EEL330 -> FIM230 + FIN231) entram do mesmo jeito.
+  function ancestrais(cod) {
+    const diretos = new Set(), todos = new Set();
+    const o0 = cur.porCod[cod];
+    if (!o0) return todos;
+    o0.req.forEach(([r]) => origens(o0, r).forEach(s => diretos.add(s)));
+    const fila = [...diretos];
+    while (fila.length) {
+      const c = fila.shift(), o = cur.porCod[c];
+      if (!o) continue;
+      for (const [r] of o.req) for (const s of origens(o, r)) if (!todos.has(s) && s !== cod) { todos.add(s); fila.push(s); }
+    }
+    diretos.forEach(s => todos.delete(s));
+    // Para desenhar a cadeia: os diretos também entram como ponta das setas indiretas.
+    diretos.forEach(s => todos.add(s));
+    todos.diretos = diretos;
+    return todos;
+  }
+
   // ---------- Desenho de uma seção ----------
   function desenharSecao(L, emHoras) {
-    const topo = L.titulos.length ? 56 : 24;
+    // Com títulos de período, o vão por onde passam as setas que chegam à primeira linha
+    // (de GY px logo acima dela) precisa ficar abaixo dos títulos, que vão de 12 a ~38 px.
+    const topo = L.titulos.length ? 40 + GY + 2 : 24;
     const W = MARG * 2 + L.ncols * CW + (L.ncols - 1) * GX, H = topo + L.nlin * (CH + GY) - GY + MARG;
     const A = rotear(L.arestas, topo);
     const rel = new Set();
     if (sel) A.forEach(e => { if (e.s === sel) rel.add(e.d); if (e.d === sel) rel.add(e.s); });
+    // Modo de teste (?teste no link): também os requisitos dos requisitos, em tom mais fraco.
+    const anc = ctx.teste && sel ? ancestrais(sel) : new Set();
+    // Seta da cadeia: liga dois requisitos (diretos ou indiretos) da disciplina selecionada.
+    const cadeia = e => anc.has(e.s) && anc.has(e.d);
     let h = `<div class="fwrap" style="width:${W}px;height:${H}px">`;
     h += L.titulos.map(t => `<div class="fper" style="left:${xCol(t.c)}px;width:${CW}px">${esc(t.txt)}</div>`).join('');
     h += `<svg class="fsvg" width="${W}" height="${H}" aria-hidden="true">`;
     const ligada = e => sel && (e.s === sel || e.d === sel);
+    const indireta = e => !ligada(e) && cadeia(e);
     for (const e of A.slice().sort((a, b) => ligada(a) - ligada(b))) {
-      h += `<g class="ar${ligada(e) ? ' on' : sel ? ' off' : ''}"><path d="${e.path}" stroke="${e.cor}"${e.t === 'C' ? ' stroke-dasharray="5 4"' : ''}/><path class="pt" d="M${e.x2},${e.y2} l-7,-4 v8 z" fill="${e.cor}"/></g>`;
+      h += `<g class="ar${ligada(e) ? ' on' : indireta(e) ? ' ind' : sel ? ' off' : ''}"><path d="${e.path}" stroke="${e.cor}"${e.t === 'C' ? ' stroke-dasharray="5 4"' : ''}/><path class="pt" d="M${e.x2},${e.y2} l-7,-4 v8 z" fill="${e.cor}"/></g>`;
     }
     h += '</svg>';
     for (const k of L.cards) {
       const o = k.o, st = estado(o);
-      const cls = ['fc', st, k.fonte ? 'fonte' : '', o.fora ? 'fora' : '', sel === o.cod ? 'sel' : '', sel && sel !== o.cod && !rel.has(o.cod) ? 'off' : '', rel.has(o.cod) ? 'rel' : ''].join(' ');
+      const ind = anc.has(o.cod) && !rel.has(o.cod);
+      const cls = ['fc', st, k.fonte ? 'fonte' : '', o.fora ? 'fora' : '', sel === o.cod ? 'sel' : '', sel && sel !== o.cod && !rel.has(o.cod) && !ind ? 'off' : '', rel.has(o.cod) ? 'rel' : '', ind ? 'ind' : ''].join(' ');
       const dica = { feita: 'Concluída', livre: 'Liberada: você já tem os pré-requisitos', bloq: 'Bloqueada: falta pré-requisito' }[st];
       const valor = emHoras && o.opt ? o.ch + ' h' : (o.cr !== '' ? o.cr + ' cr' : '');
       const sub = k.fonte && o.per ? o.per + 'º' : '';   // período da obrigatória, curto para caber na linha
@@ -345,6 +375,13 @@ export function criarFluxograma(ctx) {
     return `<div class="fcarga"><span>${cr}</span><span>${txtH}</span></div>`;
   }
 
+  // Lista "Antes, também precisa de" no painel (modo de teste).
+  function indiretosHtml(o) {
+    const a = ancestrais(o.cod), l = [...a].filter(c => !a.diretos.has(c)).sort();
+    if (!l.length) return '';
+    return `<p>Antes, também precisa de</p><ul>${l.map(c => `<li class="${feitas.has(c) ? 'ok' : 'no'} ind">${feitas.has(c) ? '✓' : '✗'} ${esc(c)} ${esc((cur.porCod[c] || {}).nome || '')}</li>`).join('')}</ul>`;
+  }
+
   // Painel com requisitos e o que a disciplina libera, para quem prefere ler a seguir setas.
   function detalhe() {
     const box = $('#fdet');
@@ -360,6 +397,7 @@ export function criarFluxograma(ctx) {
     const tipo = o.opt ? { r: 'Optativa de escolha restrita', c: 'Optativa de escolha condicionada', l: 'Livre escolha' }[o.tipo] + (o.grupo ? ' (' + o.grupo + ')' : '') : (o.rcs ? 'Requisito curricular suplementar' : 'Obrigatória') + ' · ' + o.per + 'º período';
     box.innerHTML = `<b>${esc(o.cod)} · ${esc(o.nome)}</b><small>${esc(tipo)}</small>${cargas(o)}
       <p>Exige</p><ul>${o.req.length ? o.req.map(linha).join('') : '<li class="mut">Nenhum requisito</li>'}</ul>
+      ${ctx.teste ? indiretosHtml(o) : ''}
       <p>Libera</p><ul>${libera.length ? libera.map(x => `<li>${esc(x.cod)} ${esc(x.nome)}</li>`).join('') : '<li class="mut">Nada neste currículo</li>'}</ul>`;
     box.hidden = false;
   }

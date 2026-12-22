@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-2bb3a3?style=for-the-badge" alt="Site no ar"></a>
-  <img src="https://img.shields.io/badge/vers%C3%A3o-3.6-11806f?style=for-the-badge" alt="Versão 3.6">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-3.7-11806f?style=for-the-badge" alt="Versão 3.7">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -193,6 +193,7 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 | 3.4 | Exportar a grade para agenda (.ics) |
 | 3.5 | Créditos teóricos e práticos no detalhe de cada disciplina |
 | 3.6 | Modo de edição visível, sugestões também ao editar e Esc para cancelar a edição |
+| 3.7 | Setas do fluxograma não passam mais por cima dos títulos dos períodos |
 
 ## Referências
 
