@@ -266,8 +266,8 @@ export function criarFluxograma(ctx) {
     const A = rotear(L.arestas, topo);
     const rel = new Set();
     if (sel) A.forEach(e => { if (e.s === sel) rel.add(e.d); if (e.d === sel) rel.add(e.s); });
-    // Modo de teste (?teste no link): também os requisitos dos requisitos, em tom mais fraco.
-    const anc = ctx.teste && sel ? ancestrais(sel) : new Set();
+    // Também os requisitos dos requisitos (cadeia indireta), em tom mais fraco.
+    const anc = sel ? ancestrais(sel) : new Set();
     // Seta da cadeia: liga dois requisitos (diretos ou indiretos) da disciplina selecionada.
     const cadeia = e => anc.has(e.s) && anc.has(e.d);
     let h = `<div class="fwrap" style="width:${W}px;height:${H}px">`;
@@ -375,7 +375,7 @@ export function criarFluxograma(ctx) {
     return `<div class="fcarga"><span>${cr}</span><span>${txtH}</span></div>`;
   }
 
-  // Lista "Antes, também precisa de" no painel (modo de teste).
+  // Lista "Antes, também precisa de" no painel: a cadeia indireta, com o que já foi concluído.
   function indiretosHtml(o) {
     const a = ancestrais(o.cod), l = [...a].filter(c => !a.diretos.has(c)).sort();
     if (!l.length) return '';
@@ -397,7 +397,7 @@ export function criarFluxograma(ctx) {
     const tipo = o.opt ? { r: 'Optativa de escolha restrita', c: 'Optativa de escolha condicionada', l: 'Livre escolha' }[o.tipo] + (o.grupo ? ' (' + o.grupo + ')' : '') : (o.rcs ? 'Requisito curricular suplementar' : 'Obrigatória') + ' · ' + o.per + 'º período';
     box.innerHTML = `<b>${esc(o.cod)} · ${esc(o.nome)}</b><small>${esc(tipo)}</small>${cargas(o)}
       <p>Exige</p><ul>${o.req.length ? o.req.map(linha).join('') : '<li class="mut">Nenhum requisito</li>'}</ul>
-      ${ctx.teste ? indiretosHtml(o) : ''}
+      ${indiretosHtml(o)}
       <p>Libera</p><ul>${libera.length ? libera.map(x => `<li>${esc(x.cod)} ${esc(x.nome)}</li>`).join('') : '<li class="mut">Nada neste currículo</li>'}</ul>`;
     box.hidden = false;
   }

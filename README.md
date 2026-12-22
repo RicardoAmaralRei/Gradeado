@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-2bb3a3?style=for-the-badge" alt="Site no ar"></a>
-  <img src="https://img.shields.io/badge/vers%C3%A3o-3.7-11806f?style=for-the-badge" alt="Versão 3.7">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-3.8-11806f?style=for-the-badge" alt="Versão 3.8">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -105,7 +105,7 @@ E tem a outra pergunta de todo começo de período: *o que ainda falta para eu m
 | **1** | Abra a aba **Fluxograma**. Se você escolheu o curso na aba Minha grade, o currículo já vem selecionado |
 | **2** | Clique em **Importar histórico (PDF)** e escolha o histórico baixado do SIGA. O site marca as disciplinas aprovadas e acerta o currículo sozinho |
 | **3** | Ou marque à mão: o círculo no canto de cada disciplina marca e desmarca como concluída |
-| **4** | Clique numa disciplina para destacar as setas dela e ver o que ela exige, o que ela libera e a divisão entre créditos teóricos e práticos |
+| **4** | Clique numa disciplina para destacar as setas dela e ver o que ela exige, o que ela libera e a divisão entre créditos teóricos e práticos. Os requisitos dos requisitos aparecem tracejados |
 | **5** | No fim da página, a tabela de critérios mostra o que falta em cada categoria para se formar |
 
 > **Sobre o histórico.** O PDF do SIGA tem dados pessoais, como CPF e identidade. O Gradeado lê o arquivo só no seu navegador e guarda apenas os códigos das disciplinas aprovadas. O PDF não é enviado para lugar nenhum. Mesmo assim, não mande o seu histórico no grupo da turma.
@@ -194,6 +194,7 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 | 3.5 | Créditos teóricos e práticos no detalhe de cada disciplina |
 | 3.6 | Modo de edição visível, sugestões também ao editar e Esc para cancelar a edição |
 | 3.7 | Setas do fluxograma não passam mais por cima dos títulos dos períodos |
+| 3.8 | Ao selecionar uma disciplina, o fluxograma destaca também os requisitos dos requisitos |
 
 ## Referências
 

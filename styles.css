@@ -202,7 +202,7 @@ main{padding:0 max(4vw,14px) 48px}
 #f.editando #ft{color:#e8b04a}
 #f.editando #cancel{color:#e8b04a;border:1px solid #e8b04a}
 
-/* Cadeia indireta de requisitos (modo de teste): visível, mas mais fraca que as ligações diretas. */
+/* Cadeia indireta de requisitos: visível, mas mais fraca que as ligações diretas. */
 .ar.ind{opacity:.5}.ar.ind path{stroke-dasharray:2 4}
 .fc.ind{opacity:.8;box-shadow:0 0 0 2px rgba(238,241,245,.45);border-style:dashed}
 #fdet li.ind{opacity:.85}
