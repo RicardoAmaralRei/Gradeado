@@ -168,6 +168,10 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v4.7 (em teste)
+
+- Clicar no bloco do estágio só seleciona, sem rolar a tela até a caixa do estágio
+
 ### v4.6 (em teste)
 
 - Novidades no menu, com as notas de versão lidas deste README

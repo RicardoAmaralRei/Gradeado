@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.6';
+import{criarFluxograma}from'./fluxograma.js?v=4.7';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -259,7 +259,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.6').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.7').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -535,7 +535,11 @@ $('#g1').onpointermove=e=>{
 };
 const soltar=()=>{
  if(!arr)return;const{m,a,mexeu,novo,b}=arr;arr=null;
- if(!mexeu){selPend={id:m.id,ai:+b.dataset.a};if(m.est){selM=m.id;selAi=selPend.ai;selPend={};marcarSel();$('#esth').focus();$('.carga').scrollIntoView({behavior:'smooth',block:'nearest'})}else abrirForm(m);return}
+ if(!mexeu){selPend={id:m.id,ai:+b.dataset.a};if(m.est){
+  // v4.7: clicar no estágio só seleciona (para copiar com Ctrl+C). Antes também focava a caixa
+  // do estágio e rolava a tela até ela, o que tirava a grade de vista.
+  selM=m.id;selAi=selPend.ai;selPend={};marcarSel();
+ }else abrirForm(m);return}
  if(novo){guardar();a.ini=hhmm(novo.ini);a.fim=hhmm(novo.fim);a.dia=novo.dia}
  // Se a matéria arrastada está aberta no formulário, recarrega para não salvar o horário antigo por cima.
  if(editando===m.id)abrirForm(m);
@@ -611,7 +615,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.6').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.7').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
