@@ -168,6 +168,15 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v4.8 (em teste)
+
+- Grupos: criar um grupo, convidar por link ou código de 6 caracteres e entrar com o código
+- Hub depois do login, com a sua grade e os seus grupos
+- Comparar dentro de cada grupo, só com os membros dele
+- Sua grade é copiada sozinha para todos os seus grupos, sem o estágio
+- Sair do grupo, que leva junto a cópia da sua grade
+- Testes das regras do banco antes de cada publicação
+
 ### v4.7 (em teste)
 
 - Clicar no bloco do estágio só seleciona, sem rolar a tela até a caixa do estágio

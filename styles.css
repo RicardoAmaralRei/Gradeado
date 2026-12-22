@@ -299,3 +299,22 @@ body.com-menu header{padding-right:calc(max(4vw,14px) + 56px)}
 .dlg a{color:var(--acc)}.dlg .erro{color:var(--bad)}
 .dlg textarea{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;color:var(--ink);font:inherit;font-size:16px;resize:vertical}
 .dlg .tipos label{display:flex;align-items:center;gap:6px;cursor:pointer}
+/* v4.8: hub (lista de grupos) e barra do grupo aberto */
+body.em-hub .topo{display:none}
+.hub{max-width:980px;margin:12px auto}
+.hub h2{margin:8px 0 14px}
+.hcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:22px}
+.hcard{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px;color:var(--ink);font:inherit;cursor:pointer;min-height:110px}
+.hcard:hover,.hcard:focus-visible{border-color:var(--acc)}
+.hcard b{font-size:18px}.hcard span{color:var(--acc);font-size:14px;font-weight:600}.hcard small{color:var(--mut);font-size:13px}
+.hcard.eu{border-style:dashed}
+.hvazio{grid-column:1/-1;margin:0}
+.hacoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.hacoes h3{margin:0 0 10px;font-size:17px}
+.hacoes .btn{margin-top:10px}
+#hmsg:empty{display:none}#hmsg.erro{color:var(--bad)}
+.gbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px max(4vw,14px);border-bottom:1px solid var(--ln);background:#161a20}
+.gbar b{font-size:16px}
+.gcod{color:var(--mut);font-size:14px}.gcod code{color:var(--ink);font-size:15px;letter-spacing:.08em;background:#0f1216;padding:2px 6px;border-radius:6px}
+.gbar .btn{min-height:36px;padding:6px 12px}
+.gcod[hidden],.gbar .btn[hidden]{display:none}

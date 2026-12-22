@@ -2,10 +2,10 @@
 // Carregado como módulo pelo index.html, por isso pode importar o Firebase direto da CDN.
 
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import{getFirestore,collection,doc,setDoc,getDoc,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.7';
+import{criarFluxograma}from'./fluxograma.js?v=4.8';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -38,6 +38,8 @@ const TURMA=new URLSearchParams(location.search).get('t');
 // login estar funcionando bem para todos (decisão do Ricardo). A comparação com amigos no modo
 // conta chega com os grupos, na etapa 2.
 const CONTA=!TURMA;
+// v4.8: link de convite (?convite=K7Q2MX). Depois do login, o site já coloca a pessoa no grupo.
+const CONVITE=(new URLSearchParams(location.search).get('convite')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
 
 {
 // ---------- Constantes e utilitários ----------
@@ -259,7 +261,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.7').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.8').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -615,7 +617,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.7').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.8').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -793,11 +795,18 @@ function salvar(){
  if(CONTA){
   // Conta: a grade do período é um documento só com as matérias. Nome e curso ficam no perfil,
   // gravado só quando mudam, para não escrever o mesmo perfil a cada aula arrastada.
+  // v4.8: um lote só grava a grade da conta e a cópia dela em cada grupo (sem o estágio, que é
+  // só seu). Lote: ou tudo é gravado, ou nada, então a cópia dos grupos nunca fica diferente.
   const materias=JSON.parse(JSON.stringify(mine.materias)),perfil={nome:mine.nome,curso:mine.curso||''};
-  const mudouPerfil=JSON.stringify(perfil)!==perfilSalvo;
-  fila=fila.then(()=>setDoc(doc(db,'usuarios',me,'periodos',periodo),{materias}))
-   .then(()=>mudouPerfil&&setDoc(doc(db,'usuarios',me),perfil).then(()=>{perfilSalvo=JSON.stringify(perfil)}))
-   .then(()=>st('Salvo na sua conta.'),e=>st('Erro ao salvar: '+(e&&e.message||e),1));
+  const mudouPerfil=JSON.stringify(perfil)!==perfilSalvo,gids=Object.keys(meusGrupos);
+  fila=fila.then(()=>{
+   const b=writeBatch(db);
+   b.set(doc(db,'usuarios',me,'periodos',periodo),{materias});
+   gids.forEach(g=>b.set(doc(db,'grupos',g,'periodos',periodo,'grades',me),{materias:semEst(materias)}));
+   if(mudouPerfil){b.set(doc(db,'usuarios',me),perfil);gids.forEach(g=>b.update(doc(db,'grupos',g,'membros',me),perfil))}
+   return b.commit();
+  }).then(()=>{if(mudouPerfil)perfilSalvo=JSON.stringify(perfil);st(gids.length?'Salvo na sua conta e nos seus grupos.':'Salvo na sua conta.')},
+   e=>st('Erro ao salvar: '+(e&&e.message||e),1));
   return;
  }
  const dado={nome:mine.nome,curso:mine.curso||'',materias:JSON.parse(JSON.stringify(mine.materias))};
@@ -846,6 +855,7 @@ $('#per').onchange=()=>{
  mine={nome:mine.nome,curso:mine.curso,materias:[]};zerarHist();abrirForm();renderTudo();
  st('Carregando o período '+periodo+'...');
  if(db&&(!CONTA||me))escutar();
+ if(CONTA&&grupoAtual)escutarGradesGrupo();
 };
 
 // ---------- Progresso do curso (aba Fluxograma) ----------
@@ -967,12 +977,13 @@ function iniciarConta(app){
  // mexer em nada do oficial.
  dbAntigo=OFICIAL?db:getFirestore(initializeApp(CFG_OFICIAL,'oficial'));
  // Modo conta: sem comparação até os grupos (etapa 2); o nome vira só o nome de exibição.
- $('#t2').hidden=true;$('.perfil-bt').hidden=true;$('#ics').hidden=true;   // exportar fica no menu   // renomear e apagar ficam no menu, em Minha conta
+ $('#t2').hidden=true;$('.perfil-bt').hidden=true;   // Comparar volta a aparecer dentro de um grupo
+$('#ics').hidden=true;   // exportar fica no menu   // renomear e apagar ficam no menu, em Minha conta
  $('#nome').title='Como o seu nome aparece. Sua grade fica guardada na sua conta, não no nome';
  $('#ndica').textContent='Sua grade fica guardada na sua conta. Entre com a mesma conta no celular ou no PC para abrir a mesma grade.';
  st('Verificando o login...');
  onAuthStateChanged(auth,async u=>{
-  if(!u){me=null;usuarioAtual=null;$('#mbt').hidden=true;document.body.classList.remove('com-menu');fecharMenu();telaLogin(true);st('Entre para usar o Gradeado.');return}
+  if(!u){me=null;usuarioAtual=null;pararGrupos();telaHub(false);$('#gbar').hidden=true;$('#lconv').hidden=!CONVITE;$('#mbt').hidden=true;document.body.classList.remove('com-menu');fecharMenu();telaLogin(true);st('Entre para usar o Gradeado.');return}
   telaLogin(false);aba(1);
   me=u.uid;usuarioAtual=u;$('#mmail').textContent=u.email||'';$('#mbt').hidden=false;document.body.classList.add('com-menu');
   // Perfil: nome e curso. Na primeira vez, o nome vem da conta do Google ou do começo do e-mail.
@@ -982,6 +993,9 @@ function iniciarConta(app){
   perfilSalvo=p.nome?JSON.stringify({nome:String(p.nome),curso:String(p.curso||'')}):'';
   $('#nome').value=mine.nome;$('#curso').value=mine.curso;$('#mnome').textContent=mine.nome;
   zerarHist();flux.reiniciar();escutarAluno();escutar();
+  escutarMeusGrupos();
+  // Com link de convite, entra direto no grupo. Sem convite, abre o hub.
+  if(CONVITE){history.replaceState(null,'',location.pathname);entrarComCodigo(CONVITE)}else telaHub(true);
  });
 }
 // Botões da tela de login.
@@ -1034,6 +1048,7 @@ $('#menu').onclick=e=>{
  if(m==='conta')verConta();
  else if(m==='imp')abrirImportar();
  else if(m==='ics'){aba(1);$('#ics').onclick();$('#icsbox').scrollIntoView({behavior:'smooth',block:'center'})}
+ else if(m==='grupos')telaHub(true);
  else if(m==='novidades')abrirNovidades();
  else if(m==='ajuda')abrirAjuda();
  else if(m==='sug')abrirSugestao();
@@ -1046,6 +1061,11 @@ async function apagarConta(bt){
  try{
   const b=writeBatch(db);
   PERIODOS.forEach(p=>b.delete(doc(db,'usuarios',me,'periodos',p)));
+  // Grupos: apaga as cópias da grade. Dos grupos que não criou, sai também.
+  Object.keys(meusGrupos).forEach(g=>{
+   PERIODOS.forEach(p=>b.delete(doc(db,'grupos',g,'periodos',p,'grades',me)));
+   if((infoGrupo[g]||{}).dono!==me){b.delete(doc(db,'grupos',g,'membros',me));b.delete(doc(db,'usuarios',me,'grupos',g))}
+  });
   b.delete(doc(db,'usuarios',me,'fluxo','progresso'));b.delete(doc(db,'usuarios',me));
   await b.commit();
   mine={nome:mine.nome,curso:'',materias:[]};perfilSalvo='';$('#curso').value='';
@@ -1058,6 +1078,170 @@ async function apagarConta(bt){
 // Copia o que a pessoa tinha no modo antigo (código da turma + nome) para a conta: a grade de
 // cada período e o progresso do fluxograma. Não sobrescreve nada: período que já tem matérias
 // na conta fica como está, e o progresso só vem se a conta ainda não tiver um.
+// ---------- Grupos e hub (v4.8, etapa 2) ----------
+// meusGrupos: os grupos da conta (usuarios/{uid}/grupos), atualizados ao vivo.
+// infoGrupo: nome, dono, código e número de membros de cada grupo, para os cartões do hub.
+// grupoAtual: o grupo aberto (null = só a sua grade, sem comparação).
+let meusGrupos={},infoGrupo={},grupoAtual=null,pararMeusGrupos=null,pararMembros=null,pararGradesG=null;
+let membrosG={},gradesG={};
+const semEst=ms=>(ms||[]).filter(m=>!m.est);
+// Código sem letras e números que se confundem (O e 0, I e 1), fácil de ditar.
+const ALFA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const novoCodigo=()=>Array.from({length:6},()=>ALFA[Math.floor(Math.random()*ALFA.length)]).join('');
+const linkConvite=c=>location.origin+location.pathname+'?convite='+c;
+// Aviso que espera a grade carregar, se ela ainda não carregou (senão o aviso de período o cobriria).
+const avisar=t=>{if(carregou)st(t);else avisoPendente=t};
+const hMsg=(t,erro)=>{$('#hmsg').textContent=t;$('#hmsg').classList.toggle('erro',!!erro);if(t)st(t,erro)};
+
+function pararGrupos(){
+ [pararMeusGrupos,pararMembros,pararGradesG].forEach(f=>f&&f());
+ pararMeusGrupos=pararMembros=pararGradesG=null;meusGrupos={};infoGrupo={};grupoAtual=null;membrosG={};gradesG={};
+}
+function escutarMeusGrupos(){
+ if(pararMeusGrupos)pararMeusGrupos();
+ pararMeusGrupos=onSnapshot(collection(db,'usuarios',me,'grupos'),s=>{
+  const n={};s.forEach(d=>{n[d.id]={nome:String((d.data()||{}).nome||'Grupo')}});
+  meusGrupos=n;renderHub();
+  // Detalhes de cada grupo (dono, código, membros): uma leitura por grupo, só quando aparece.
+  Object.keys(n).filter(g=>!infoGrupo[g]).forEach(carregarInfo);
+ },e=>hMsg('Erro ao ler os seus grupos: '+(e&&e.message||e),1));
+}
+async function carregarInfo(g){
+ try{
+  const[gs,ms]=await Promise.all([getDoc(doc(db,'grupos',g)),getDocs(collection(db,'grupos',g,'membros'))]);
+  const x=gs.exists()?gs.data():{},nomes=[];ms.forEach(d=>nomes.push(String((d.data()||{}).nome||'')));
+  infoGrupo[g]={nome:String(x.nome||(meusGrupos[g]||{}).nome||'Grupo'),dono:x.dono,codigo:String(x.codigo||''),membros:nomes};
+  renderHub();if(g===grupoAtual)renderBarra();
+ }catch(e){infoGrupo[g]={nome:(meusGrupos[g]||{}).nome,membros:[],erro:true};renderHub()}
+}
+function renderHub(){
+ if($('#vh').hidden)return;
+ const gids=Object.keys(meusGrupos).sort((a,b)=>(meusGrupos[a].nome).localeCompare(meusGrupos[b].nome,'pt'));
+ const card=(g)=>{const i=infoGrupo[g]||{},ms=i.membros||[];
+  return`<button type="button" class="hcard" data-g="${esc(g)}"><b>${esc(i.nome||meusGrupos[g].nome)}</b>
+   <span>${ms.length?ms.length+' membro'+(ms.length>1?'s':'')+(i.dono===me?' · você criou':''):'Carregando...'}</span>
+   ${ms.length?`<small>${esc(ms.slice(0,6).join(', '))}${ms.length>6?' e mais '+(ms.length-6):''}</small>`:''}</button>`};
+ $('#hcards').innerHTML=`<button type="button" class="hcard eu" data-g=""><b>Minha grade</b><span>Só você, sem comparação</span><small>Grade e fluxograma da sua conta</small></button>`+
+  gids.map(card).join('')+(gids.length?'':'<p class="mut hvazio">Você ainda não está em nenhum grupo. Crie um ou entre com o código que um amigo mandou.</p>');
+}
+// Hub aparece no lugar das abas. O período e as abas somem, porque não valem para a lista de grupos.
+function telaHub(mostrar){
+ $('#vh').hidden=!mostrar;document.body.classList.toggle('em-hub',mostrar);
+ if(mostrar){[1,2,3].forEach(i=>$('#v'+i).hidden=true);$('#gbar').hidden=true;$('#hmsg').textContent='';st('');renderHub()}
+}
+$('#hcards').onclick=e=>{const c=e.target.closest('.hcard');if(c)abrirGrupo(c.dataset.g||null)};
+function abrirGrupo(g){
+ grupoAtual=g;fora=new Set();filtroCurso='';
+ telaHub(false);$('#t2').hidden=!g;aba(1);renderBarra();escutarGrupo();
+ if(g)st('Grupo '+((infoGrupo[g]||meusGrupos[g]||{}).nome||'')+': sua grade aparece para os membros na aba Comparar.');
+}
+function renderBarra(){
+ const g=grupoAtual,i=infoGrupo[g]||{};
+ $('#gbar').hidden=false;
+ $('#gnome').textContent=g?(i.nome||(meusGrupos[g]||{}).nome||'Grupo'):'Minha grade, sem grupo';
+ $('#gcodw').hidden=$('#gcopiar').hidden=$('#gsair').hidden=!g;
+ $('#gcod').textContent=i.codigo||'...';
+ $('#gsair').title=i.dono===me?'Você criou este grupo. Apagar o grupo chega numa próxima versão':'Sai deste grupo. Sua grade continua na sua conta';
+}
+$('#gvoltar').onclick=()=>telaHub(true);
+// Comparação dentro do grupo: membros (nome e curso) + cópias das grades no período aberto.
+function escutarGrupo(){
+ if(pararMembros)pararMembros();pararMembros=null;membrosG={};
+ escutarGradesGrupo();
+ if(!grupoAtual){todos={};if(me)todos[me]=mine;return}
+ pararMembros=onSnapshot(collection(db,'grupos',grupoAtual,'membros'),s=>{
+  const n={};s.forEach(d=>{const x=d.data()||{};n[d.id]={nome:String(x.nome||''),curso:String(x.curso||'')}});
+  membrosG=n;montarTodos();
+ },e=>st('Erro ao ler os membros do grupo: '+(e&&e.message||e),1));
+}
+function escutarGradesGrupo(){
+ if(pararGradesG)pararGradesG();pararGradesG=null;gradesG={};
+ if(!grupoAtual)return;
+ pararGradesG=onSnapshot(collection(db,'grupos',grupoAtual,'periodos',periodo,'grades'),s=>{
+  const n={};s.forEach(d=>{const x=d.data()||{};n[d.id]=Array.isArray(x.materias)?x.materias:[]});
+  gradesG=n;montarTodos();
+ },e=>st('Erro ao ler as grades do grupo: '+(e&&e.message||e),1));
+}
+// Junta membros e grades no formato que a comparação já usa (todos[id] = {nome, curso, materias}).
+// A sua entra pela tela (mine), que é sempre a versão mais nova.
+function montarTodos(){
+ const t={};
+ Object.entries(membrosG).forEach(([id,m])=>{t[id]={nome:m.nome,curso:m.curso,materias:id===me?mine.materias:(gradesG[id]||[])}});
+ if(me&&grupoAtual)t[me]=mine;
+ todos=t;if(!$('#v2').hidden)renderComparar();
+}
+// Cópia da grade de todos os períodos para um grupo (ao criar ou entrar). Lê os 20 períodos da conta.
+async function copiasDaGrade(b,g){
+ const snaps=await Promise.all(PERIODOS.map(p=>getDoc(doc(db,'usuarios',me,'periodos',p))));
+ PERIODOS.forEach((p,i)=>{
+  const ms=p===periodo?mine.materias:(snaps[i].exists()?(snaps[i].data()||{}).materias||[]:[]);
+  if(ms.length)b.set(doc(db,'grupos',g,'periodos',p,'grades',me),{materias:semEst(ms)});
+ });
+}
+$('#hcriar').onclick=async()=>{
+ const nome=$('#hnome').value.trim().slice(0,40);
+ if(!nome)return hMsg('Dê um nome ao grupo.',1);
+ $('#hcriar').disabled=true;hMsg('Criando o grupo...');
+ try{
+  // Código livre: tenta de novo se, por azar, já existir um grupo com o mesmo código.
+  let codigo='';for(let k=0;k<5&&!codigo;k++){const c=novoCodigo();if(!(await getDoc(doc(db,'convites',c))).exists())codigo=c}
+  if(!codigo)throw new Error('não achei um código livre, tente de novo');
+  const g=uid()+uid(),b=writeBatch(db),perfil={nome:mine.nome,curso:mine.curso||''};
+  b.set(doc(db,'grupos',g),{nome,dono:me,codigo,criado:serverTimestamp()});
+  b.set(doc(db,'convites',codigo),{grupo:g,nome});
+  b.set(doc(db,'grupos',g,'membros',me),{...perfil,codigo,entrou:serverTimestamp()});
+  b.set(doc(db,'usuarios',me,'grupos',g),{nome});
+  await copiasDaGrade(b,g);
+  await b.commit();
+  $('#hnome').value='';meusGrupos[g]={nome};infoGrupo[g]={nome,dono:me,codigo,membros:[mine.nome]};
+  abrirGrupo(g);avisar(`Grupo ${nome} criado. Mande o convite: código ${codigo}, ou o botão "Copiar convite".`);
+ }catch(e){hMsg('Não foi possível criar o grupo: '+(e&&e.message||e),1)}
+ $('#hcriar').disabled=false;
+};
+async function entrarComCodigo(cod){
+ cod=String(cod||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(cod.length!==6){telaHub(true);return hMsg('O código tem 6 letras e números.',1)}
+ telaHub(true);hMsg('Procurando o grupo...');
+ try{
+  const c=await getDoc(doc(db,'convites',cod));
+  if(!c.exists())return hMsg('Não achei grupo com o código '+cod+'. Confira com quem mandou.',1);
+  const{grupo:g,nome}=c.data();
+  if(meusGrupos[g]){abrirGrupo(g);return avisar('Você já está no grupo '+nome+'.')}
+  const b=writeBatch(db);
+  b.set(doc(db,'grupos',g,'membros',me),{nome:mine.nome,curso:mine.curso||'',codigo:cod,entrou:serverTimestamp()});
+  b.set(doc(db,'usuarios',me,'grupos',g),{nome:String(nome||'Grupo').slice(0,40)});
+  await copiasDaGrade(b,g);
+  await b.commit();
+  meusGrupos[g]={nome};carregarInfo(g);abrirGrupo(g);
+  avisar('Você entrou no grupo '+nome+'. Veja os horários na aba Comparar.');
+ }catch(e){hMsg('Não foi possível entrar: '+(e&&e.message||e),1)}
+}
+$('#hentrar').onclick=()=>{entrarComCodigo($('#hcod').value).then(()=>{$('#hcod').value=''})};
+$('#hcod').onkeydown=e=>{if(e.key==='Enter')$('#hentrar').click()};
+$('#hnome').onkeydown=e=>{if(e.key==='Enter')$('#hcriar').click()};
+$('#gcopiar').onclick=()=>{
+ const i=infoGrupo[grupoAtual]||{};if(!i.codigo)return st('Ainda carregando o código do grupo.',1);
+ const texto=`Entra no meu grupo "${i.nome}" no Gradeado: ${linkConvite(i.codigo)} (ou use o código ${i.codigo})`;
+ (navigator.clipboard?navigator.clipboard.writeText(texto):Promise.reject()).then(()=>st('Convite copiado. Cole no WhatsApp do grupo.'),()=>st('Mande este convite: '+texto));
+};
+// Sair do grupo: segundo clique confirma. Apaga o membro, a entrada na sua lista e as cópias.
+let sairT=null;
+$('#gsair').onclick=async()=>{
+ const g=grupoAtual,i=infoGrupo[g]||{};if(!g)return;
+ if(i.dono===me)return st('Você criou este grupo, então não pode sair dele. Apagar ou passar o grupo para outra pessoa chega numa próxima versão.',1);
+ const bt=$('#gsair');
+ if(!sairT){bt.textContent='Confirmar: sair do grupo';bt.classList.add('del');sairT=setTimeout(()=>{sairT=null;bt.textContent='Sair do grupo';bt.classList.remove('del')},4000);return}
+ clearTimeout(sairT);sairT=null;bt.textContent='Sair do grupo';bt.classList.remove('del');
+ try{
+  const b=writeBatch(db);
+  b.delete(doc(db,'grupos',g,'membros',me));b.delete(doc(db,'usuarios',me,'grupos',g));
+  PERIODOS.forEach(p=>b.delete(doc(db,'grupos',g,'periodos',p,'grades',me)));
+  await b.commit();
+  delete meusGrupos[g];delete infoGrupo[g];grupoAtual=null;escutarGrupo();telaHub(true);
+  st('Você saiu do grupo '+(i.nome||'')+'. Sua grade continua na sua conta.');
+ }catch(e){st('Não foi possível sair: '+(e&&e.message||e),1)}
+};
+
 // ---------- Novidades, Como usar e Sugestões (v4.6) ----------
 // Novidades: lê as notas de versão direto do README do repositório, a mesma lista que já é
 // mantida a cada versão, para não ter dois lugares para atualizar. O oficial lê da branch main,
@@ -1086,8 +1270,9 @@ function abrirAjuda(){
   <li><b>Créditos e estágio:</b> abaixo da grade aparece quanto você está puxando. Se estagia, escolha a carga: acima de 20h ela reduz o limite.</li>
   <li><b>Fluxograma:</b> escolha o seu currículo ou importe o histórico em PDF do SIGA. Clique numa disciplina para ver o que ela exige e o que libera.</li>
   <li><b>Agenda:</b> no menu, "Exportar para agenda" gera um arquivo para o Google Agenda ou o calendário do celular.</li>
+  <li><b>Grupos:</b> em "Meus grupos", crie um grupo e mande o convite, ou entre com o código que recebeu. Dentro do grupo, a aba Comparar mostra onde os horários batem.</li>
   <li><b>Grade antiga:</b> se você usava o link com ?t=, use "Importar grade antiga" no menu, com o código da turma e o seu nome.</li>
- </ol><p class="dica">Comparar com amigos chega com os grupos, na próxima versão.</p><div class="row"><button type="button" class="btn" data-fechar>Fechar</button></div>`);
+ </ol><p class="dica">O estágio e o fluxograma nunca aparecem para o grupo.</p><div class="row"><button type="button" class="btn" data-fechar>Fechar</button></div>`);
 }
 // Sugestões e erros vão para a coleção "sugestoes" do Firestore, que só aceita criar (ninguém
 // lê nem apaga pelo site). O Ricardo lê no console do Firebase, sem expor o e-mail dele no site.
@@ -1139,6 +1324,8 @@ document.addEventListener('click',async e=>{
    const tem=meus[i].exists()&&((meus[i].data()||{}).materias||[]).length;
    if(tem){pulados.push(p);return}
    b.set(doc(db,'usuarios',me,'periodos',p),{materias:ms});n++;
+   // v4.8: os grupos também recebem a grade importada, sem esperar a próxima gravação.
+   Object.keys(meusGrupos).forEach(g=>b.set(doc(db,'grupos',g,'periodos',p,'grades',me),{materias:semEst(ms)}));
   });
   let prog=false;
   if(aluno.exists()&&!meuAluno.exists()){b.set(alunoRef(),aluno.data());prog=true}
