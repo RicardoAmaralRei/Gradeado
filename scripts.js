@@ -4,7 +4,7 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=3.7';
+import{criarFluxograma}from'./fluxograma.js?v=3.8';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -226,7 +226,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=3.7').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=3.8').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -400,7 +400,12 @@ $('#addA').onclick=()=>linhaHorario();
 $('#cancel').onclick=()=>abrirForm();
 // Esc dentro do formulário também desiste da edição (se a lista de sugestões estiver aberta,
 // o primeiro Esc só fecha a lista).
-$('#f').addEventListener('keydown',e=>{if(e.key==='Escape'&&editando&&$('#sug').hidden){e.preventDefault();abrirForm();st('Edição cancelada.')}});
+// Esc cancela a edição em qualquer lugar da aba Minha grade, não só com o foco no formulário.
+// Se a lista de sugestões estiver aberta, o primeiro Esc fecha só a lista (tratado no campo de nome).
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||!editando||$('#v1').hidden||!$('#sug').hidden)return;
+ e.preventDefault();abrirForm();st('Edição cancelada.');
+});
 
 $('#f').onsubmit=e=>{
  e.preventDefault();
@@ -611,7 +616,7 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'3.7',
+ versao:'3.8',
  curso:()=>mine.curso||$('#curso').value,
  salvo:()=>alunoDoc,
  status:st,
