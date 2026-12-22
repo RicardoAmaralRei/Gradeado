@@ -4,7 +4,7 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=3.4';
+import{criarFluxograma}from'./fluxograma.js?v=3.5';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -221,7 +221,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=3.4').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=3.5').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -595,7 +595,7 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'3.4',
+ versao:'3.5',
  curso:()=>mine.curso||$('#curso').value,
  salvo:()=>alunoDoc,
  status:st,

@@ -192,3 +192,7 @@ main{padding:0 max(4vw,14px) 48px}
 #ics{margin-top:10px}
 .ics-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ics-datas input{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;font-size:16px;min-height:44px;color-scheme:dark}
+
+/* Créditos e horas no detalhe da disciplina */
+#fdet .fcarga{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:8px 10px;border-radius:8px;background:#0f1216;font-size:14px}
+#fdet .fcarga span:last-child{color:var(--mut);font-size:13px}

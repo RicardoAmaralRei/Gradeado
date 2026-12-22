@@ -324,6 +324,27 @@ export function criarFluxograma(ctx) {
       <tfoot><tr><td data-l="Item">Total em créditos</td><td data-l="Exigido" class="num">${p.total}</td><td data-l="Concluído" class="num">${p.feito}</td><td data-l="Falta" class="num ${falta ? 'falta' : 'ok'}">${falta || '✓'}</td><td data-l="Horas mínimas" class="num">${(ex.t || {}).h || ''}</td></tr></tfoot></table></div>`;
   }
 
+  // Créditos e carga horária da disciplina, separando teoria e prática, como no fluxograma do DEL
+  // (ex.: EEL170 5-4-1 = 5 créditos, 4 teóricos e 1 prático).
+  // O SIGA publica a carga horária por tipo, não os créditos por tipo. Os créditos teóricos saem das
+  // horas teóricas (15 h por crédito) e os práticos são o que sobra do total. Isso confere com o
+  // fluxograma do DEL e com cerca de 92% das disciplinas do scraping. Quando a conta não fecha
+  // (horas teóricas que não dão crédito inteiro, ou crédito prático sem hora prática), o painel
+  // mostra só as horas, para não inventar uma divisão.
+  function cargas(o) {
+    const ht = o.ht || 0, hp = o.hp || 0, he = o.he || 0;
+    const t = ht / 15, p = o.cr - t;
+    const fecha = Number.isInteger(t) && p >= 0 && (p > 0) === (hp > 0);
+    const n = (q, um, varios) => q + ' ' + (q === 1 ? um : varios);
+    const cr = fecha && (hp || ht)
+      ? `${n(o.cr, 'crédito', 'créditos')} (${n(t, 'teórico', 'teóricos')} e ${n(p, 'prático', 'práticos')})`
+      : n(o.cr, 'crédito', 'créditos');
+    const horas = [ht && ht + ' h teórica', hp && hp + ' h prática', he && he + ' h extensão'].filter(Boolean);
+    // Um tipo só: "60 h teórica". Mais de um: "90 h (60 h teórica, 30 h prática)".
+    const txtH = horas.length === 1 ? horas[0] : horas.length ? `${o.ch} h (${horas.join(', ')})` : `${o.ch} h`;
+    return `<div class="fcarga"><span>${cr}</span><span>${txtH}</span></div>`;
+  }
+
   // Painel com requisitos e o que a disciplina libera, para quem prefere ler a seguir setas.
   function detalhe() {
     const box = $('#fdet');
@@ -337,7 +358,7 @@ export function criarFluxograma(ctx) {
       return `<li class="${ok ? 'ok' : ver ? 'no' : 'mut'}">${ok ? '✓' : ver ? '✗' : '?'} ${esc(r)}${cur.porCod[r] ? ' ' + esc(cur.porCod[r].nome) : ''} ${t === 'C' ? '(co-requisito)' : ''}${alts.length ? `<small> ou ${alts.map(a => esc(a.join(' + '))).join(' ou ')}</small>` : ''}${ver ? '' : '<small> fora deste currículo, não verificado</small>'}</li>`;
     };
     const tipo = o.opt ? { r: 'Optativa de escolha restrita', c: 'Optativa de escolha condicionada', l: 'Livre escolha' }[o.tipo] + (o.grupo ? ' (' + o.grupo + ')' : '') : (o.rcs ? 'Requisito curricular suplementar' : 'Obrigatória') + ' · ' + o.per + 'º período';
-    box.innerHTML = `<b>${esc(o.cod)} · ${esc(o.nome)}</b><small>${esc(tipo)} · ${o.cr} créditos · ${o.ch} h</small>
+    box.innerHTML = `<b>${esc(o.cod)} · ${esc(o.nome)}</b><small>${esc(tipo)}</small>${cargas(o)}
       <p>Exige</p><ul>${o.req.length ? o.req.map(linha).join('') : '<li class="mut">Nenhum requisito</li>'}</ul>
       <p>Libera</p><ul>${libera.length ? libera.map(x => `<li>${esc(x.cod)} ${esc(x.nome)}</li>`).join('') : '<li class="mut">Nada neste currículo</li>'}</ul>`;
     box.hidden = false;

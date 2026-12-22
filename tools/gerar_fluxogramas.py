@@ -55,8 +55,13 @@ def equivalencias(lista):
 
 def disciplina(x):
     """Campos comuns a obrigatórias e optativas, sem chaves vazias para o arquivo ficar menor."""
-    o = {"cod": x["codigo"], "nome": x["nome"], "cr": x.get("creditos") or 0,
-         "ch": (x.get("carga_horaria") or {}).get("total") or 0}
+    ch = x.get("carga_horaria") or {}
+    o = {"cod": x["codigo"], "nome": x["nome"], "cr": x.get("creditos") or 0, "ch": ch.get("total") or 0}
+    # Carga horária por tipo (teórica, prática, extensão), só quando não é zero.
+    # O site usa para mostrar a divisão entre créditos teóricos e práticos.
+    for k, curto in (("teorica", "ht"), ("pratica", "hp"), ("extensao", "he")):
+        if ch.get(k):
+            o[curto] = ch[k]
     req = [[r["codigo"], r["tipo"]] for r in x.get("requisitos", [])]
     if req:
         o["req"] = req
