@@ -2,20 +2,40 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gradeado</title>
 <!-- "?v=" muda a cada versão para o navegador não usar CSS/JS antigos do cache. -->
-<link rel="stylesheet" href="styles.css?v=3.8">
+<link rel="stylesheet" href="styles.css?v=3.9">
 <!-- Ícone: SVG para abas de navegador, PNG 180px para a tela inicial do iPhone. -->
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=3.8">
-<link rel="apple-touch-icon" href="icon.png?v=3.8">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=3.9">
+<link rel="apple-touch-icon" href="icon.png?v=3.9">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet"></head><body>
 <!-- Versão do site: somar 0.1 a cada mudança publicada.
      Ao mudar, trocar também os "?v=" dos links de styles.css, scripts.js e dos ícones. -->
-<header><div><span class="ver">v3.8</span><h1><img class="logo" src="icon.svg?v=3.8" alt="">Gradeado</h1></div>
+<header><div><span class="ver">v3.9</span><h1><img class="logo" src="icon.svg?v=3.9" alt="">Gradeado</h1></div>
 <div class="topo"><label class="per">Período<select id="per" title="Escolhe o período letivo. Cada período tem grades separadas" aria-label="Período"></select></label>
 <nav class="tabs"><button id="t1" aria-selected="true" title="Mostra e edita a sua grade">Minha grade</button><button id="t2" aria-selected="false" title="Sobrepõe as grades dos amigos para ver horários em comum">Comparar</button><button id="t3" aria-selected="false" title="Mostra o fluxograma do seu curso, o que você já concluiu e o que falta">Fluxograma</button></nav></div></header>
 <div id="st">Carregando...</div>
 <main>
 <section id="v1" class="wrap">
+ <div class="esq">
  <div class="gbox mine" id="g1"></div>
+ <!-- v3.9: créditos do período e estágio, no espaço vazio abaixo da grade. -->
+ <div class="pn carga">
+  <div class="cr-topo"><h2>Créditos neste período</h2><b id="crn">0 / 32</b></div>
+  <div class="cr-barra"><i id="crb"></i></div>
+  <p class="dica" id="crd"></p>
+  <h2>Estágio</h2>
+  <div class="est-linha">
+   <label>Carga semanal<select id="esth" title="Carga horária semanal do estágio. Acima de 20h ela reduz o limite de créditos">
+    <option value="0">Sem estágio</option><option value="20">20h</option><option value="30">30h</option><option value="c">Personalizada</option></select></label>
+   <label id="estcl" hidden>Horas por semana<input type="number" id="estc" min="1" max="30" step="1" value="24" title="Horas de estágio por semana (a lei permite até 30h)"></label>
+  </div>
+  <p class="dica" id="estd"></p>
+  <div id="estbox" hidden>
+   <span class="rot">Horários do estágio (só você vê, não entram na comparação)</span>
+   <div id="esta" class="mt6"></div>
+   <div class="row"><button type="button" class="btn" id="estadd" title="Adiciona mais um dia e horário de estágio">+ Horário</button><button type="button" class="btn pri" id="estok" title="Salva os horários do estágio na sua grade">Salvar estágio</button></div>
+  </div>
+ </div>
+ </div>
   <div class="pn">
   <label>Seu nome<input type="text" id="nome" title="Sua grade fica salva neste nome. Use sempre o mesmo" maxlength="30" placeholder="Use sempre o mesmo nome"></label>
   <p class="dica">Sua grade fica guardada nesse nome. Digite o mesmo nome no celular ou no PC para abrir a mesma grade.</p>
@@ -70,5 +90,5 @@
 </section>
 </main>
 
-<script type="module" src="scripts.js?v=3.8"></script>
+<script type="module" src="scripts.js?v=3.9"></script>
 </body></html>

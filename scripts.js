@@ -4,7 +4,7 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=3.8';
+import{criarFluxograma}from'./fluxograma.js?v=3.9';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -116,7 +116,7 @@ function grade(el,pessoas,livres,propria=false){
   if(livres)for(const[a,b]of livres[d])c+=`<div class="free" style="top:${y(a)}px;height:${y(b)-y(a)}px"></div>`;
   for(const e of dispor(eventos(pessoas,d))){
    const sub=uma?hhmm(e.ini)+'–<wbr>'+hhmm(e.fim):e.quem.map(q=>`<span class="q">${esc(q)}</span>`).join('');
-   c+=`<div class="bl${propria&&e.x?' x':''}${e.cols>1?' n':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(propria?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}</small>${propria?'<i class="h t"></i><i class="h b"></i><button type="button" class="del" aria-label="Apagar" title="Apaga este horário da grade (Ctrl+Z desfaz)">✕</button>':''}</div>`;
+   c+=`<div class="bl${propria&&e.x?' x':''}${e.cols>1?' n':''}${e.est?' est':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(propria?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background-color:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}</small>${propria?'<i class="h t"></i><i class="h b"></i><button type="button" class="del" aria-label="Apagar" title="Apaga este horário da grade (Ctrl+Z desfaz)">✕</button>':''}</div>`;
   }
   h+=`<div class="col" style="height:${H}px">${c}</div>`;
  }
@@ -133,8 +133,8 @@ function eventos(pessoas,d){
   const choques=conflitos(p,d);
   for(const m of p.materias||[])(m.aulas||[]).forEach((a,ai)=>{
    if(+a.dia!==d)return;
-   const k=norm(m.nome)+'|'+a.ini+'|'+a.fim;
-   if(!g.has(k))g.set(k,{nome:m.nome,cor:m.cor,mid:m.id,ai,ini:toMin(a.ini),fim:toMin(a.fim),quem:[],profs:[],x:false});
+   const k=(m.est?'#est|':'')+norm(m.nome)+'|'+a.ini+'|'+a.fim;
+   if(!g.has(k))g.set(k,{nome:m.nome,cor:m.cor,mid:m.id,ai,est:!!m.est,ini:toMin(a.ini),fim:toMin(a.fim),quem:[],profs:[],x:false});
    const e=g.get(k);
    if(!e.quem.includes(p.nome||'?'))e.quem.push(p.nome||'?');
    // Professor: junta os nomes distintos. Se duas pessoas escreverem professores diferentes
@@ -177,7 +177,9 @@ function conflitos(p,d){
 // ---------- Aba "Minha grade" ----------
 function renderMinha(){
  grade($('#g1'),[mine],null,true);
- $('#lista').innerHTML=mine.materias.length?mine.materias.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${m.cod?esc(m.cod)+' · ':''}${esc(m.nome)}${m.prof?` <em class="pf">Prof. ${esc(m.prof)}</em>`:''}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}" title="Abre esta matéria no formulário para alterar">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover" title="Remove esta matéria da sua grade">✕</button></li>`).join(''):'<li class="mut">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
+ renderCarga();
+ const ms=mine.materias.filter(m=>!m.est);
+ $('#lista').innerHTML=ms.length?ms.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${m.cod?esc(m.cod)+' · ':''}${esc(m.nome)}${m.prof?` <em class="pf">Prof. ${esc(m.prof)}</em>`:''}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}" title="Abre esta matéria no formulário para alterar">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover" title="Remove esta matéria da sua grade">✕</button></li>`).join(''):'<li class="mut">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
 }
 
 // Horários como lista (select) em vez de <input type="time">: o input nativo segue o
@@ -190,7 +192,7 @@ function opcoesHora(sel){
  return l.map(t=>`<option${t===sel?' selected':''}>${esc(t)}</option>`).join('');
 }
 
-function linhaHorario(a={dia:1,ini:'08:00',fim:'10:00'}){
+function linhaHorario(a={dia:1,ini:'08:00',fim:'10:00'},alvo='#fa'){
  const r=document.createElement('div');r.className='slot';
  r.innerHTML=`<select aria-label="Dia" title="Dia da semana">${DIAS.map((d,i)=>`<option value="${i}"${+a.dia===i?' selected':''}>${d}</option>`).join('')}</select><select aria-label="Início" title="Horário de início. O fim vai junto para 2 horas depois">${opcoesHora(a.ini)}</select><select aria-label="Fim" title="Horário de término">${opcoesHora(a.fim)}</select><button type="button" class="btn ghost" aria-label="Remover horário" title="Remove este dia e horário">✕</button>`;
  const[,ini,fim]=r.querySelectorAll('select');
@@ -198,7 +200,7 @@ function linhaHorario(a={dia:1,ini:'08:00',fim:'10:00'}){
  // O fim continua editável depois, para aulas de duração diferente.
  ini.onchange=()=>{const f=hhmm(Math.min(toMin(ini.value)+120,H1*60));fim.innerHTML=opcoesHora(f)};
  r.querySelector('button').onclick=()=>r.remove();
- $('#fa').append(r);
+ $(alvo).append(r);
 }
 
 function renderCores(){
@@ -226,7 +228,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=3.8').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=3.9').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -262,7 +264,7 @@ function montarSugs(q){
  for(const[id,p]of Object.entries(todos)){
   if(id===me)continue;
   for(const m of p.materias||[]){
-   if(!m.nome||!bate(m.nome,m.cod))continue;
+   if(m.est||!m.nome||!bate(m.nome,m.cod))continue;
    const aulas=ordenar(m.aulas||[]);
    // Mesma matéria, professor e horários = mesma turma, mesmo que várias pessoas tenham.
    const k=norm(m.nome)+'|'+norm(m.prof)+'|'+aulas.map(a=>a.dia+a.ini+a.fim).join(',');
@@ -471,7 +473,7 @@ $('#g1').onpointermove=e=>{
 };
 const soltar=()=>{
  if(!arr)return;const{m,a,mexeu,novo}=arr;arr=null;
- if(!mexeu){abrirForm(m);return}
+ if(!mexeu){if(m.est){$('#esth').focus();$('.carga').scrollIntoView({behavior:'smooth',block:'nearest'})}else abrirForm(m);return}
  if(novo){guardar();a.ini=hhmm(novo.ini);a.fim=hhmm(novo.fim);a.dia=novo.dia}
  // Se a matéria arrastada está aberta no formulário, recarrega para não salvar o horário antigo por cima.
  if(editando===m.id)abrirForm(m);
@@ -483,6 +485,83 @@ $('#g1').onpointercancel=()=>{if(arr){arr=null;renderMinha()}};
 $('#nome').onchange=()=>entrar($('#nome').value);
 $('#curso').onchange=()=>{mine.curso=$('#curso').value;salvar()};
 
+// ---------- Créditos do período e estágio (v3.9) ----------
+// Limite de créditos por período na UFRJ: 32. Com estágio, o Ricardo usa a regra de 52h semanais
+// de atividade (aulas + estágio), contando 1 crédito como 1h por semana. Fica limite = min(32, 52 − h):
+// 20h não muda nada, 30h derruba para 22. Suposição: a fonte da regra de 52h não foi confirmada
+// e crédito prático pesa mais horas que o teórico, então isso é uma estimativa. Ajuste aqui se mudar.
+const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
+// Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
+let creditos={};
+fetch('fluxogramas/index.json?v=3.9').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderCarga()}).catch(()=>{});
+const estDe=()=>mine.materias.find(m=>m.est);
+const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
+// Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
+function crDe(m){
+ if(m.cod&&creditos[m.cod]!=null)return+creditos[m.cod];
+ const d=catalogo.find(d=>norm(d.nome)===norm(m.nome));
+ return d&&creditos[d.cod]!=null?+creditos[d.cod]:null;
+}
+function renderCarga(){
+ const est=estDe(),h=est?Math.min(+est.horas||0,MAX_EST):0,lim=limiteCr(h);
+ let tot=0;const sem=[];
+ for(const m of mine.materias){if(m.est)continue;const c=crDe(m);c==null?sem.push(m.nome):tot+=c}
+ $('#crn').textContent=tot+' / '+lim;
+ $('#crn').classList.toggle('alto',tot>lim);
+ $('#crb').style.width=Math.min(100,lim?tot/lim*100:100)+'%';
+ $('#crb').classList.toggle('alto',tot>lim);
+ $('#crd').textContent=(tot>lim?'Acima do limite em '+(tot-lim)+' crédito'+(tot-lim>1?'s':'')+'. ':'')+
+  (sem.length?'Sem créditos conhecidos (fora da conta): '+sem.join(', ')+'. Escolha a matéria pelas sugestões do SIGA para o código entrar.':'');
+ // Painel do estágio: o seletor reflete o que está salvo, exceto enquanto a pessoa mexe nele.
+ const sel=!est?'0':['20','30'].includes(String(est.horas))?String(est.horas):'c';
+ const ativo=document.activeElement;
+ if(ativo!==$('#esth')&&ativo!==$('#estc')){$('#esth').value=sel;if(sel==='c')$('#estc').value=est.horas}
+ $('#estcl').hidden=$('#esth').value!=='c';
+ mostrarEst(est);
+}
+// Texto explicativo e horários do estágio. As linhas de horário só são recriadas quando o estágio
+// salvo muda: o banco re-renderiza a tela a cada gravação de qualquer amigo, e recriar sempre
+// apagaria horários que a pessoa está digitando e ainda não salvou.
+let estVisto=null;
+function mostrarEst(est){
+ const h=horasEst();
+ $('#estbox').hidden=!h;
+ const naGrade=est?(est.aulas||[]).reduce((s,a)=>s+toMin(a.fim)-toMin(a.ini),0)/60:0;
+ $('#estd').textContent=!h?'':(h>20?`Limite de créditos: ${LIM_H}h − ${h}h de estágio = ${limiteCr(h)}.`:`Até 20h o limite continua ${LIM_CR} créditos.`)+
+  (naGrade?` Na grade: ${String(Math.round(naGrade*100)/100).replace('.',',')}h de ${h}h.`:'');
+ const chave=JSON.stringify(est?est.aulas||[]:null);
+ if(chave===estVisto&&$('#esta').children.length)return;
+ estVisto=chave;$('#esta').innerHTML='';
+ (est&&est.aulas&&est.aulas.length?est.aulas:[{dia:1,ini:'08:00',fim:'12:00'}]).forEach(a=>linhaHorario(a,'#esta'));
+}
+// Carga escolhida agora no painel (ainda não salva).
+function horasEst(){
+ const v=$('#esth').value;
+ if(v==='c'){const n=Math.round(+$('#estc').value);return Number.isFinite(n)?Math.min(Math.max(n,0),MAX_EST):0}
+ return +v||0;
+}
+// Grava o estágio como uma "matéria" marcada com est:true dentro de materias. Assim as regras
+// do Firestore não mudam (materias já é uma lista livre) e o desfazer funciona igual.
+// Ponto de atenção: o documento é o mesmo da grade, então quem tem o código da turma consegue
+// ler esses horários pelo banco. O site só não mostra o estágio na comparação.
+function gravarEst(comHorarios){
+ const h=horasEst(),i=mine.materias.findIndex(m=>m.est);
+ guardar();
+ if(!h){if(i>=0)mine.materias.splice(i,1);salvar();return}
+ let aulas=i>=0?mine.materias[i].aulas||[]:[];
+ if(comHorarios){
+  aulas=[...$('#esta').children].map(r=>{const[s,a,b]=r.querySelectorAll('select');return{dia:+s.value,ini:a.value,fim:b.value}});
+  if(aulas.some(a=>toMin(a.fim)<=toMin(a.ini))){hist.pop();botoesHist();return st('Há horário de estágio com fim antes do início.',1)}
+ }
+ const m={id:i>=0?mine.materias[i].id:'estagio',est:true,nome:'Estágio',cor:'#9aa3af',horas:h,aulas};
+ i>=0?mine.materias[i]=m:mine.materias.push(m);
+ salvar();
+}
+$('#esth').onchange=()=>{const c=$('#esth').value==='c';$('#estcl').hidden=!c;$('#esth').blur();gravarEst(false);if(c)$('#estc').focus()};
+$('#estc').onchange=()=>{const v=+$('#estc').value;if(v>MAX_EST)$('#estc').value=MAX_EST;$('#estc').blur();gravarEst(false);if(v>MAX_EST)st('A Lei do Estágio limita a 30h semanais. Usei 30h.',1)};
+$('#estadd').onclick=()=>linhaHorario({dia:1,ini:'08:00',fim:'12:00'},'#esta');
+$('#estok').onclick=()=>{gravarEst(true);$('#estok').blur()};
+
 // ---------- Aba "Comparar" ----------
 function renderComparar(){
  // O filtro só mostra cursos que alguém já escolheu, para não listar 19 opções vazias.
@@ -492,7 +571,8 @@ function renderComparar(){
  const passa=p=>!filtroCurso||(filtroCurso==='-'?!p.curso:p.curso===filtroCurso);
  const ids=Object.keys(todos).filter(id=>((todos[id].materias||[]).length||id===me)&&passa(todos[id]));
  $('#pes').innerHTML=ids.length?ids.map(id=>`<label title="Marque para incluir esta pessoa na comparação"><input type="checkbox" data-p="${esc(id)}"${fora.has(id)?'':' checked'}>${esc(todos[id].nome||'Sem nome')}${id===me?' (você)':''}${todos[id].curso?` <small>${esc(todos[id].curso)}</small>`:''}</label>`).join(''):'<span class="mut">Ninguém com esse filtro.</span>';
- const ps=ids.filter(id=>!fora.has(id)).map(id=>todos[id]);
+ // Estágio é só para a visualização pessoal: sai da comparação, dos livres em comum e das aulas juntas.
+ const ps=ids.filter(id=>!fora.has(id)).map(id=>({...todos[id],materias:(todos[id].materias||[]).filter(m=>!m.est)}));
  const livres=calcLivres(ps);
  grade($('#g2'),ps,ps.length?livres:null);
  // Só lista janelas de 30 min ou mais; janelas menores não servem para encontro.

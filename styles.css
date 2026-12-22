@@ -206,3 +206,21 @@ main{padding:0 max(4vw,14px) 48px}
 .ar.ind{opacity:.5}.ar.ind path{stroke-dasharray:2 4}
 .fc.ind{opacity:.8;box-shadow:0 0 0 2px rgba(238,241,245,.45);border-style:dashed}
 #fdet li.ind{opacity:.85}
+
+/* ---------- v3.9: créditos do período e estágio (abaixo da grade) ---------- */
+.esq{display:flex;flex-direction:column;gap:16px;min-width:0}
+.carga h2{margin:0 0 8px}
+.carga h2+.est-linha{margin-top:4px}
+.cr-topo{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.cr-topo b{font-size:22px}
+.cr-topo b.alto{color:var(--bad)}
+.cr-barra{height:10px;border-radius:5px;background:#0f1216;border:1px solid var(--ln);overflow:hidden;margin:8px 0 12px}
+.cr-barra i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.cr-barra i.alto{background:var(--bad)}
+.carga .dica{margin:0 0 14px}
+.carga .dica:empty{display:none}
+.est-linha{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
+/* Estágio: hachurado por cima da cor do bloco, para não se confundir com aula. */
+.bl.est{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.38) 0 5px,transparent 5px 11px);color:#fff;text-shadow:0 1px 2px #000}
+/* Fluxograma: disciplina clicada com contorno vermelho. Vem por último para vencer feita/fonte/ind. */
+.fc.sel,.fc.sel.feita,.fc.sel.fonte{border-color:var(--bad);border-style:solid;box-shadow:0 0 0 3px var(--bad);opacity:1}
