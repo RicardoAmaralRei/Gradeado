@@ -14,6 +14,7 @@ on:
     paths:
       - firestore.rules
       - firebase.json
+      - tools/testar-regras.mjs
       - .github/workflows/firestore-rules.yml
   workflow_dispatch: {}   # botão "Run workflow" na aba Actions, para publicar à mão
 
@@ -27,6 +28,19 @@ jobs:
         with:
           node-version: 20
 
+      # v4.8: antes de publicar, testa as regras no emulador do Firestore (precisa de Java).
+      # Se algum teste falhar, o passo falha e as regras não são publicadas.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar ferramentas
+        run: npm i --no-save firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10
+
+      - name: Testar regras no emulador
+        run: npx firebase emulators:exec --only firestore --project demo-gradeado "node tools/testar-regras.mjs"
+
       # Grava a chave num arquivo temporário: o firebase-tools lê a credencial por essa variável.
       - name: Credencial do Firebase
         env:
@@ -37,7 +51,7 @@ jobs:
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
 
       - name: Publicar regras
-        run: npx --yes firebase-tools@13 deploy --only firestore:rules --project ${{ github.ref_name == 'main' && 'grade-comum' || 'gradeado-teste-4401b' }} --non-interactive
+        run: npx firebase deploy --only firestore:rules --project ${{ github.ref_name == 'main' && 'grade-comum' || 'gradeado-teste-4401b' }} --non-interactive
 
       - name: Apagar a credencial
         if: always()

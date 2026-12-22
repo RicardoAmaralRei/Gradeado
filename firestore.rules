@@ -70,6 +70,88 @@ service cloud.firestore {
                     && request.resource.data.extras.size() <= 100))));
     }
 
+    // Lista de grupos de cada conta (o hub lê daqui). Só o dono da conta.
+    match /usuarios/{uid}/grupos/{gid} {
+      allow read: if dono(uid);
+      allow write: if dono(uid) && (request.resource == null
+        || (request.resource.data.keys().hasOnly(['nome'])
+            && request.resource.data.nome is string
+            && request.resource.data.nome.size() <= 40));
+    }
+
+    // ---------- v4.8: grupos (etapa 2) ----------
+    // grupos/{gid}: nome, dono e código de convite. Só membros leem.
+    // grupos/{gid}/membros/{uid}: quem está no grupo, com nome e curso para a comparação.
+    // grupos/{gid}/periodos/{p}/grades/{uid}: cópia da grade de cada membro, sem o estágio.
+    // convites/{codigo}: liga o código de 6 letras ao grupo. Quem tem conta lê um código que já
+    // sabe, mas ninguém lista os códigos.
+    // Entrar num grupo exige o código certo: o documento de membro carrega o código usado, e a
+    // regra confere com o código do grupo. getAfter/existsAfter enxergam o estado depois da
+    // gravação em lote, então criar o grupo e entrar nele cabem num único lote.
+    match /grupos/{gid} {
+      function grupoDepois() {
+        return getAfter(/databases/$(database)/documents/grupos/$(gid)).data;
+      }
+      function membro() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/grupos/$(gid)/membros/$(request.auth.uid));
+      }
+      allow read: if membro();
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['nome', 'dono', 'codigo', 'criado'])
+        && request.resource.data.dono == request.auth.uid
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() >= 1
+        && request.resource.data.nome.size() <= 40
+        && request.resource.data.codigo is string
+        && request.resource.data.codigo.size() == 6
+        && request.resource.data.criado == request.time;
+      // Renomear, trocar o código e apagar o grupo ficam para a etapa 4.
+      allow update, delete: if false;
+
+      match /membros/{u} {
+        function membroValido() {
+          return request.resource.data.keys().hasOnly(['nome', 'curso', 'codigo', 'entrou'])
+            && request.resource.data.nome is string
+            && request.resource.data.nome.size() <= 30
+            && request.resource.data.curso is string
+            && request.resource.data.curso.size() <= 60
+            && request.resource.data.codigo == grupoDepois().codigo;
+        }
+        allow read: if membro();
+        allow create: if request.auth != null && request.auth.uid == u
+          && membroValido() && request.resource.data.entrou == request.time;
+        // Atualizar nome e curso: o código e a data de entrada não mudam.
+        allow update: if request.auth != null && request.auth.uid == u
+          && membroValido() && request.resource.data.entrou == resource.data.entrou;
+        // Sair do grupo. O dono não sai (o grupo ficaria sem dono): apagar o grupo vem na etapa 4.
+        allow delete: if request.auth != null && request.auth.uid == u
+          && get(/databases/$(database)/documents/grupos/$(gid)).data.dono != u;
+      }
+
+      match /periodos/{p}/grades/{u} {
+        allow read: if membro();
+        allow create, update: if request.auth != null && request.auth.uid == u
+          && existsAfter(/databases/$(database)/documents/grupos/$(gid)/membros/$(u))
+          && request.resource.data.keys().hasOnly(['materias'])
+          && request.resource.data.materias is list
+          && request.resource.data.materias.size() <= 40;
+        // Apagar a própria cópia, por exemplo ao sair do grupo (no mesmo lote que apaga o membro).
+        allow delete: if request.auth != null && request.auth.uid == u;
+      }
+    }
+
+    match /convites/{cod} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['grupo', 'nome'])
+        && request.resource.data.grupo is string
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() <= 40
+        && getAfter(/databases/$(database)/documents/grupos/$(request.resource.data.grupo)).data.dono == request.auth.uid
+        && getAfter(/databases/$(database)/documents/grupos/$(request.resource.data.grupo)).data.codigo == cod;
+    }
+
     // v4.6: sugestões e erros enviados pelo menu. Quem tem conta só consegue criar, com o
     // próprio uid e campos fixos. Ninguém lê, muda ou apaga pelo site: o Ricardo lê no console.
     match /sugestoes/{id} {
