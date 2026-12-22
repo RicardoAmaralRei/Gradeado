@@ -196,3 +196,8 @@ main{padding:0 max(4vw,14px) 48px}
 /* Créditos e horas no detalhe da disciplina */
 #fdet .fcarga{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:8px 10px;border-radius:8px;background:#0f1216;font-size:14px}
 #fdet .fcarga span:last-child{color:var(--mut);font-size:13px}
+
+/* Formulário em modo edição: borda e título destacados, para ficar claro que não é matéria nova. */
+#f.editando{outline:2px solid #e8b04a;outline-offset:8px;border-radius:6px}
+#f.editando #ft{color:#e8b04a}
+#f.editando #cancel{color:#e8b04a;border:1px solid #e8b04a}

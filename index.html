@@ -2,14 +2,14 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gradeado</title>
 <!-- "?v=" muda a cada versão para o navegador não usar CSS/JS antigos do cache. -->
-<link rel="stylesheet" href="styles.css?v=3.6">
+<link rel="stylesheet" href="styles.css?v=3.7">
 <!-- Ícone: SVG para abas de navegador, PNG 180px para a tela inicial do iPhone. -->
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=3.6">
-<link rel="apple-touch-icon" href="icon.png?v=3.6">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=3.7">
+<link rel="apple-touch-icon" href="icon.png?v=3.7">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet"></head><body>
 <!-- Versão do site: somar 0.1 a cada mudança publicada.
      Ao mudar, trocar também os "?v=" dos links de styles.css, scripts.js e dos ícones. -->
-<header><div><span class="ver">v3.6</span><h1><img class="logo" src="icon.svg?v=3.6" alt="">Gradeado</h1></div>
+<header><div><span class="ver">v3.7</span><h1><img class="logo" src="icon.svg?v=3.7" alt="">Gradeado</h1></div>
 <div class="topo"><label class="per">Período<select id="per" title="Escolhe o período letivo. Cada período tem grades separadas" aria-label="Período"></select></label>
 <nav class="tabs"><button id="t1" aria-selected="true" title="Mostra e edita a sua grade">Minha grade</button><button id="t2" aria-selected="false" title="Sobrepõe as grades dos amigos para ver horários em comum">Comparar</button><button id="t3" aria-selected="false" title="Mostra o fluxograma do seu curso, o que você já concluiu e o que falta">Fluxograma</button></nav></div></header>
 <div id="st">Carregando...</div>
@@ -32,7 +32,7 @@
    <span class="rot">Horários (dia, início, fim)</span>
    <div id="fa" class="mt6"></div>
    <button type="button" class="btn" id="addA" title="Adiciona mais um dia e horário para esta matéria">+ Horário</button>
-   <div class="row"><button class="btn pri" title="Salva a matéria na sua grade. Os amigos veem na hora">Salvar matéria</button><button type="button" class="btn ghost" id="cancel" title="Descarta o que está no formulário e volta para uma matéria nova">Cancelar</button></div>
+   <div class="row"><button class="btn pri" title="Salva a matéria na sua grade. Os amigos veem na hora">Salvar matéria</button><button type="button" class="btn ghost" id="cancel" title="Limpa o formulário">Limpar</button></div>
   </form>
   <div class="row"><button type="button" class="btn" id="undo" disabled title="Desfaz a última mudança na grade (Ctrl+Z)">Desfazer</button><button type="button" class="btn" id="redo" disabled title="Refaz o que foi desfeito (Ctrl+Y)">Refazer</button></div>
   <button type="button" class="btn" id="ics" title="Baixa a sua grade como arquivo de agenda (.ics) para importar no Google Agenda, Outlook ou no calendário do celular">Exportar para agenda</button>
@@ -70,5 +70,5 @@
 </section>
 </main>
 
-<script type="module" src="scripts.js?v=3.6"></script>
+<script type="module" src="scripts.js?v=3.7"></script>
 </body></html>

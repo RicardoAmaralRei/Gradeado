@@ -4,7 +4,7 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=3.6';
+import{criarFluxograma}from'./fluxograma.js?v=3.7';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -207,7 +207,12 @@ function renderCores(){
 
 function abrirForm(m){
  editando=m?m.id:null;
- $('#ft').textContent=m?'Editar matéria':'Nova matéria';
+ // Modo edição bem visível: título com o nome, borda destacada e botão "Cancelar edição".
+ // Antes o formulário só trocava o título, e não ficava claro como desistir de editar.
+ $('#ft').textContent=m?'Editando: '+m.nome:'Nova matéria';
+ $('#f').classList.toggle('editando',!!m);
+ $('#cancel').textContent=m?'Cancelar edição':'Limpar';
+ $('#cancel').title=m?'Desiste de editar esta matéria e volta para uma matéria nova (Esc)':'Limpa o formulário';
  $('#fn').value=m?m.nome:'';codSel=m&&m.cod||'';$('#fp').value=m&&m.prof||'';
  corSel=m?cor(m.cor):CORES[mine.materias.length%CORES.length];
  renderCores();$('#fa').innerHTML='';
@@ -221,7 +226,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=3.6').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=3.7').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -293,6 +298,10 @@ function mostrarSugs(digitou){
 }
 function escolherSug(i){
  const x=sugs[i];if(!x)return;
+ // Escolher uma sugestão durante a edição quer dizer procurar outra matéria, não trocar a que
+ // estava sendo editada: sai da edição e a sugestão vira uma matéria nova. A antiga fica intacta.
+ const saiuDe=editando&&(mine.materias.find(m=>m.id===editando)||{}).nome;
+ if(editando)abrirForm();
  $('#fn').value=x.nome;$('#fp').value=x.prof;codSel=x.cod;
  if(x.tipo==='amigo'){corSel=cor(x.cor);renderCores()}
  $('#fa').innerHTML='';(x.aulas.length?x.aulas:[undefined]).forEach(a=>linhaHorario(a));
@@ -301,6 +310,7 @@ function escolherSug(i){
  st(x.tipo==='amigo'?'Preenchido igual à matéria de '+x.quem.join(', ')+'. Confira e clique em Salvar matéria.'
   :x.aulas.length?'Preenchido com os horários do SIGA '+x.per+(x.per!==periodo?' (você está no período '+periodo+', os horários podem ter mudado)':'')+'. Confira e clique em Salvar matéria.'
   :'Esta matéria não tem turma publicada no catálogo. Preencha os horários.',x.tipo==='siga'&&!!x.aulas.length&&x.per!==periodo);
+ if(saiuDe)st('Saiu da edição de '+saiuDe+' (ela continua na grade). '+$('#st').textContent);
 }
 // Digitar à mão desfaz o vínculo com o código escolhido antes.
 $('#fn').oninput=()=>{codSel='';mostrarSugs(true)};
@@ -317,7 +327,7 @@ $('#fn').onkeydown=e=>{
   lis.forEach((li,i)=>li.setAttribute('aria-selected',i===sugI));
   lis[sugI].scrollIntoView({block:'nearest'});
  }else if(e.key==='Enter'&&sugI>=0){e.preventDefault();escolherSug(sugI)}
- else if(e.key==='Escape'){$('#sug').hidden=true}
+ else if(e.key==='Escape'){$('#sug').hidden=true;e.stopPropagation()}
 };
 
 $('#undo').onclick=desfazer;$('#redo').onclick=refazer;
@@ -388,6 +398,9 @@ $('#fc').onclick=e=>{const c=e.target.dataset.c;if(c){corSel=c;renderCores()}};
 $('#fc').oninput=e=>{if(e.target.id==='fcc')corSel=e.target.value};
 $('#addA').onclick=()=>linhaHorario();
 $('#cancel').onclick=()=>abrirForm();
+// Esc dentro do formulário também desiste da edição (se a lista de sugestões estiver aberta,
+// o primeiro Esc só fecha a lista).
+$('#f').addEventListener('keydown',e=>{if(e.key==='Escape'&&editando&&$('#sug').hidden){e.preventDefault();abrirForm();st('Edição cancelada.')}});
 
 $('#f').onsubmit=e=>{
  e.preventDefault();
@@ -598,7 +611,7 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'3.6',
+ versao:'3.7',
  curso:()=>mine.curso||$('#curso').value,
  salvo:()=>alunoDoc,
  status:st,
