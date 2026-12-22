@@ -2,10 +2,10 @@
 // Carregado como módulo pelo index.html, por isso pode importar o Firebase direto da CDN.
 
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import{getFirestore,collection,doc,setDoc,getDoc,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.5';
+import{criarFluxograma}from'./fluxograma.js?v=4.6';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -259,7 +259,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.5').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.6').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -611,7 +611,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.5').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.6').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -963,7 +963,7 @@ function iniciarConta(app){
  // mexer em nada do oficial.
  dbAntigo=OFICIAL?db:getFirestore(initializeApp(CFG_OFICIAL,'oficial'));
  // Modo conta: sem comparação até os grupos (etapa 2); o nome vira só o nome de exibição.
- $('#t2').hidden=true;$('.perfil-bt').hidden=true;   // renomear e apagar ficam no menu, em Minha conta
+ $('#t2').hidden=true;$('.perfil-bt').hidden=true;$('#ics').hidden=true;   // exportar fica no menu   // renomear e apagar ficam no menu, em Minha conta
  $('#nome').title='Como o seu nome aparece. Sua grade fica guardada na sua conta, não no nome';
  $('#ndica').textContent='Sua grade fica guardada na sua conta. Entre com a mesma conta no celular ou no PC para abrir a mesma grade.';
  st('Verificando o login...');
@@ -1029,6 +1029,10 @@ $('#menu').onclick=e=>{
  fecharMenu();
  if(m==='conta')verConta();
  else if(m==='imp')abrirImportar();
+ else if(m==='ics'){aba(1);$('#ics').onclick();$('#icsbox').scrollIntoView({behavior:'smooth',block:'center'})}
+ else if(m==='novidades')abrirNovidades();
+ else if(m==='ajuda')abrirAjuda();
+ else if(m==='sug')abrirSugestao();
  else if(m==='sair')sair();
 };
 
@@ -1050,6 +1054,59 @@ async function apagarConta(bt){
 // Copia o que a pessoa tinha no modo antigo (código da turma + nome) para a conta: a grade de
 // cada período e o progresso do fluxograma. Não sobrescreve nada: período que já tem matérias
 // na conta fica como está, e o progresso só vem se a conta ainda não tiver um.
+// ---------- Novidades, Como usar e Sugestões (v4.6) ----------
+// Novidades: lê as notas de versão direto do README do repositório, a mesma lista que já é
+// mantida a cada versão, para não ter dois lugares para atualizar. O oficial lê da branch main,
+// o teste da branch teste. O raw.githubusercontent.com permite essa leitura de outros sites.
+const VERSAO=($('.ver')||{}).textContent||'';
+async function abrirNovidades(){
+ caixa('<h2>Novidades</h2><p class="dica">Carregando...</p>');
+ try{
+  const r=await fetch(`https://raw.githubusercontent.com/RicardoAmaralRei/Gradeado/${OFICIAL?'main':'teste'}/README.md`,{cache:'no-cache'});
+  if(!r.ok)throw new Error('README não encontrado ('+r.status+')');
+  const t=await r.text(),i=t.indexOf('## Notas de versão');
+  if(i<0)throw new Error('seção de notas não encontrada');
+  const fim=t.indexOf('\n## ',i+5),sec=t.slice(i,fim<0?undefined:fim);
+  // Converte só o que as notas usam: "### vX" vira título e "- " vira item. O resto é texto puro.
+  const blocos=sec.split('\n### ').slice(1,7);
+  const md=x=>esc(x).replace(/`([^`]+)`/g,'<code>$1</code>');
+  const html=blocos.map(b=>{const[cab,...l]=b.split('\n');return`<h3>${md(cab)}</h3><ul>${l.filter(x=>x.startsWith('- ')).map(x=>'<li>'+md(x.slice(2))+'</li>').join('')}</ul>`}).join('');
+  caixa(`<h2>Novidades</h2><div class="novs">${html}</div><p class="dica">Você está na ${esc(VERSAO)}. <a href="https://github.com/RicardoAmaralRei/Gradeado#notas-de-versão" target="_blank" rel="noopener">Ver todas as versões</a></p><div class="row"><button type="button" class="btn" data-fechar>Fechar</button></div>`);
+ }catch(e){caixa(`<h2>Novidades</h2><p class="dica erro">Não consegui carregar as notas: ${esc(e.message||e)}</p><div class="row"><button type="button" class="btn" data-fechar>Fechar</button></div>`)}
+}
+function abrirAjuda(){
+ caixa(`<h2>Como usar</h2><ol class="ajuda">
+  <li><b>Escolha o período</b> no topo. Cada período tem a sua grade.</li>
+  <li><b>Adicione matérias</b> digitando o nome ou o código (ex.: EEL170) e escolhendo uma sugestão do SIGA. Os horários vêm junto.</li>
+  <li><b>Ajuste na grade:</b> arraste uma aula para mudar o horário, puxe a borda para mudar a duração e clique para editar. Ctrl+C e Ctrl+V copiam uma aula, Ctrl+Z desfaz.</li>
+  <li><b>Créditos e estágio:</b> abaixo da grade aparece quanto você está puxando. Se estagia, escolha a carga: acima de 20h ela reduz o limite.</li>
+  <li><b>Fluxograma:</b> escolha o seu currículo ou importe o histórico em PDF do SIGA. Clique numa disciplina para ver o que ela exige e o que libera.</li>
+  <li><b>Agenda:</b> no menu, "Exportar para agenda" gera um arquivo para o Google Agenda ou o calendário do celular.</li>
+  <li><b>Grade antiga:</b> se você usava o link com ?t=, use "Importar grade antiga" no menu, com o código da turma e o seu nome.</li>
+ </ol><p class="dica">Comparar com amigos chega com os grupos, na próxima versão.</p><div class="row"><button type="button" class="btn" data-fechar>Fechar</button></div>`);
+}
+// Sugestões e erros vão para a coleção "sugestoes" do Firestore, que só aceita criar (ninguém
+// lê nem apaga pelo site). O Ricardo lê no console do Firebase, sem expor o e-mail dele no site.
+function abrirSugestao(){
+ caixa(`<h2>Enviar sugestão ou erro</h2>
+  <div class="row tipos"><label><input type="radio" name="stipo" value="sugestao" checked> Sugestão</label><label><input type="radio" name="stipo" value="erro"> Erro</label></div>
+  <label>O que você quer contar?<textarea id="stexto" maxlength="2000" rows="6" placeholder="Se for um erro, diga o que você fez e o que apareceu"></textarea></label>
+  <p class="dica imsg" id="smsg" aria-live="polite"></p>
+  <div class="row"><button type="button" class="btn pri" id="sok">Enviar</button><button type="button" class="btn ghost" data-fechar>Cancelar</button></div>`);
+ $('#stexto').focus();
+}
+document.addEventListener('click',async e=>{
+ if(e.target.id!=='sok')return;
+ const texto=$('#stexto').value.trim(),tipo=(document.querySelector('input[name=stipo]:checked')||{}).value||'sugestao';
+ const msg=(t,erro)=>{$('#smsg').textContent=t;$('#smsg').classList.toggle('erro',!!erro)};
+ if(texto.length<5)return msg('Escreva um pouco mais.',1);
+ e.target.disabled=true;
+ try{
+  await addDoc(collection(db,'sugestoes'),{tipo,texto,uid:me,nome:mine.nome,versao:VERSAO,quando:serverTimestamp(),navegador:navigator.userAgent.slice(0,200)});
+  fecharCaixa();st('Obrigado! Sua mensagem foi enviada.');
+ }catch(err){e.target.disabled=false;msg('Não foi possível enviar: '+(err&&err.message||err),1)}
+});
+
 const stGeral=(...a)=>st(...a);
 function abrirImportar(){caixa(`<h2>Importar grade antiga</h2>
  <label>Código da turma<input type="text" id="itur" maxlength="40" placeholder="O que vem depois de ?t= no link antigo"></label>

@@ -289,3 +289,13 @@ header{position:relative}
 body.com-menu header{padding-right:calc(max(4vw,14px) + 56px)}
 /* Em tela larga o cabeçalho é uma linha só: o botão fica centralizado na altura das abas. */
 @media (min-width:900px){.mbt{top:50%;transform:translateY(-50%)}}
+/* v4.6: itens novos do menu e caixas de Novidades, Como usar e Sugestões */
+.menu hr{border:0;border-top:1px solid var(--ln);margin:8px 4px}
+.menu button:disabled{opacity:.5;cursor:default}.menu button:disabled:hover{background:none}
+.menu button small{font-weight:400;color:var(--mut);margin-left:6px;font-size:12px}
+.novs{max-height:55vh;overflow:auto;padding-right:6px}
+.novs h3{font-size:16px;margin:14px 0 4px}.novs h3:first-child{margin-top:0}
+.novs ul,.ajuda{margin:0 0 6px;padding-left:20px}.novs li,.ajuda li{margin:3px 0}
+.dlg a{color:var(--acc)}.dlg .erro{color:var(--bad)}
+.dlg textarea{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;color:var(--ink);font:inherit;font-size:16px;resize:vertical}
+.dlg .tipos label{display:flex;align-items:center;gap:6px;cursor:pointer}

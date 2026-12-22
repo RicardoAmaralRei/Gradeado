@@ -168,6 +168,14 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v4.6 (em teste)
+
+- Novidades no menu, com as notas de versão lidas deste README
+- Como usar no menu, com um passo a passo curto
+- Enviar sugestão ou erro pelo menu, guardado no Firebase para o Ricardo ler
+- Exportar para agenda dentro do menu, no modo com conta
+- Meus grupos no menu, marcado como em breve
+
 ### v4.5 (em teste)
 
 - Menu de três tracinhos no canto direito do topo, com a gaveta abrindo pela direita

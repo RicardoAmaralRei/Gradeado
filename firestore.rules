@@ -70,6 +70,24 @@ service cloud.firestore {
                     && request.resource.data.extras.size() <= 100))));
     }
 
+    // v4.6: sugestões e erros enviados pelo menu. Quem tem conta só consegue criar, com o
+    // próprio uid e campos fixos. Ninguém lê, muda ou apaga pelo site: o Ricardo lê no console.
+    match /sugestoes/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['tipo', 'texto', 'uid', 'nome', 'versao', 'quando', 'navegador'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.tipo in ['sugestao', 'erro']
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() <= 2000
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() <= 30
+        && request.resource.data.versao is string
+        && request.resource.data.versao.size() <= 10
+        && request.resource.data.quando == request.time
+        && request.resource.data.navegador is string
+        && request.resource.data.navegador.size() <= 200;
+    }
+
     // v3.0: progresso do curso (aba Fluxograma). Guarda só o currículo escolhido, a lista de
     // códigos de disciplinas aprovadas e, para disciplinas de fora da engenharia, os créditos delas.
     // Nenhum outro dado do histórico.
