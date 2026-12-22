@@ -168,6 +168,10 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v4.9 (em teste)
+
+- Botão Meus grupos com contorno e seta, para não parecer texto
+
 ### v4.8 (em teste)
 
 - Grupos: criar um grupo, convidar por link ou código de 6 caracteres e entrar com o código
