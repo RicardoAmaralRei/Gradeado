@@ -1,14 +1,16 @@
-# Publica as regras do Firestore (firestore.rules) no projeto Firebase "grade-comum"
-# sempre que elas mudam na branch main. Assim ninguém precisa colar regras no console.
+# Publica as regras do Firestore (firestore.rules) sempre que elas mudam:
+#   branch main  -> projeto oficial "grade-comum", com o segredo FIREBASE_SERVICE_ACCOUNT
+#   branch teste -> projeto de teste "gradeado-teste-4401b", com FIREBASE_SERVICE_ACCOUNT_TESTE
+# Assim ninguém precisa colar regras no console, e o teste nunca mexe no projeto oficial.
 #
-# Usa o segredo FIREBASE_SERVICE_ACCOUNT (Settings > Secrets and variables > Actions),
-# com o JSON da conta de serviço gerado no Firebase (Configurações > Contas de serviço).
+# Os segredos ficam em Settings > Secrets and variables > Actions, com o JSON da conta de
+# serviço de cada projeto (Firebase > Configurações do projeto > Contas de serviço).
 # A chave só existe durante a execução, num arquivo temporário apagado no fim.
 name: Publicar regras do Firestore
 
 on:
   push:
-    branches: [main]
+    branches: [main, teste]
     paths:
       - firestore.rules
       - firebase.json
@@ -28,14 +30,14 @@ jobs:
       # Grava a chave num arquivo temporário: o firebase-tools lê a credencial por essa variável.
       - name: Credencial do Firebase
         env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SA: ${{ github.ref_name == 'main' && secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_TESTE }}
         run: |
-          if [ -z "$SA" ]; then echo "Segredo FIREBASE_SERVICE_ACCOUNT não configurado"; exit 1; fi
+          if [ -z "$SA" ]; then echo "Segredo da conta de serviço não configurado para a branch ${{ github.ref_name }}"; exit 1; fi
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
 
       - name: Publicar regras
-        run: npx --yes firebase-tools@13 deploy --only firestore:rules --project grade-comum --non-interactive
+        run: npx --yes firebase-tools@13 deploy --only firestore:rules --project ${{ github.ref_name == 'main' && 'grade-comum' || 'gradeado-teste-4401b' }} --non-interactive
 
       - name: Apagar a credencial
         if: always()

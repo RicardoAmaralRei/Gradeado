@@ -31,6 +31,45 @@ service cloud.firestore {
       allow write: if gradeValida();
     }
 
+    // ---------- v4.2: contas com login ----------
+    // Tudo de uma pessoa fica em usuarios/{uid}. Só o próprio dono (o uid do login) lê e escreve.
+    // Sem regra para /usuarios inteiro, ninguém consegue listar as contas.
+    function dono(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    // Perfil: só o nome de exibição e o curso.
+    match /usuarios/{uid} {
+      allow read: if dono(uid);
+      allow write: if dono(uid) && (request.resource == null
+        || (request.resource.data.keys().hasOnly(['nome', 'curso'])
+            && request.resource.data.nome is string
+            && request.resource.data.nome.size() <= 30
+            && (!('curso' in request.resource.data)
+                || (request.resource.data.curso is string
+                    && request.resource.data.curso.size() <= 60))));
+    }
+    // Grade de um período: só a lista de matérias (o estágio entra nela marcado com est).
+    match /usuarios/{uid}/periodos/{periodo} {
+      allow read: if dono(uid);
+      allow write: if dono(uid) && (request.resource == null
+        || (request.resource.data.keys().hasOnly(['materias'])
+            && request.resource.data.materias is list
+            && request.resource.data.materias.size() <= 40));
+    }
+    // Progresso do fluxograma, com os mesmos campos do modo antigo.
+    match /usuarios/{uid}/fluxo/{d} {
+      allow read: if dono(uid);
+      allow write: if dono(uid) && (request.resource == null
+        || (request.resource.data.keys().hasOnly(['curriculo', 'feitas', 'extras'])
+            && request.resource.data.curriculo is string
+            && request.resource.data.curriculo.size() <= 80
+            && request.resource.data.feitas is list
+            && request.resource.data.feitas.size() <= 300
+            && (!('extras' in request.resource.data)
+                || (request.resource.data.extras is map
+                    && request.resource.data.extras.size() <= 100))));
+    }
+
     // v3.0: progresso do curso (aba Fluxograma). Guarda só o currículo escolhido, a lista de
     // códigos de disciplinas aprovadas e, para disciplinas de fora da engenharia, os créditos delas.
     // Nenhum outro dado do histórico.

@@ -3,23 +3,40 @@
 
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.1';
+import{criarFluxograma}from'./fluxograma.js?v=4.2';
 
 // ---------- Configuração do Firebase ----------
-// Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
-// Essa chave não é segredo: quem protege os dados são as regras do Firestore.
-const firebaseConfig={
+// Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
+// O endereço decide qual usar: só o site oficial no GitHub Pages fala com o banco oficial.
+// O link de teste (raw.githack.com) e o servidor local usam o projeto de teste, então nada que
+// se faz testando chega nas grades reais. Essas chaves não são segredo: quem protege os dados
+// são as regras do Firestore e a lista de domínios autorizados do login.
+const OFICIAL=location.hostname==='ricardoamaralrei.github.io';
+const firebaseConfig=OFICIAL?{
  apiKey:"AIzaSyDoatKfJY9QGE0A_yWAjmLOb7ICdiTVrK4",
  authDomain:"grade-comum.firebaseapp.com",
  projectId:"grade-comum",
  storageBucket:"grade-comum.firebasestorage.app",
  messagingSenderId:"126405990596",
  appId:"1:126405990596:web:d3c346fd400225d75a9191"
+}:{
+ apiKey:"AIzaSyA1Fv1CwaldNnrmZkDB5EF6Ibzn5Al4gHY",
+ authDomain:"gradeado-teste-4401b.firebaseapp.com",
+ projectId:"gradeado-teste-4401b",
+ storageBucket:"gradeado-teste-4401b.firebasestorage.app",
+ messagingSenderId:"898323191245",
+ appId:"1:898323191245:web:e2033c15998053d7de6084"
 };
 // Código da turma vem do link (?t=...). Sem ele ninguém sabe em que coleção estão as grades,
 // e as regras do Firestore impedem listar as turmas existentes.
 const TURMA=new URLSearchParams(location.search).get('t');
+// v4.2: sem ?t= o site funciona com conta (login Google ou e-mail e senha) e guarda tudo em
+// usuarios/{uid}, que só o dono lê e escreve. Com ?t= continua o modo antigo, por nome, até o
+// login estar funcionando bem para todos (decisão do Ricardo). A comparação com amigos no modo
+// conta chega com os grupos, na etapa 2.
+const CONTA=!TURMA;
 
 {
 // ---------- Constantes e utilitários ----------
@@ -241,7 +258,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.1').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.2').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -526,7 +543,11 @@ const soltar=()=>{
 $('#g1').onpointerup=soltar;
 // Cancelado pelo sistema (ex.: gesto do celular): desfaz a prévia sem salvar.
 $('#g1').onpointercancel=()=>{if(arr){arr=null;renderMinha()}};
-$('#nome').onchange=()=>entrar($('#nome').value);
+$('#nome').onchange=()=>{
+ // Conta: o nome é só como você aparece. A identidade é a conta, então trocar o nome não muda nada além disso.
+ if(CONTA){const n=$('#nome').value.trim().slice(0,30);if(!n){$('#nome').value=mine.nome;return st('O nome não pode ficar vazio.',1)}mine.nome=n;salvar();return}
+ entrar($('#nome').value);
+};
 $('#curso').onchange=()=>{mine.curso=$('#curso').value;salvar()};
 
 // ---------- Explicações da legenda do fluxograma (v4.0) ----------
@@ -589,7 +610,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.1').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.2').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -763,9 +784,19 @@ function salvar(){
  renderTudo();
  if(!me){st('Digite seu nome no campo "Seu nome" para salvar.',1);return}
  if(!db){st('Sem conexão com o banco: nada foi salvo.',1);return}
+ st('Salvando...');
+ if(CONTA){
+  // Conta: a grade do período é um documento só com as matérias. Nome e curso ficam no perfil,
+  // gravado só quando mudam, para não escrever o mesmo perfil a cada aula arrastada.
+  const materias=JSON.parse(JSON.stringify(mine.materias)),perfil={nome:mine.nome,curso:mine.curso||''};
+  const mudouPerfil=JSON.stringify(perfil)!==perfilSalvo;
+  fila=fila.then(()=>setDoc(doc(db,'usuarios',me,'periodos',periodo),{materias}))
+   .then(()=>mudouPerfil&&setDoc(doc(db,'usuarios',me),perfil).then(()=>{perfilSalvo=JSON.stringify(perfil)}))
+   .then(()=>st('Salvo na sua conta.'),e=>st('Erro ao salvar: '+(e&&e.message||e),1));
+  return;
+ }
  const dado={nome:mine.nome,curso:mine.curso||'',materias:JSON.parse(JSON.stringify(mine.materias))};
  const alvo=doc(db,...caminho(),me);
- st('Salvando...');
  fila=fila.then(()=>setDoc(alvo,dado)).then(()=>st('Salvo. Seus amigos já veem a atualização.'),e=>st('Erro ao salvar: '+(e&&e.message||e),1));
 }
 
@@ -774,6 +805,20 @@ let pararEscuta=null;   // função que cancela a escuta do período anterior
 function escutar(){
  if(pararEscuta)pararEscuta();
  carregou=false;todos={};
+ if(CONTA){
+  // Conta: escuta só o próprio documento do período. Carrega uma vez ao abrir o período,
+  // igual ao modo antigo: depois disso a tela é a fonte, e cada mudança é gravada.
+  pararEscuta=onSnapshot(doc(db,'usuarios',me,'periodos',periodo),s=>{
+   const x=(s.exists&&s.exists()?s.data():null)||{};
+   if(!carregou){
+    carregou=true;carregouGrade=true;
+    mine.materias=Array.isArray(x.materias)?x.materias:[];
+    zerarHist();renderTudo();
+    st(avisoPendente||(mine.materias.length?'Grade de '+periodo+' carregada.':'Período '+periodo+': você ainda não tem matérias aqui.'));avisoPendente='';
+   }
+  },e=>st('Erro ao ler a sua grade: '+(e&&e.message||e),1));
+  return;
+ }
  let nomeSalvo='';try{nomeSalvo=localStorage.getItem('grade-nome')||''}catch{}
  // Escuta a coleção inteira do período: qualquer amigo que salvar aparece na hora para todos.
  pararEscuta=onSnapshot(collection(db,...caminho()),s=>{
@@ -795,22 +840,24 @@ $('#per').onchange=()=>{
  try{localStorage.setItem('grade-periodo',periodo)}catch{}
  mine={nome:mine.nome,curso:mine.curso,materias:[]};zerarHist();abrirForm();renderTudo();
  st('Carregando o período '+periodo+'...');
- if(db)escutar();
+ if(db&&(!CONTA||me))escutar();
 };
 
 // ---------- Progresso do curso (aba Fluxograma) ----------
 // Fica em turmas/{t}/alunos/{pessoa}, fora dos períodos, porque o que foi concluído vale
 // para o curso inteiro, não para um semestre. Guarda só o currículo e os códigos aprovados.
 let alunoDoc={},pararAluno=null;
+// Conta: usuarios/{uid}/fluxo/progresso. Modo antigo: turmas/{t}/alunos/{nome}.
+const alunoRef=()=>CONTA?doc(db,'usuarios',me,'fluxo','progresso'):doc(db,'turmas',TURMA,'alunos',me);
 function escutarAluno(){
  if(pararAluno){pararAluno();pararAluno=null}
  alunoDoc={};
  if(!db||!me)return;
- pararAluno=onSnapshot(doc(db,'turmas',TURMA,'alunos',me),s=>{alunoDoc=(s.exists&&s.exists()?s.data():{})||{};flux.receber(alunoDoc)},
+ pararAluno=onSnapshot(alunoRef(),s=>{alunoDoc=(s.exists&&s.exists()?s.data():{})||{};flux.receber(alunoDoc)},
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'3.8',
+ versao:'4.2',
  curso:()=>mine.curso||$('#curso').value,
  salvo:()=>alunoDoc,
  status:st,
@@ -818,7 +865,7 @@ const flux=criarFluxograma({
   alunoDoc=d;
   if(!me){st('Digite seu nome na aba Minha grade para salvar o seu progresso.',1);return}
   if(!db){st('Sem conexão com o banco: o progresso não foi salvo.',1);return}
-  setDoc(doc(db,'turmas',TURMA,'alunos',me),d).then(()=>st('Progresso salvo.'),e=>st('Erro ao salvar o progresso: '+(e&&e.message||e),1));
+  setDoc(alunoRef(),d).then(()=>st('Progresso salvo.'),e=>st('Erro ao salvar o progresso: '+(e&&e.message||e),1));
  }
 });
 
@@ -850,6 +897,7 @@ $('#perfil').onclick=async e=>{
  if(a==='x')return painelPerfil('');
  if(!db)return st('Sem conexão com o banco.',1);
  e.target.disabled=true;
+ if(CONTA)return apagarConta(e.target);
  try{
   const velhos=await docsDoPerfil(me);
   if(a==='ren'){
@@ -886,11 +934,117 @@ $('#perfil').onclick=async e=>{
  }catch(err){e.target.disabled=false;st('Não foi possível concluir: '+(err&&err.message||err),1)}
 };
 
+// ---------- Conta e login (v4.2) ----------
+// Login com Google ou com e-mail e senha (Firebase Authentication). O uid da conta vira o "me":
+// as regras do Firestore só deixam cada uid ler e escrever usuarios/{uid}.
+let auth=null,perfilSalvo='',avisoPendente='';   // aviso para mostrar depois que a grade recarregar
+// Navegadores embutidos em apps (Instagram, Facebook, alguns WebViews do Android) não deixam o
+// Google fazer login. Nesses, a tela sugere abrir no navegador ou usar e-mail e senha.
+const embutido=/FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(navigator.userAgent);
+const msgErro=e=>{
+ const c=(e&&e.code)||'';
+ return({'auth/invalid-email':'E-mail inválido.','auth/missing-password':'Digite a senha.','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.',
+  'auth/email-already-in-use':'Já existe conta com esse e-mail. Use "Entrar".','auth/invalid-credential':'E-mail ou senha incorretos.',
+  'auth/user-not-found':'Não existe conta com esse e-mail.','auth/wrong-password':'E-mail ou senha incorretos.','auth/too-many-requests':'Muitas tentativas. Espere alguns minutos.',
+  'auth/popup-closed-by-user':'A janela do Google foi fechada antes de terminar.','auth/popup-blocked':'O navegador bloqueou a janela do Google. Permita pop-ups para este site.',
+  'auth/unauthorized-domain':'Este endereço não está autorizado no login do Firebase.','auth/network-request-failed':'Sem internet ou conexão bloqueada.'}[c])||('Não deu certo: '+((e&&e.message)||e));
+};
+function telaLogin(mostrar){
+ $('#v0').hidden=!mostrar;
+ document.body.classList.toggle('sem-conta',mostrar);
+ if(mostrar){[1,2,3].forEach(i=>$('#v'+i).hidden=true);$('#lemb').hidden=!embutido}
+}
+function iniciarConta(app){
+ auth=getAuth(app);auth.languageCode='pt';
+ // Modo conta: sem comparação até os grupos (etapa 2); o nome vira só o nome de exibição.
+ $('#t2').hidden=true;$('#pren').hidden=true;$('#conta').hidden=false;
+ $('#nome').title='Como o seu nome aparece. Sua grade fica guardada na sua conta, não no nome';
+ $('#ndica').textContent='Sua grade fica guardada na sua conta. Entre com a mesma conta no celular ou no PC para abrir a mesma grade.';
+ st('Verificando o login...');
+ onAuthStateChanged(auth,async u=>{
+  if(!u){me=null;telaLogin(true);st('Entre para usar o Gradeado.');return}
+  telaLogin(false);aba(1);
+  me=u.uid;$('#cmail').textContent=u.email||'';
+  // Perfil: nome e curso. Na primeira vez, o nome vem da conta do Google ou do começo do e-mail.
+  let p={};
+  try{const s=await getDoc(doc(db,'usuarios',me));if(s.exists())p=s.data()||{}}catch(e){st('Erro ao ler o perfil: '+(e&&e.message||e),1)}
+  mine={nome:String(p.nome||u.displayName||(u.email||'').split('@')[0]||'Aluno').slice(0,30),curso:String(p.curso||''),materias:[]};
+  perfilSalvo=p.nome?JSON.stringify({nome:String(p.nome),curso:String(p.curso||'')}):'';
+  $('#nome').value=mine.nome;$('#curso').value=mine.curso;
+  zerarHist();flux.reiniciar();escutarAluno();escutar();
+ });
+}
+// Botões da tela de login.
+const lEmail=()=>$('#lmail').value.trim(),lSenha=()=>$('#lsenha').value;
+const lMsg=(t,erro)=>{$('#lmsg').textContent=t;$('#lmsg').classList.toggle('erro',!!erro)};
+$('#lgoogle').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>lMsg(msgErro(e),1));
+$('#lentrar').onclick=()=>signInWithEmailAndPassword(auth,lEmail(),lSenha()).catch(e=>lMsg(msgErro(e),1));
+$('#lcriar').onclick=()=>createUserWithEmailAndPassword(auth,lEmail(),lSenha()).catch(e=>lMsg(msgErro(e),1));
+$('#lesqueci').onclick=()=>{
+ if(!lEmail())return lMsg('Digite o seu e-mail acima e clique de novo.',1);
+ sendPasswordResetEmail(auth,lEmail()).then(()=>lMsg('Se existir conta com esse e-mail, chegou um link para criar uma senha nova. Confira o spam.'),e=>lMsg(msgErro(e),1));
+};
+$('#lform').onsubmit=e=>{e.preventDefault();$('#lentrar').click()};
+$('#csair').onclick=()=>{if(pararEscuta)pararEscuta();if(pararAluno)pararAluno();pararEscuta=pararAluno=null;signOut(auth)};
+
+// Apagar os dados da conta: perfil, grade de todos os períodos e progresso. A conta em si
+// continua existindo (apagar a conta pede login recente; fica para depois, se fizer falta).
+async function apagarConta(bt){
+ try{
+  const b=writeBatch(db);
+  PERIODOS.forEach(p=>b.delete(doc(db,'usuarios',me,'periodos',p)));
+  b.delete(doc(db,'usuarios',me,'fluxo','progresso'));b.delete(doc(db,'usuarios',me));
+  await b.commit();
+  mine={nome:mine.nome,curso:'',materias:[]};perfilSalvo='';$('#curso').value='';
+  zerarHist();flux.reiniciar();escutarAluno();abrirForm();renderTudo();painelPerfil('');
+  st('Seus dados foram apagados. A conta continua, vazia.');
+ }catch(err){bt.disabled=false;st('Não foi possível apagar: '+(err&&err.message||err),1)}
+}
+
+// ---------- Importar a grade antiga (v4.2) ----------
+// Copia o que a pessoa tinha no modo antigo (código da turma + nome) para a conta: a grade de
+// cada período e o progresso do fluxograma. Não sobrescreve nada: período que já tem matérias
+// na conta fica como está, e o progresso só vem se a conta ainda não tiver um.
+$('#cimp').onclick=()=>painelPerfil(`<label>Código da turma<input type="text" id="itur" maxlength="40" placeholder="O que vem depois de ?t= no link antigo"></label>
+ <label>Nome que você usava<input type="text" id="inome" maxlength="30" value="${esc(mine.nome)}"></label>
+ <p class="dica">Copia a sua grade de todos os períodos e o progresso do fluxograma. Período que já tem matérias na conta não é alterado.</p>
+ <div class="row"><button type="button" class="btn pri" id="iok">Importar</button><button type="button" class="btn ghost" data-p="x">Cancelar</button></div>`);
+document.addEventListener('click',async e=>{
+ if(e.target.id!=='iok')return;
+ const t=$('#itur').value.trim(),id=slug($('#inome').value);
+ if(!t||!id)return st('Preencha o código da turma e o nome.',1);
+ e.target.disabled=true;st('Procurando a grade antiga...');
+ try{
+  const de=p=>p===LEGADO?['turmas',t,'grades',id]:['turmas',t,'periodos',p,'grades',id];
+  const velhos=await Promise.all(PERIODOS.map(p=>getDoc(doc(db,...de(p)))));
+  const meus=await Promise.all(PERIODOS.map(p=>getDoc(doc(db,'usuarios',me,'periodos',p))));
+  const aluno=await getDoc(doc(db,'turmas',t,'alunos',id)),meuAluno=await getDoc(alunoRef());
+  const b=writeBatch(db);let n=0,pulados=[],perfil=null;
+  PERIODOS.forEach((p,i)=>{
+   if(!velhos[i].exists())return;
+   const x=velhos[i].data()||{},ms=Array.isArray(x.materias)?x.materias:[];
+   if(!perfil&&x.curso)perfil=x.curso;
+   if(!ms.length)return;
+   const tem=meus[i].exists()&&((meus[i].data()||{}).materias||[]).length;
+   if(tem){pulados.push(p);return}
+   b.set(doc(db,'usuarios',me,'periodos',p),{materias:ms});n++;
+  });
+  let prog=false;
+  if(aluno.exists()&&!meuAluno.exists()){b.set(alunoRef(),aluno.data());prog=true}
+  if(!n&&!prog){e.target.disabled=false;return st(pulados.length?'Nada importado: os períodos '+pulados.join(', ')+' já têm matérias na conta.':'Não achei grade com esse código e esse nome. Confira os dois.',1)}
+  if(perfil&&!mine.curso){mine.curso=perfil;$('#curso').value=perfil;b.set(doc(db,'usuarios',me),{nome:mine.nome,curso:perfil});perfilSalvo=JSON.stringify({nome:mine.nome,curso:perfil})}
+  await b.commit();
+  painelPerfil('');
+  avisoPendente=(`Importado: ${n} período${n===1?'':'s'}${prog?' e o progresso do fluxograma':''}.`+(pulados.length?' Ficaram como estavam, por já terem matérias: '+pulados.join(', ')+'.':''));
+  st(avisoPendente);escutar();flux.reiniciar();escutarAluno();
+ }catch(err){e.target.disabled=false;st('Não foi possível importar: '+(err&&err.message||err),1)}
+});
+
 function iniciar(){
  abrirForm();renderMinha();
- if(!TURMA){st('Link sem código da turma. Abra o link completo que foi enviado no grupo (termina em ?t=...).',1);return}
- if(firebaseConfig.apiKey==='COLE_AQUI'){st('Falta colar a configuração do Firebase no scripts.js.',1);return}
- db=getFirestore(initializeApp(firebaseConfig));
+ const app=initializeApp(firebaseConfig);
+ db=getFirestore(app);
+ if(CONTA)return iniciarConta(app);
  let nomeSalvo='';try{nomeSalvo=localStorage.getItem('grade-nome')||''}catch{}
  $('#nome').value=nomeSalvo;
  escutar();

@@ -168,6 +168,14 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v4.2 (em teste)
+
+- Login com Google ou com e-mail e senha, no link sem `?t=`
+- Grade e fluxograma guardados na conta, que só o dono lê e altera
+- Importar a grade antiga com o código da turma e o nome
+- Link de teste usa um projeto Firebase separado, sem tocar nos dados reais
+- Links antigos com `?t=` continuam funcionando como antes
+
 ### v4.1
 
 - Estágio de carga personalizada não trava mais em 30h depois de digitar um valor acima do limite

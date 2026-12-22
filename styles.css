@@ -250,3 +250,13 @@ main{padding:0 max(4vw,14px) 48px}
 .qajuda{margin:4px 0 12px;padding:10px 12px;border-radius:8px;background:#0f1216;border:1px solid var(--ln);font-size:14px;max-width:640px}
 /* item da legenda e o seu "?" nunca se separam na quebra de linha */
 .lgq{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+/* v4.2: tela de login e bloco da conta */
+.login{max-width:460px;margin:24px auto}
+.login h2{margin-top:0}
+.login input[type=email],.login input[type=password]{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;color:var(--ink);font-size:16px;min-height:44px}
+.lgoogle{width:100%;margin:8px 0 4px}
+.login .ou{text-align:center;color:var(--mut);margin:14px 0 6px;font-size:14px}
+.login .aviso{background:#3a2a10;border:1px solid #8a6a2a;border-radius:8px;padding:10px 12px;font-size:14px}
+#lmsg.erro{color:var(--bad)}
+body.sem-conta .topo{display:none}
+.conta{margin:-4px 0 12px}
