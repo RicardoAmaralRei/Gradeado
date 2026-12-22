@@ -4,7 +4,7 @@
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,doc,setDoc,getDoc,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.0';
+import{criarFluxograma}from'./fluxograma.js?v=4.1';
 
 // ---------- Configuração do Firebase ----------
 // Cole aqui o objeto firebaseConfig que o console do Firebase mostra ao registrar o app web.
@@ -74,6 +74,9 @@ let mine={nome:'',curso:'',materias:[]};
 let todos={};          // id da pessoa -> {nome, materias}
 let fora=new Set();    // ids desmarcados na comparação (padrão: todos marcados)
 let editando=null,corSel=CORES[0];
+// v4.1: matéria selecionada na grade (selM), horário clicado (selAi), clique aguardando o formulário
+// (selPend), aula copiada com Ctrl+C (clip) e posição do mouse na grade para o Ctrl+V (mouse).
+let selM=null,selAi=null,selPend={},clip=null,mouse=null;
 
 // ---------- Desfazer / refazer ----------
 // Guarda cópias das matérias antes de cada mudança (salvar, remover, arrastar, X do bloco).
@@ -96,6 +99,11 @@ document.addEventListener('keydown',e=>{
  if(!(e.ctrlKey||e.metaKey))return;
  if(e.target.matches('input[type=text]'))return;
  const k=e.key.toLowerCase();
+ // Ctrl+C / Ctrl+V de aulas: só na aba Minha grade e fora de campos, para não roubar o copiar e
+ // colar de texto. Com texto selecionado na página, o Ctrl+C também fica com o navegador.
+ if((k==='c'||k==='v')&&!$('#v1').hidden&&!e.target.matches('input,textarea,select')&&!String(getSelection()||'')){
+  e.preventDefault();k==='c'?copiar():colar();return;
+ }
  if(k==='z'&&!e.shiftKey){e.preventDefault();desfazer()}
  else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();refazer()}
 });
@@ -117,8 +125,8 @@ function grade(el,pessoas,livres,propria=false){
   for(const e of dispor(eventos(pessoas,d))){
    const sub=uma?hhmm(e.ini)+'–<wbr>'+hhmm(e.fim):e.quem.map(q=>`<span class="q">${esc(q)}</span>`).join('');
    // Na própria grade, os créditos da matéria vão junto do horário (estágio não tem créditos).
-   const mm=propria&&!e.est?(pessoas[0].materias||[]).find(x=>x.id===e.mid):null,crb=mm?crDe(mm):null;
-   c+=`<div class="bl${propria&&e.x?' x':''}${e.cols>1?' n':''}${e.est?' est':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(propria?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background-color:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}${crb!=null?' · '+crb+' cr':''}</small>${propria?'<i class="h t"></i><i class="h b"></i><button type="button" class="del" aria-label="Apagar" title="Apaga este horário da grade (Ctrl+Z desfaz)">✕</button>':''}</div>`;
+   const mm=propria&&!e.est?(pessoas[0].materias||[]).find(x=>x.id===e.mid):null,crb=mm?fmtCr(crInfo(mm)):'';
+   c+=`<div class="bl${propria&&e.x?' x':''}${e.cols>1?' n':''}${e.est?' est':''}${propria&&selM&&e.mid===selM?' sel':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(propria?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background-color:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}${crb?' · '+crb:''}</small>${propria?'<i class="h t"></i><i class="h b"></i><button type="button" class="del" aria-label="Apagar" title="Apaga este horário da grade (Ctrl+Z desfaz)">✕</button>':''}</div>`;
   }
   h+=`<div class="col" style="height:${H}px">${c}</div>`;
  }
@@ -181,7 +189,7 @@ function renderMinha(){
  grade($('#g1'),[mine],null,true);
  renderCarga();
  const ms=mine.materias.filter(m=>!m.est);
- $('#lista').innerHTML=ms.length?ms.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${m.cod?esc(m.cod)+' · ':''}${esc(m.nome)}${crDe(m)!=null?` <b class="crm" title="Créditos da disciplina no SIGA">${crDe(m)} cr</b>`:''}${m.prof?` <em class="pf">Prof. ${esc(m.prof)}</em>`:''}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}" title="Abre esta matéria no formulário para alterar">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover" title="Remove esta matéria da sua grade">✕</button></li>`).join(''):'<li class="mut">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
+ $('#lista').innerHTML=ms.length?ms.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${m.cod?esc(m.cod)+' · ':''}${esc(m.nome)}${crInfo(m)?` <b class="crm" title="${crInfo(m).est?'Estimado pelas horas semanais (matéria fora do SIGA)':'Créditos da disciplina no SIGA'}">${fmtCr(crInfo(m))}</b>`:''}${m.prof?` <em class="pf">Prof. ${esc(m.prof)}</em>`:''}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}" title="Abre esta matéria no formulário para alterar">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover" title="Remove esta matéria da sua grade">✕</button></li>`).join(''):'<li class="mut">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
 }
 
 // Horários como lista (select) em vez de <input type="time">: o input nativo segue o
@@ -210,7 +218,7 @@ function renderCores(){
 }
 
 function abrirForm(m){
- editando=m?m.id:null;
+ editando=m?m.id:null;selM=editando;selAi=m&&m.id===selPend.id?selPend.ai:m?0:null;selPend={};marcarSel();
  // Modo edição bem visível: título com o nome, borda destacada e botão "Cancelar edição".
  // Antes o formulário só trocava o título, e não ficava claro como desistir de editar.
  $('#ft').textContent=m?'Editando: '+m.nome:'Nova matéria';
@@ -230,7 +238,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.0').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.1').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -298,7 +306,7 @@ function mostrarSugs(digitou){
  const aviso=ativo&&norm($('#fn').value).length>=2&&!catalogo.length?`<li class="av">Catálogo do SIGA não carregou: ${esc(catErro||'carregando...')}. Confira se o arquivo catalogo.json está no GitHub, na mesma pasta do index.html.</li>`:'';
  if(!sugs.length&&!aviso){el.hidden=true;$('#fn').setAttribute('aria-expanded','false');return}
  const hor=x=>x.aulas.length?x.aulas.map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', '):'Sem turma publicada';
- el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):(x.per?'SIGA '+esc(x.per):'SIGA, sem turma publicada')}</small></span></li>`).join('');
+ el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}${fmtCr(crInfo(x))?` <span class="crs">${fmtCr(crInfo(x))}</span>`:''}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):(x.per?'SIGA '+esc(x.per):'SIGA, sem turma publicada')}</small></span></li>`).join('');
  el.hidden=false;$('#fn').setAttribute('aria-expanded','true');
 }
 function escolherSug(i){
@@ -310,7 +318,7 @@ function escolherSug(i){
  $('#fn').value=x.nome;$('#fp').value=x.prof;codSel=x.cod;
  if(x.tipo==='amigo'){corSel=cor(x.cor);renderCores()}
  $('#fa').innerHTML='';(x.aulas.length?x.aulas:[undefined]).forEach(a=>linhaHorario(a));
- $('#sug').hidden=true;$('#fn').setAttribute('aria-expanded','false');
+ crForm();$('#sug').hidden=true;$('#fn').setAttribute('aria-expanded','false');
  // Horários do catálogo são do período em que o scraping foi feito, não necessariamente do escolhido.
  st(x.tipo==='amigo'?'Preenchido igual à matéria de '+x.quem.join(', ')+'. Confira e clique em Salvar matéria.'
   :x.aulas.length?'Preenchido com os horários do SIGA '+x.per+(x.per!==periodo?' (você está no período '+periodo+', os horários podem ter mudado)':'')+'. Confira e clique em Salvar matéria.'
@@ -319,6 +327,15 @@ function escolherSug(i){
 }
 // Digitar à mão desfaz o vínculo com o código escolhido antes.
 $('#fn').oninput=()=>{codSel='';mostrarSugs(true)};
+// Créditos da matéria do formulário, atualizados enquanto a pessoa digita ou muda horários,
+// para ela saber quanto vai puxar antes de salvar.
+function crForm(){
+ const aulas=[...$('#fa').children].map(r=>{const[s,i,f]=r.querySelectorAll('select');return{dia:+s.value,ini:i.value,fim:f.value}});
+ const i=$('#fn').value.trim()?crInfo({cod:codSel,nome:$('#fn').value,aulas}):null;
+ $('#fcr').textContent=!i?'':i.est?`Créditos: ~${numBr(i.v)} (matéria fora do SIGA, contada pelas ${numBr(i.v)}h semanais)`:`Créditos: ${numBr(i.v)} (SIGA)`;
+}
+$('#f').addEventListener('input',crForm);$('#f').addEventListener('change',crForm);
+new MutationObserver(crForm).observe($('#fa'),{childList:true});
 $('#fn').onfocus=()=>mostrarSugs(false);
 // Pequeno atraso no blur para o clique na sugestão chegar antes de a lista sumir.
 $('#fn').onblur=()=>setTimeout(()=>{$('#sug').hidden=true},150);
@@ -408,6 +425,7 @@ $('#cancel').onclick=()=>abrirForm();
 // Esc cancela a edição em qualquer lugar da aba Minha grade, não só com o foco no formulário.
 // Se a lista de sugestões estiver aberta, o primeiro Esc fecha só a lista (tratado no campo de nome).
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!editando&&selM&&!$('#v1').hidden){selM=null;selAi=null;marcarSel();return}
  if(e.key!=='Escape'||!editando||$('#v1').hidden||!$('#sug').hidden)return;
  e.preventDefault();abrirForm();st('Edição cancelada.');
 });
@@ -478,8 +496,8 @@ $('#g1').onpointermove=e=>{
  const sm=arr.b.querySelector('small');if(sm)sm.textContent=hhmm(ini)+'–'+hhmm(fim);
 };
 const soltar=()=>{
- if(!arr)return;const{m,a,mexeu,novo}=arr;arr=null;
- if(!mexeu){if(m.est){$('#esth').focus();$('.carga').scrollIntoView({behavior:'smooth',block:'nearest'})}else abrirForm(m);return}
+ if(!arr)return;const{m,a,mexeu,novo,b}=arr;arr=null;
+ if(!mexeu){selPend={id:m.id,ai:+b.dataset.a};if(m.est){selM=m.id;selAi=selPend.ai;selPend={};marcarSel();$('#esth').focus();$('.carga').scrollIntoView({behavior:'smooth',block:'nearest'})}else abrirForm(m);return}
  if(novo){guardar();a.ini=hhmm(novo.ini);a.fim=hhmm(novo.fim);a.dia=novo.dia}
  // Se a matéria arrastada está aberta no formulário, recarrega para não salvar o horário antigo por cima.
  if(editando===m.id)abrirForm(m);
@@ -491,6 +509,47 @@ $('#g1').onpointercancel=()=>{if(arr){arr=null;renderMinha()}};
 $('#nome').onchange=()=>entrar($('#nome').value);
 $('#curso').onchange=()=>{mine.curso=$('#curso').value;salvar()};
 
+// ---------- Seleção, copiar e colar (v4.1) ----------
+// Clicar numa aula seleciona a matéria (contorno vermelho fino em todos os blocos dela) e lembra
+// qual horário foi clicado. Ctrl+C copia esse horário. Ctrl+V cola uma cópia no dia e horário que
+// estão debaixo do mouse, com a mesma duração. Se a matéria existe nesta grade, a cópia vira mais
+// um horário dela (não duplica créditos). Se não existe (ex.: copiou em outro período), cria a
+// matéria. Com o mouse fora da grade, cola a matéria inteira, só se ela ainda não estiver aqui.
+function marcarSel(){$('#g1').querySelectorAll('.bl').forEach(b=>b.classList.toggle('sel',!!selM&&b.dataset.m===selM))}
+function copiar(){
+ const m=mine.materias.find(x=>x.id===selM),a=m&&m.aulas[selAi];
+ if(!a)return st('Clique numa aula da grade antes de copiar.');
+ clip={m:JSON.parse(JSON.stringify(m)),ai:selAi};
+ st(`Copiado: ${m.nome}, ${DIAS[a.dia]} ${a.ini}–${a.fim}. Aponte o mouse para o dia e o horário e use Ctrl+V.`);
+}
+function colar(){
+ if(!clip)return st('Nada copiado ainda. Clique numa aula e use Ctrl+C.');
+ const a0=clip.m.aulas[clip.ai],dur=toMin(a0.fim)-toMin(a0.ini);
+ const achar=()=>clip.m.est?estDe():mine.materias.find(x=>x.id===clip.m.id);
+ let alvo=achar();
+ if(!mouse&&alvo)return st('Aponte o mouse para o dia e o horário onde quer colar e use Ctrl+V.');
+ guardar();
+ if(mouse){
+  const ini=Math.min(Math.max(mouse.min,H0*60),H1*60-dur),nova={dia:mouse.dia,ini:hhmm(ini),fim:hhmm(ini+dur)};
+  if(alvo)alvo.aulas.push(nova);
+  else{alvo={...JSON.parse(JSON.stringify(clip.m)),id:clip.m.est?'estagio':uid(),aulas:[nova]};mine.materias.push(alvo)}
+  selM=alvo.id;selAi=alvo.aulas.length-1;
+  if(editando===alvo.id)abrirForm(alvo);
+  st(`Colado: ${alvo.nome}, ${DIAS[nova.dia]} ${nova.ini}–${nova.fim}. Ctrl+Z desfaz.`);
+ }else{
+  alvo={...JSON.parse(JSON.stringify(clip.m)),id:clip.m.est?'estagio':uid()};mine.materias.push(alvo);
+  selM=alvo.id;selAi=0;st(`Colado: ${alvo.nome} com todos os horários. Ctrl+Z desfaz.`);
+ }
+ salvar();
+}
+// Posição do mouse na grade, em dia e minuto (passo de 15 min), para o Ctrl+V.
+$('#g1').addEventListener('pointermove',e=>{
+ const cols=[...$('#g1').querySelectorAll('.col')];
+ const dia=cols.findIndex(c=>{const r=c.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom});
+ mouse=dia<0?null:{dia,min:H0*60+Math.floor((e.clientY-cols[dia].getBoundingClientRect().top)/PX*4)*15};
+});
+$('#g1').addEventListener('pointerleave',()=>{mouse=null});
+
 // ---------- Créditos do período e estágio (v3.9) ----------
 // Limite de créditos por período na UFRJ: 32. Com estágio, o Ricardo usa a regra de 52h semanais
 // de atividade (aulas + estágio), contando 1 crédito como 1h por semana. Fica limite = min(32, 52 − h):
@@ -499,7 +558,7 @@ $('#curso').onchange=()=>{mine.curso=$('#curso').value;salvar()};
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.0').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.1').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -508,22 +567,33 @@ function crDe(m){
  const d=catalogo.find(d=>norm(d.nome)===norm(m.nome));
  return d&&creditos[d.cod]!=null?+creditos[d.cod]:null;
 }
+// v4.1: matéria criada pelo aluno (fora do SIGA) vale as horas semanais dela, a regra pedida pelo
+// Ricardo. É estimativa: no SIGA o crédito prático vale mais horas que o teórico, então para
+// disciplinas do catálogo continua valendo o número oficial. Estimativas aparecem com "~".
+const horasDe=aulas=>(aulas||[]).reduce((s,a)=>s+Math.max(0,toMin(a.fim)-toMin(a.ini)),0)/60;
+function crInfo(m){
+ const c=crDe(m);if(c!=null)return{v:c,est:false};
+ const h=horasDe(m.aulas);return h?{v:Math.round(h*4)/4,est:true}:null;   // passo de 15 min = 0,25
+}
+const numBr=v=>String(Math.round(v*100)/100).replace('.',',');
+const fmtCr=i=>i?(i.est?'~':'')+numBr(i.v)+' cr':'';
 function renderCarga(){
  const est=estDe(),h=est?Math.min(+est.horas||0,MAX_EST):0,lim=limiteCr(h);
  let tot=0;const sem=[];
  // A mesma disciplina cadastrada duas vezes (ex.: teoria e laboratório em entradas separadas) conta uma vez só.
  const vistos=new Set();
  for(const m of mine.materias){
-  if(m.est)continue;const c=crDe(m);
-  if(c==null){sem.push(m.nome);continue}
-  const d=!m.cod&&catalogo.find(d=>norm(d.nome)===norm(m.nome)),k=m.cod||(d?d.cod:norm(m.nome));if(vistos.has(k))continue;vistos.add(k);tot+=c;
+  if(m.est)continue;const i=crInfo(m);if(!i)continue;
+  // Estimada pelas horas: cada entrada soma as próprias horas (duas entradas = horários diferentes).
+  if(i.est){sem.push(m.nome);tot+=i.v;continue}
+  const c=i.v,d=!m.cod&&catalogo.find(d=>norm(d.nome)===norm(m.nome)),k=m.cod||(d?d.cod:norm(m.nome));if(vistos.has(k))continue;vistos.add(k);tot+=c;
  }
- $('#crn').textContent=tot+' / '+lim;
+ $('#crn').textContent=numBr(tot)+' / '+lim;
  $('#crn').classList.toggle('alto',tot>lim);
  $('#crb').style.width=Math.min(100,lim?tot/lim*100:100)+'%';
  $('#crb').classList.toggle('alto',tot>lim);
- $('#crd').textContent=(tot>lim?'Acima do limite em '+(tot-lim)+' crédito'+(tot-lim>1?'s':'')+'. ':'')+
-  (sem.length?'Sem créditos conhecidos (fora da conta): '+sem.join(', ')+'. '+(catalogo.length?'Escolha a matéria pelas sugestões do SIGA para o código entrar.':'O catálogo do SIGA ainda não carregou'+(catErro?' ('+catErro+')':'')+', por isso matérias sem código ficam fora da conta por enquanto.'):'');
+ $('#crd').textContent=(tot>lim?'Acima do limite em '+numBr(tot-lim)+' crédito'+(tot-lim>1?'s':'')+'. ':'')+
+  (sem.length?'Estimado pelas horas semanais (fora do SIGA): '+[...new Set(sem)].join(', ')+'.'+(catalogo.length?'':' O catálogo do SIGA ainda não carregou'+(catErro?' ('+catErro+')':'')+', então matérias digitadas à mão também estão estimadas por enquanto.'):'');
  // Painel do estágio: o seletor reflete o que está salvo, exceto enquanto a pessoa mexe nele.
  const sel=!est?'0':['20','30'].includes(String(est.horas))?String(est.horas):'c';
  const ativo=document.activeElement;
