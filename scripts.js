@@ -962,7 +962,9 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'4.2',
+ versao:'4.3',
+ // v4.3: nome das disciplinas de fora do currículo (quadro de livre escolha), pelo catálogo do SIGA.
+ nomeDe:c=>{const d=catalogo.find(d=>d.cod===c);return d?d.nome:''},
  curso:()=>mine.curso||$('#curso').value,
  salvo:()=>alunoDoc,
  status:st,

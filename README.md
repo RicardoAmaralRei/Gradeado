@@ -173,6 +173,7 @@ Da mais nova para a mais antiga.
 
 - Fluxograma dá como concluída a disciplina feita com outro código equivalente (ex.: EEI201 no lugar de MAD201)
 - Os créditos do código equivalente não contam duas vezes na livre escolha
+- Novo quadro de livre escolha no fluxograma, abaixo das optativas de escolha restrita, com as disciplinas de outros cursos já aprovadas
 
 ### v4.2 alpha
 

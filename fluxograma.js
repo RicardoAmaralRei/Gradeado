@@ -3,8 +3,9 @@
 //   1. obrigatórias por período, com todas as setas de requisito;
 //   2. optativas de escolha condicionada, com as disciplinas que elas exigem numa coluna à esquerda;
 //   3. optativas de escolha restrita, uma seção por grupo (Humanas, Grupo 1...);
-//   4. atividades medidas em horas (Grupo ACE, atividades complementares);
-//   5. tabela com os critérios de conclusão do curso: exigido, concluído e o que falta.
+//   4. livre escolha: as do currículo e as de outros cursos já aprovadas (v4.3);
+//   5. atividades medidas em horas (Grupo ACE, atividades complementares);
+//   6. tabela com os critérios de conclusão do curso: exigido, concluído e o que falta.
 // A pessoa marca o que concluiu (ou importa o histórico em PDF) e vê o que está liberado.
 //
 // Dados: fluxogramas/index.json (lista de currículos e créditos de todas as disciplinas) e
@@ -332,6 +333,27 @@ export function criarFluxograma(ctx) {
     return h + '</div>';
   }
 
+  // ---------- Livre escolha (v4.3) ----------
+  // Códigos aprovados fora do currículo, que contam como livre escolha. Ficam de fora os que já
+  // concluem uma disciplina do currículo por equivalência, como no cálculo dos créditos.
+  function livresFora() {
+    const usados = new Set();
+    for (const o of [...cur.obrig, ...cur.opt]) (porEquivalencia(o.cod) || []).forEach(c => usados.add(c));
+    return [...feitas].filter(c => !cur.porCod[c] && !usados.has(c)).sort().map(c => ({
+      cod: c, nome: (ctx.nomeDe && ctx.nomeDe(c)) || 'Disciplina de outro curso',
+      cr: Number(indice.creditos[c] ?? extras[c]) || '', req: [], fora: true, livreFora: true,
+    }));
+  }
+  // Quadro abaixo das restritas: as optativas de livre escolha listadas no próprio currículo e
+  // as disciplinas de outros cursos já aprovadas (normalmente vindas do histórico).
+  function secaoLivre(p) {
+    const itens = [...cur.opt.filter(o => o.tipo === 'l'), ...livresFora()];
+    if (!itens.length && !p.cat.l.exige) return '';
+    const tit = `<h3 class="fsec">Livre escolha <small>${p.cat.l.conta}/${p.cat.l.exige} créditos</small></h3>`;
+    if (!itens.length) return tit + '<p class="mut fdesc">Nenhuma disciplina de livre escolha ainda. As disciplinas de outros cursos aparecem aqui quando você importa o histórico.</p>';
+    return tit + '<p class="mut fdesc">Aqui ficam as optativas de livre escolha do currículo e as disciplinas de outros cursos que você já fez. Desmarcar uma de outro curso tira a disciplina da contagem.</p><div class="fscroll">' + desenharSecao(layoutOpt(itens), false) + '</div>';
+  }
+
   // ---------- Página ----------
   function render() {
     const el = $('#flx');
@@ -361,6 +383,7 @@ export function criarFluxograma(ctx) {
     const grupos = [...new Set(cur.opt.filter(o => o.tipo === 'r').map(o => o.grupo || ''))];
     for (const g of grupos.filter(g => !cur.horasGrupo.has(g)))
       h += secao('Optativas de escolha restrita' + (g ? ' (' + esc(g) + ')' : ''), `${p.cat.r.conta}/${p.cat.r.exige} créditos`, layoutOpt(cur.opt.filter(o => o.tipo === 'r' && (o.grupo || '') === g)), false, 'Requisitos de outros cursos aparecem à esquerda, com contorno azul.');
+    h += secaoLivre(p);
     for (const g of grupos.filter(g => cur.horasGrupo.has(g)))
       h += secao('Atividades complementares' + (g ? ' (' + esc(g) + ')' : ''), `${p.cat.a.conta}/${p.cat.a.exige} horas`, layoutOpt(cur.opt.filter(o => o.tipo === 'r' && (o.grupo || '') === g)), true, 'Não valem créditos: contam horas. Marque as que você já fez.');
     // v4.1: o redesenho troca todo o HTML, e as caixas com rolagem voltavam para o começo a cada
@@ -439,6 +462,8 @@ export function criarFluxograma(ctx) {
     const box = $('#fdet');
     if (!sel || !cur) { box.hidden = true; return; }
     const o = cur.porCod[sel];
+    const lf = !o && livresFora().find(x => x.cod === sel);
+    if (lf) { box.innerHTML = `<b>${esc(lf.cod)} · ${esc(lf.nome)}</b><small>Livre escolha: disciplina de fora do currículo${lf.cr !== '' ? ', ' + lf.cr + ' créditos' : ''}.</small>`; box.hidden = false; return; }
     if (!o) { box.innerHTML = `<b>${esc(sel)}</b><small>Disciplina de outro curso, exigida por optativas deste currículo. Marque como concluída se você já foi aprovado nela.</small>`; box.hidden = false; return; }
     const libera = [...cur.obrig, ...cur.opt].filter(x => x.req.some(([r]) => origens(x, r).includes(o.cod)));
     const linha = ([r, t]) => {
