@@ -168,6 +168,10 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v5.6 (em teste)
+
+- Trocar a grade usada no grupo com a aba Comparar aberta não some mais com as pessoas
+
 ### v5.5 (em teste)
 
 - "Neste grupo" e o seletor alinhados com o resto da barra do grupo
