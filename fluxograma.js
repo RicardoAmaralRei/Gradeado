@@ -71,6 +71,14 @@ export function criarFluxograma(ctx) {
       for (const o of c.obrig) { o.req = o.req || []; c.porCod[o.cod] = o; }
       for (const o of c.opt) { o.req = o.req || []; o.opt = true; c.porCod[o.cod] = o; }
       c.horasGrupo = new Set(c.horas_grupos || []);
+      // v4.3: equivalências por disciplina. O SIGA só publica equivalências dentro dos requisitos
+      // (ex.: "MAD201 = EEI201" no requisito de EEI541), então elas são juntadas aqui por código.
+      // Servem para dar a disciplina como feita quando o histórico traz o código equivalente.
+      c.eqDe = {};
+      for (const o of [...c.obrig, ...c.opt]) for (const [r, alts] of Object.entries(o.eq || {})) {
+        const l = c.eqDe[r] = c.eqDe[r] || [];
+        for (const a of alts) if (!l.some(b => b.join() === a.join())) l.push(a);
+      }
       cache[id] = c;
     }
     return cache[id];
@@ -92,14 +100,21 @@ export function criarFluxograma(ctx) {
   // Requisito cumprido: o próprio código aprovado, ou uma equivalência aceita pelo SIGA aprovada inteira.
   function cumprido(o, r) {
     if (feitas.has(r)) return true;
-    return ((o.eq && o.eq[r]) || []).some(a => a.every(c => feitas.has(c)));
+    return ((o.eq && o.eq[r]) || []).some(a => a.every(c => feitas.has(c))) || !!porEquivalencia(r);
+  }
+  // v4.3: disciplina feita por equivalência: o histórico tem o código antigo ou de outro curso
+  // (ex.: EEI201 no lugar de MAD201). Só vale quando a alternativa inteira é de fora do currículo,
+  // para não dar como feita uma disciplina só porque outras do próprio currículo foram feitas.
+  function porEquivalencia(cod) {
+    if (feitas.has(cod) || !cur || !cur.eqDe) return null;
+    return (cur.eqDe[cod] || []).find(a => a.every(c => feitas.has(c) && !noCur(c))) || null;
   }
   // Nas obrigatórias, um requisito fora do currículo e sem equivalência costuma ser código antigo
   // (ex.: FIT111): não bloqueia, mas aparece com "?" no detalhe. Nas optativas, requisito de fora
   // é disciplina de outro curso de verdade (ex.: FCB105 Sociologia I) e bloqueia até ser aprovado.
   const verificavel = (o, r) => noCur(r) || ((o.eq && o.eq[r]) || []).some(a => a.every(noCur));
   function estado(o) {
-    if (feitas.has(o.cod)) return 'feita';
+    if (feitas.has(o.cod) || porEquivalencia(o.cod)) return 'feita';
     const falta = o.req.filter(([r, t]) => t === 'P' && (o.opt || verificavel(o, r)) && !cumprido(o, r));
     return falta.length ? 'bloq' : 'livre';
   }
@@ -121,7 +136,12 @@ export function criarFluxograma(ctx) {
     const ex = cur.exige;
     const cat = {};
     for (const k of ['o', 's', 'r', 'c', 'l', 'a']) cat[k] = { feito: 0, exige: (ex[k] || {})[k === 'a' ? 'h' : 'cr'] || 0, lista: [] };
-    for (const cod of feitas) {
+    // Disciplinas feitas por equivalência contam com os créditos do currículo, e os códigos
+    // equivalentes saem da livre escolha, para os mesmos créditos não contarem duas vezes.
+    const efetivas = new Set(feitas), usados = new Set();
+    for (const o of [...cur.obrig, ...cur.opt]) { const a = porEquivalencia(o.cod); if (a) { efetivas.add(o.cod); a.forEach(c => usados.add(c)); } }
+    for (const cod of efetivas) {
+      if (usados.has(cod)) continue;
       const o = cur.porCod[cod];
       let k, val;
       if (!o) { k = 'l'; val = Number(indice.creditos[cod] ?? extras[cod]) || 0; }
@@ -427,7 +447,8 @@ export function criarFluxograma(ctx) {
       return `<li class="${ok ? 'ok' : ver ? 'no' : 'mut'}">${ok ? '✓' : ver ? '✗' : '?'} ${esc(r)}${cur.porCod[r] ? ' ' + esc(cur.porCod[r].nome) : ''} ${t === 'C' ? '(co-requisito)' : ''}${alts.length ? `<small> ou ${alts.map(a => esc(a.join(' + '))).join(' ou ')}</small>` : ''}${ver ? '' : '<small> fora deste currículo, não verificado</small>'}</li>`;
     };
     const tipo = o.opt ? { r: 'Optativa de escolha restrita', c: 'Optativa de escolha condicionada', l: 'Livre escolha' }[o.tipo] + (o.grupo ? ' (' + o.grupo + ')' : '') : (o.rcs ? 'Requisito curricular suplementar' : 'Obrigatória') + ' · ' + o.per + 'º período';
-    box.innerHTML = `<b>${esc(o.cod)} · ${esc(o.nome)}</b><small>${esc(tipo)}</small>${cargas(o)}
+    const peq = porEquivalencia(o.cod);
+    box.innerHTML = `<b>${esc(o.cod)} · ${esc(o.nome)}</b><small>${esc(tipo)}</small>${peq ? `<p class="ok">✓ Concluída por equivalência: ${esc(peq.join(' + '))}</p>` : ''}${cargas(o)}
       <p>Exige</p><ul>${o.req.length ? o.req.map(linha).join('') : '<li class="mut">Nenhum requisito</li>'}</ul>
       ${indiretosHtml(o)}
       <p>Libera</p><ul>${libera.length ? libera.map(x => `<li>${esc(x.cod)} ${esc(x.nome)}</li>`).join('') : '<li class="mut">Nada neste currículo</li>'}</ul>
@@ -441,7 +462,11 @@ export function criarFluxograma(ctx) {
     const card = e.target.closest('.fc');
     if (!card) { if (sel) { sel = null; render(); } return; }
     const cod = card.dataset.c;
-    if (e.target.closest('.ck')) { feitas.has(cod) ? feitas.delete(cod) : feitas.add(cod); gravar(); }
+    if (e.target.closest('.ck')) {
+      const eq = porEquivalencia(cod);
+      if (eq) { ctx.status(cod + ' está concluída por equivalência com ' + eq.join(' + ') + ', que veio do histórico.'); return; }
+      feitas.has(cod) ? feitas.delete(cod) : feitas.add(cod); gravar();
+    }
     else sel = sel === cod ? null : cod;
     render();
   });

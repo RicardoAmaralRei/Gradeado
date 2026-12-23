@@ -348,3 +348,5 @@ body.em-hub .topo{display:none}
 .dlg h3{margin:16px 0 6px;font-size:16px}
 .dlg .gsair{background:transparent;border:1.5px solid var(--bad);color:var(--bad)}
 .dlg .gsair.del,.dlg .btn.del{background:var(--bad);color:#1a0c0b;border-color:var(--bad)}
+/* v4.3: aviso de disciplina concluída por equivalência no painel do fluxograma */
+#fdet p.ok{color:#58d1a0;font-weight:600;margin:6px 0}
