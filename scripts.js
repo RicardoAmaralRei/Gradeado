@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=5.9';
+import{criarFluxograma}from'./fluxograma.js?v=6.0';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -263,7 +263,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=5.9').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=6.0').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -690,7 +690,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=5.9').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=6.0').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -1165,6 +1165,11 @@ async function apagarConta(bt){
 // grupoAtual: o grupo aberto (null = só a sua grade, sem comparação).
 let meusGrupos={},infoGrupo={},grupoAtual=null,pararMeusGrupos=null,pararMembros=null,pararGradesG=null;
 let membrosG={},gradesG={},pararInfoG=null;
+// v6.0: grupos sendo criados ou com entrada em andamento. O Firestore avisa a lista de grupos
+// antes de o servidor confirmar a gravação, e nesse intervalo a leitura do grupo é recusada.
+// Sem esta guarda, a v5.8 tomava a recusa por "você foi removido" e apagava o grupo recém-criado
+// da sua lista: era o erro de não conseguir criar grupos.
+const emAndamento=new Set();
 // Data do Firestore (Timestamp) em milissegundos. Sem data (ainda gravando), vai para o fim.
 const tempo=t=>t&&typeof t.toMillis==='function'?t.toMillis():t&&t.seconds?t.seconds*1000:Number.MAX_SAFE_INTEGER;
 const semEst=ms=>(ms||[]).filter(m=>!m.est);
@@ -1186,7 +1191,7 @@ function escutarMeusGrupos(){
   const n={};s.forEach(d=>{const x=d.data()||{};n[d.id]={nome:String(x.nome||'Grupo'),propria:x.propria===true}});
   meusGrupos=n;renderHub();
   // Detalhes de cada grupo (dono, código, membros): uma leitura por grupo, só quando aparece.
-  Object.keys(n).filter(g=>!infoGrupo[g]).forEach(carregarInfo);
+  Object.keys(n).filter(g=>!infoGrupo[g]&&!emAndamento.has(g)).forEach(carregarInfo);
  },e=>hMsg('Erro ao ler os seus grupos: '+(e&&e.message||e),1));
 }
 async function carregarInfo(g){
@@ -1342,7 +1347,8 @@ $('#hcriar').onclick=async()=>{
   b.set(doc(db,'grupos',g,'membros',me),{...perfil,codigo,entrou:serverTimestamp()});
   b.set(doc(db,'usuarios',me,'grupos',g),{nome});
   await copiasDaGrade(b,g);
-  await b.commit();
+  emAndamento.add(g);
+  try{await b.commit()}finally{emAndamento.delete(g)}
   $('#hnome').value='';meusGrupos[g]={nome};infoGrupo[g]={nome,dono:me,codigo,membros:[mine.nome]};
   abrirGrupo(g);avisar(`Grupo ${nome} criado. Mande o convite: código ${codigo}, ou o botão "Copiar convite".`);
  }catch(e){hMsg('Não foi possível criar o grupo: '+(e&&e.message||e),1)}
@@ -1361,7 +1367,8 @@ async function entrarComCodigo(cod){
   b.set(doc(db,'grupos',g,'membros',me),{nome:mine.nome,curso:mine.curso||'',codigo:cod,entrou:serverTimestamp()});
   b.set(doc(db,'usuarios',me,'grupos',g),{nome:String(nome||'Grupo').slice(0,40)});
   await copiasDaGrade(b,g);
-  await b.commit();
+  emAndamento.add(g);
+  try{await b.commit()}finally{emAndamento.delete(g)}
   meusGrupos[g]={nome};carregarInfo(g);abrirGrupo(g);
   avisar('Você entrou no grupo '+nome+'. Veja os horários na aba Comparar.');
  }catch(e){hMsg('Não foi possível entrar: '+(e&&e.message||e),1)}
@@ -1408,7 +1415,7 @@ $('#gsair').onclick=async()=>{
 const maisAntigo=()=>Object.entries(membrosG).filter(([id])=>id!==me).sort((a,b)=>a[1].entrou-b[1].entrou).map(([id])=>id)[0]||null;
 // Removido pelo dono (ou grupo apagado): tira o grupo da sua lista e volta ao hub.
 async function foiRemovido(g,apagado){
- if(!meusGrupos[g])return;
+ if(!meusGrupos[g]||emAndamento.has(g))return;
  const nome=(infoGrupo[g]||meusGrupos[g]||{}).nome||'';
  const b=writeBatch(db);b.delete(doc(db,'usuarios',me,'grupos',g));PERIODOS.forEach(p=>b.delete(doc(db,'usuarios',me,'grupos',g,'periodos',p)));
  try{await b.commit()}catch{}
