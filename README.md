@@ -168,6 +168,11 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v5.5 (em teste)
+
+- "Neste grupo" e o seletor alinhados com o resto da barra do grupo
+- Sair do grupo virou botão com contorno vermelho
+
 ### v5.4 (em teste)
 
 - "Neste grupo" numa linha só, ao lado do seletor
