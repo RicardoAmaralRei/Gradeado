@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=6.0';
+import{criarFluxograma}from'./fluxograma.js?v=6.1';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -263,7 +263,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=6.0').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=6.1').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -690,7 +690,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=6.0').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=6.1').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -1449,6 +1449,8 @@ function renderGerir(){
   <p class="dica imsg" id="gmsg" aria-live="polite"></p>
   <div class="row"><button type="button" class="btn gsair" id="gapagar">Apagar grupo</button><button type="button" class="btn" data-fechar>Fechar</button></div>`;
 }
+// v6.1: Enter no campo do nome do grupo salva, como o botão "Salvar nome".
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gnnome'){e.preventDefault();$('#gnok').click()}});
 const gMsg=(t,erro)=>{const m=$('#gmsg');if(m){m.textContent=t;m.classList.toggle('erro',!!erro)}st(t,erro)};
 // Segundo clique confirma, no próprio botão (o texto muda por 4 s).
 function confirma(bt,texto){
@@ -1466,7 +1468,7 @@ document.addEventListener('click',async e=>{
    const b=writeBatch(db);
    b.update(doc(db,'grupos',g),{nome});b.update(doc(db,'convites',i.codigo),{nome});
    b.set(doc(db,'usuarios',me,'grupos',g),{nome,...(meusGrupos[g].propria?{propria:true}:{})});
-   await b.commit();meusGrupos[g].nome=nome;gMsg('Nome do grupo salvo.');
+   await b.commit();meusGrupos[g].nome=nome;i.nome=nome;renderBarra();gMsg('Nome do grupo salvo.');
   }else if(t.id==='gcnovo'){
    if(!confirma(t,'Confirmar: o código antigo para de funcionar'))return;
    let c='';for(let k=0;k<5&&!c;k++){const x=novoCodigo();if(!(await getDoc(doc(db,'convites',x))).exists())c=x}

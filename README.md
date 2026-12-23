@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-2bb3a3?style=for-the-badge" alt="Site no ar"></a>
   <img src="https://img.shields.io/badge/status-alpha%2C%20em%20desenvolvimento-f3c74d?style=for-the-badge" alt="Status: alpha, em desenvolvimento">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-6.0%20alpha-11806f?style=for-the-badge" alt="Versão 6.0 alpha">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-6.1%20alpha-11806f?style=for-the-badge" alt="Versão 6.1 alpha">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -168,6 +168,10 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 ## Notas de versão
 
 Da mais nova para a mais antiga.
+
+### v6.1 alpha (em teste)
+
+- Enter confirma o novo nome do grupo em Gerenciar grupo
 
 ### v6.0 alpha (em teste)
 
