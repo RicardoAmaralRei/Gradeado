@@ -74,9 +74,11 @@ service cloud.firestore {
     match /usuarios/{uid}/grupos/{gid} {
       allow read: if dono(uid);
       allow write: if dono(uid) && (request.resource == null
-        || (request.resource.data.keys().hasOnly(['nome'])
+        || (request.resource.data.keys().hasOnly(['nome', 'propria'])
             && request.resource.data.nome is string
-            && request.resource.data.nome.size() <= 40));
+            && request.resource.data.nome.size() <= 40
+            // v5.3: propria = true quando a pessoa usa uma grade só deste grupo
+            && (!('propria' in request.resource.data) || request.resource.data.propria is bool)));
     }
 
     // ---------- v4.8: grupos (etapa 2) ----------

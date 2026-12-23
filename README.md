@@ -168,6 +168,13 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v5.3 (em teste)
+
+- Em cada grupo, escolher entre a grade principal ou uma grade só deste grupo
+- A grade só do grupo começa igual à principal e muda sem mexer na conta nem nos outros grupos
+- Voltar para a grade principal pede confirmação e regrava o grupo com ela
+- Hub mostra quais grupos têm grade própria
+
 ### v5.2 (em teste)
 
 - Botões Fechar e Cancelar das caixas com fundo de botão

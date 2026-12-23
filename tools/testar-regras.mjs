@@ -77,6 +77,11 @@ await teste('entra com o código certo, junto com a cópia da grade', async () =
   b.set(doc(bia, 'grupos/g1/periodos/2027.1/grades/bia'), { materias: [] });
   await assertSucceeds(b.commit());
 });
+await teste('marca grade só deste grupo na própria lista', async () => {
+  await assertSucceeds(setDoc(doc(bia, 'usuarios/bia/grupos/g1'), { nome: 'Turma', propria: true }));
+  await assertFails(setDoc(doc(bia, 'usuarios/bia/grupos/g1'), { nome: 'Turma', propria: 'sim' }));
+  await assertFails(setDoc(doc(ana, 'usuarios/bia/grupos/g1'), { nome: 'Turma', propria: true }));
+});
 await teste('membro lê o grupo, os membros e as grades', async () => {
   await assertSucceeds(getDoc(doc(bia, 'grupos/g1')));
   await assertSucceeds(getDocs(collection(bia, 'grupos/g1/membros')));

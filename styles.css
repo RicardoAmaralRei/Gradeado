@@ -328,3 +328,7 @@ body.em-hub .topo{display:none}
 .bl.prev.pchoque{border-color:var(--bad);opacity:.9}
 #g2 .bl{cursor:pointer}
 #g2 .bl:hover{filter:brightness(1.12)}
+/* v5.3: seletor da grade usada no grupo */
+.gfonte{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.gfonte select{min-height:36px;padding:4px 8px}
+.gfonte[hidden]{display:none}
