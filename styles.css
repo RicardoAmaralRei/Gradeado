@@ -340,3 +340,11 @@ body.em-hub .topo{display:none}
 .gbar .gsair{background:transparent;border:1.5px solid var(--bad);color:var(--bad)}
 .gbar .gsair:hover,.gbar .gsair:focus-visible{background:rgba(236,111,99,.14)}
 .gbar .gsair.del{background:var(--bad);color:#1a0c0b}
+/* v5.8: gerenciar grupo */
+.gmem{list-style:none;margin:0 0 10px;padding:0;max-height:40vh;overflow:auto}
+.gmem li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}
+.gmem .row{margin:0;flex-wrap:nowrap}.gmem .btn{min-height:34px;padding:4px 10px;font-size:14px}
+.tag{font-size:12px;background:var(--acc);color:#06221d;border-radius:6px;padding:1px 6px;margin-left:4px}
+.dlg h3{margin:16px 0 6px;font-size:16px}
+.dlg .gsair{background:transparent;border:1.5px solid var(--bad);color:var(--bad)}
+.dlg .gsair.del,.dlg .btn.del{background:var(--bad);color:#1a0c0b;border-color:var(--bad)}

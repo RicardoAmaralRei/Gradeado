@@ -145,7 +145,12 @@ async function trocarCodigo(db, novo, antigo) {
 await teste('membro não renomeia nem troca o código', () => assertFails(trocarCodigo(bia, 'BBB222', 'GGG555')));
 await teste('dono renomeia e troca o código', () => assertSucceeds(trocarCodigo(ana, 'HHH666', 'GGG555')));
 await teste('código antigo não serve mais', async () => {
-  await assertFails(getDoc(doc(cris, 'convites/GGG555')).then(s => { if (!s.exists()) throw new Error('sem convite'); }));
+  // O convite antigo foi apagado na troca: quem tenta o código antigo não acha grupo.
+  const s = await getDoc(doc(cris, 'convites/GGG555'));
+  if (s.exists()) throw new Error('o convite antigo ainda existe');
+  const davi = env.authenticatedContext('davi').firestore();
+  await assertFails(setDoc(doc(davi, 'grupos/g5/membros/davi'), { nome: 'Davi', curso: '', codigo: 'GGG555', entrou: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(davi, 'grupos/g5/membros/davi'), { nome: 'Davi', curso: '', codigo: 'HHH666', entrou: serverTimestamp() }));
 });
 await teste('trocar o código exige criar o convite novo junto', async () => {
   const s = await getDoc(doc(ana, 'grupos/g5'));

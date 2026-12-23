@@ -168,6 +168,14 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v5.8 (em teste)
+
+- Gerenciar grupo, para o dono: renomear, gerar código novo, tornar outra pessoa dono e remover membros
+- Dono pode sair: o grupo passa para o membro mais antigo, ou para quem ele escolher antes
+- Sozinho no grupo, sair apaga o grupo, com confirmação
+- Apagar grupo apaga as grades, os membros e o convite
+- Quem foi removido ou teve o grupo apagado vê um aviso e o grupo some da lista
+
 ### v5.7 (em teste)
 
 - Grade só deste grupo também tem estágio, com horários próprios

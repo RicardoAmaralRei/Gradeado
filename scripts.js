@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=5.7';
+import{criarFluxograma}from'./fluxograma.js?v=5.8';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -263,7 +263,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=5.7').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=5.8').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -690,7 +690,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=5.7').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=5.8').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -882,7 +882,12 @@ function salvar(){
    if(mudouPerfil){b.set(doc(db,'usuarios',me),perfil);Object.keys(meusGrupos).forEach(g=>b.update(doc(db,'grupos',g,'membros',me),perfil))}
    return b.commit();
   }).then(()=>{if(mudouPerfil)perfilSalvo=JSON.stringify(perfil);st(fg?'Salvo só neste grupo.':gids.length?'Salvo na sua conta e nos grupos que usam a grade principal.':'Salvo na sua conta.')},
-   e=>st('Erro ao salvar: '+(e&&e.message||e),1));
+   async e=>{
+    // v5.8: se o dono removeu você de um grupo, a cópia para aquele grupo é recusada e o lote
+    // inteiro falha. Confere os grupos, tira os que não valem mais e grava de novo.
+    if(e&&e.code==='permission-denied'&&await verificarGrupos())return salvar();
+    st('Erro ao salvar: '+(e&&e.message||e),1);
+   });
   return;
  }
  const dado={nome:mine.nome,curso:mine.curso||'',materias:JSON.parse(JSON.stringify(mine.materias))};
@@ -1159,7 +1164,9 @@ async function apagarConta(bt){
 // infoGrupo: nome, dono, código e número de membros de cada grupo, para os cartões do hub.
 // grupoAtual: o grupo aberto (null = só a sua grade, sem comparação).
 let meusGrupos={},infoGrupo={},grupoAtual=null,pararMeusGrupos=null,pararMembros=null,pararGradesG=null;
-let membrosG={},gradesG={};
+let membrosG={},gradesG={},pararInfoG=null;
+// Data do Firestore (Timestamp) em milissegundos. Sem data (ainda gravando), vai para o fim.
+const tempo=t=>t&&typeof t.toMillis==='function'?t.toMillis():t&&t.seconds?t.seconds*1000:Number.MAX_SAFE_INTEGER;
 const semEst=ms=>(ms||[]).filter(m=>!m.est);
 // Código sem letras e números que se confundem (O e 0, I e 1), fácil de ditar.
 const ALFA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1170,8 +1177,8 @@ const avisar=t=>{if(carregou)st(t);else avisoPendente=t};
 const hMsg=(t,erro)=>{$('#hmsg').textContent=t;$('#hmsg').classList.toggle('erro',!!erro);if(t)st(t,erro)};
 
 function pararGrupos(){
- [pararMeusGrupos,pararMembros,pararGradesG].forEach(f=>f&&f());
- pararMeusGrupos=pararMembros=pararGradesG=null;meusGrupos={};infoGrupo={};grupoAtual=null;membrosG={};gradesG={};
+ [pararMeusGrupos,pararMembros,pararGradesG,pararInfoG].forEach(f=>f&&f());
+ pararMeusGrupos=pararMembros=pararGradesG=pararInfoG=null;meusGrupos={};infoGrupo={};grupoAtual=null;membrosG={};gradesG={};
 }
 function escutarMeusGrupos(){
  if(pararMeusGrupos)pararMeusGrupos();
@@ -1185,10 +1192,16 @@ function escutarMeusGrupos(){
 async function carregarInfo(g){
  try{
   const[gs,ms]=await Promise.all([getDoc(doc(db,'grupos',g)),getDocs(collection(db,'grupos',g,'membros'))]);
-  const x=gs.exists()?gs.data():{},nomes=[];ms.forEach(d=>nomes.push(String((d.data()||{}).nome||'')));
+  if(!gs.exists())return foiRemovido(g,true);
+  // Sem você na lista de membros, o dono te removeu (o banco real já recusaria a leitura).
+  let estou=false;ms.forEach(d=>{if(d.id===me)estou=true});if(!estou)return foiRemovido(g);
+  const x=gs.data()||{},nomes=[];ms.forEach(d=>nomes.push(String((d.data()||{}).nome||'')));
   infoGrupo[g]={nome:String(x.nome||(meusGrupos[g]||{}).nome||'Grupo'),dono:x.dono,codigo:String(x.codigo||''),membros:nomes};
   renderHub();if(g===grupoAtual)renderBarra();
- }catch(e){infoGrupo[g]={nome:(meusGrupos[g]||{}).nome,membros:[],erro:true};renderHub()}
+ }catch(e){
+  if(e&&e.code==='permission-denied')return foiRemovido(g);
+  infoGrupo[g]={nome:(meusGrupos[g]||{}).nome,membros:[],erro:true};renderHub();
+ }
 }
 function renderHub(){
  if($('#vh').hidden)return;
@@ -1222,7 +1235,8 @@ function renderBarra(){
  $('#gfontew').hidden=!g;$('#gfonte').value=g&&(meusGrupos[g]||{}).propria?'g':'p';
  const fg=!!fonteGrupo();
  document.body.classList.toggle('grade-grupo',fg);
- $('#gsair').title=i.dono===me?'Você criou este grupo. Apagar o grupo chega numa próxima versão':'Sai deste grupo. Sua grade continua na sua conta';
+ $('#ggerir').hidden=!g||i.dono!==me;
+ $('#gsair').title=i.dono===me?'Você é o dono: ao sair, o grupo passa para o membro mais antigo':'Sai deste grupo. Sua grade continua na sua conta';
 }
 $('#gvoltar').onclick=()=>telaHub(true);
 // ---------- Grade principal ou grade só deste grupo (v5.3, etapa 3) ----------
@@ -1274,9 +1288,21 @@ function escutarGrupo(){
  escutarGradesGrupo();
  if(!grupoAtual){todos={};if(me)todos[me]=mine;return}
  pararMembros=onSnapshot(collection(db,'grupos',grupoAtual,'membros'),s=>{
-  const n={};s.forEach(d=>{const x=d.data()||{};n[d.id]={nome:String(x.nome||''),curso:String(x.curso||'')}});
+  const n={};s.forEach(d=>{const x=d.data()||{};n[d.id]={nome:String(x.nome||''),curso:String(x.curso||''),entrou:tempo(x.entrou)}});
+  // Se você sumiu da lista, o dono te removeu.
+  if(me&&Object.keys(n).length&&!n[me])return foiRemovido(grupoAtual);
   membrosG=n;montarTodos();
- },e=>st('Erro ao ler os membros do grupo: '+(e&&e.message||e),1));
+  if(!$('#dlg').open||!$('#gerir'))return;renderGerir();
+ },e=>{if(e&&e.code==='permission-denied')return foiRemovido(grupoAtual);st('Erro ao ler os membros do grupo: '+(e&&e.message||e),1)});
+ // v5.8: nome, código e dono ao vivo, para todo mundo ver na hora quando o dono muda algo.
+ if(pararInfoG)pararInfoG();
+ const g=grupoAtual;
+ pararInfoG=onSnapshot(doc(db,'grupos',g),s=>{
+  if(!(s.exists&&s.exists()))return foiRemovido(g,true);
+  const x=s.data()||{},i=infoGrupo[g]=infoGrupo[g]||{membros:[]};
+  i.nome=String(x.nome||'Grupo');i.dono=x.dono;i.codigo=String(x.codigo||'');
+  if(g===grupoAtual)renderBarra();
+ },e=>{if(e&&e.code==='permission-denied')foiRemovido(g)});
 }
 function escutarGradesGrupo(){
  if(pararGradesG)pararGradesG();pararGradesG=null;gradesG={};
@@ -1352,7 +1378,15 @@ $('#gcopiar').onclick=()=>{
 let sairT=null;
 $('#gsair').onclick=async()=>{
  const g=grupoAtual,i=infoGrupo[g]||{};if(!g)return;
- if(i.dono===me)return st('Você criou este grupo, então não pode sair dele. Apagar ou passar o grupo para outra pessoa chega numa próxima versão.',1);
+ // Dono: se tem mais gente, o grupo passa para o membro mais antigo. Sozinho, sair apaga o grupo.
+ if(i.dono===me){
+  const prox=maisAntigo();
+  if(!prox)return caixa(`<h2>Sair e apagar o grupo?</h2><p>Você é o único membro de ${esc(i.nome||'')}. Sair apaga o grupo, e o código de convite para de funcionar.</p>
+   <div class="row"><button type="button" class="btn del" id="gapok">Sair e apagar o grupo</button><button type="button" class="btn" data-fechar>Cancelar</button></div>`);
+  return caixa(`<h2>Sair do grupo?</h2><p>Você é o dono. Ao sair, <b>${esc(membrosG[prox].nome||'')}</b>, o membro mais antigo, vira dono de ${esc(i.nome||'')}.</p>
+   <p class="dica">Para escolher outra pessoa, use "Gerenciar grupo" e "Tornar dono" antes de sair.</p>
+   <div class="row"><button type="button" class="btn del" id="gsdok">Sair e passar o grupo</button><button type="button" class="btn" data-fechar>Cancelar</button></div>`);
+ }
  const bt=$('#gsair');
  if(!sairT){bt.textContent='Confirmar: sair do grupo';bt.classList.add('del');sairT=setTimeout(()=>{sairT=null;bt.textContent='Sair do grupo';bt.classList.remove('del')},4000);return}
  clearTimeout(sairT);sairT=null;bt.textContent='Sair do grupo';bt.classList.remove('del');
@@ -1366,6 +1400,116 @@ $('#gsair').onclick=async()=>{
   st('Você saiu do grupo '+(i.nome||'')+'. Sua grade continua na sua conta.');
  }catch(e){st('Não foi possível sair: '+(e&&e.message||e),1)}
 };
+
+// ---------- Dono do grupo (v5.8, etapa 4) ----------
+// Renomear, trocar o código, tornar outra pessoa dono, remover membros e apagar o grupo.
+// Regra decidida pelo Ricardo: o dono pode passar o grupo antes de sair; se sair sem passar,
+// o membro mais antigo (pela data de entrada) vira dono. Sozinho, sair apaga o grupo.
+const maisAntigo=()=>Object.entries(membrosG).filter(([id])=>id!==me).sort((a,b)=>a[1].entrou-b[1].entrou).map(([id])=>id)[0]||null;
+// Removido pelo dono (ou grupo apagado): tira o grupo da sua lista e volta ao hub.
+async function foiRemovido(g,apagado){
+ if(!meusGrupos[g])return;
+ const nome=(infoGrupo[g]||meusGrupos[g]||{}).nome||'';
+ const b=writeBatch(db);b.delete(doc(db,'usuarios',me,'grupos',g));PERIODOS.forEach(p=>b.delete(doc(db,'usuarios',me,'grupos',g,'periodos',p)));
+ try{await b.commit()}catch{}
+ const eraPropria=g===grupoAtual&&!!(meusGrupos[g]||{}).propria;
+ delete meusGrupos[g];delete infoGrupo[g];
+ if(g===grupoAtual){grupoAtual=null;if(pararInfoG)pararInfoG();pararInfoG=null;escutarGrupo();if(eraPropria)escutar();telaHub(true)}else renderHub();
+ st(apagado?`O grupo ${nome} foi apagado pelo dono.`:`Você não faz mais parte do grupo ${nome}.`,1);
+}
+// Confere, ao falhar uma gravação, se algum grupo deixou de aceitar você. Devolve true se limpou algum.
+async function verificarGrupos(){
+ let limpou=false;
+ for(const g of Object.keys(meusGrupos)){
+  try{const s=await getDoc(doc(db,'grupos',g));if(!s.exists()){await foiRemovido(g,true);limpou=true}}
+  catch(e){if(e&&e.code==='permission-denied'){await foiRemovido(g);limpou=true}}
+ }
+ return limpou;
+}
+$('#ggerir').onclick=()=>{caixa('<div id="gerir"></div>');renderGerir()};
+function renderGerir(){
+ const g=grupoAtual,i=infoGrupo[g]||{},box=$('#gerir');if(!box||!g)return;
+ const lista=Object.entries(membrosG).sort((a,b)=>a[1].entrou-b[1].entrou);
+ box.innerHTML=`<h2>Gerenciar grupo</h2>
+  <label>Nome do grupo<input type="text" id="gnnome" maxlength="40" value="${esc(i.nome||'')}"></label>
+  <div class="row"><button type="button" class="btn" id="gnok">Salvar nome</button></div>
+  <h3>Código de convite</h3>
+  <p class="dica">Código atual: <code>${esc(i.codigo||'')}</code>. Gerar um novo faz o link e o código antigos pararem de funcionar. Quem já está no grupo continua.</p>
+  <div class="row"><button type="button" class="btn" id="gcnovo">Gerar código novo</button></div>
+  <h3>Membros (${lista.length})</h3>
+  <ul class="gmem">${lista.map(([id,m])=>`<li><span>${esc(m.nome||'Sem nome')}${id===me?' (você)':''}${id===i.dono?' <b class="tag">dono</b>':''}</span>
+   ${id===me?'':`<span class="row"><button type="button" class="btn" data-dono="${esc(id)}">Tornar dono</button><button type="button" class="btn gsair" data-rem="${esc(id)}">Remover</button></span>`}</li>`).join('')}</ul>
+  <p class="dica imsg" id="gmsg" aria-live="polite"></p>
+  <div class="row"><button type="button" class="btn gsair" id="gapagar">Apagar grupo</button><button type="button" class="btn" data-fechar>Fechar</button></div>`;
+}
+const gMsg=(t,erro)=>{const m=$('#gmsg');if(m){m.textContent=t;m.classList.toggle('erro',!!erro)}st(t,erro)};
+// Segundo clique confirma, no próprio botão (o texto muda por 4 s).
+function confirma(bt,texto){
+ if(bt.dataset.ok)return true;
+ const orig=bt.textContent;bt.dataset.ok='1';bt.textContent=texto;bt.classList.add('del');
+ setTimeout(()=>{if(bt.isConnected){delete bt.dataset.ok;bt.textContent=orig;bt.classList.remove('del')}},4000);
+ return false;
+}
+document.addEventListener('click',async e=>{
+ const t=e.target,g=grupoAtual,i=infoGrupo[g]||{};
+ if(!t.closest||!t.closest('#dlg')||!g)return;
+ try{
+  if(t.id==='gnok'){
+   const nome=$('#gnnome').value.trim().slice(0,40);if(!nome)return gMsg('O nome não pode ficar vazio.',1);
+   const b=writeBatch(db);
+   b.update(doc(db,'grupos',g),{nome});b.update(doc(db,'convites',i.codigo),{nome});
+   b.set(doc(db,'usuarios',me,'grupos',g),{nome,...(meusGrupos[g].propria?{propria:true}:{})});
+   await b.commit();meusGrupos[g].nome=nome;gMsg('Nome do grupo salvo.');
+  }else if(t.id==='gcnovo'){
+   if(!confirma(t,'Confirmar: o código antigo para de funcionar'))return;
+   let c='';for(let k=0;k<5&&!c;k++){const x=novoCodigo();if(!(await getDoc(doc(db,'convites',x))).exists())c=x}
+   if(!c)return gMsg('Não achei um código livre, tente de novo.',1);
+   const b=writeBatch(db);
+   b.update(doc(db,'grupos',g),{codigo:c});b.set(doc(db,'convites',c),{grupo:g,nome:i.nome||''});b.delete(doc(db,'convites',i.codigo));
+   await b.commit();i.codigo=c;renderGerir();renderBarra();gMsg('Código novo: '+c+'. Mande o convite de novo para quem ainda vai entrar.');
+  }else if(t.dataset.dono){
+   const u=t.dataset.dono,nomeU=(membrosG[u]||{}).nome||'';if(!confirma(t,'Confirmar: passar o grupo'))return;
+   await setDoc(doc(db,'grupos',g),{nome:i.nome,dono:u,codigo:i.codigo,criado:(await getDoc(doc(db,'grupos',g))).data().criado});
+   fecharCaixa();st(nomeU+' agora é dono do grupo. Você continua como membro.');
+  }else if(t.dataset.rem){
+   const u=t.dataset.rem,nomeU=(membrosG[u]||{}).nome||'';if(!confirma(t,'Confirmar: remover'))return;
+   const b=writeBatch(db);b.delete(doc(db,'grupos',g,'membros',u));PERIODOS.forEach(p=>b.delete(doc(db,'grupos',g,'periodos',p,'grades',u)));
+   await b.commit();gMsg(nomeU+' foi removido do grupo.');
+  }else if(t.id==='gapagar'||t.id==='gapok'){
+   if(t.id==='gapagar'&&!confirma(t,'Confirmar: apagar o grupo para todos'))return;
+   await apagarGrupo(g);
+  }else if(t.id==='gsdok'){
+   const prox=maisAntigo();if(!prox)return;
+   const nomeNovo=(membrosG[prox]||{}).nome||'',nomeG=i.nome||'';   // antes do lote: depois a lista muda
+   const s=await getDoc(doc(db,'grupos',g)),b=writeBatch(db);
+   b.set(doc(db,'grupos',g),{...s.data(),dono:prox});
+   b.delete(doc(db,'grupos',g,'membros',me));b.delete(doc(db,'usuarios',me,'grupos',g));
+   PERIODOS.forEach(p=>{b.delete(doc(db,'grupos',g,'periodos',p,'grades',me));b.delete(doc(db,'usuarios',me,'grupos',g,'periodos',p))});
+   await b.commit();
+   sairLocal(g);st(`Você saiu de ${nomeG}. ${nomeNovo} agora é dono do grupo.`);
+  }
+ }catch(err){gMsg('Não deu certo: '+(err&&err.message||err),1)}
+});
+// Apagar o grupo: apaga a grade de cada membro em cada período, os membros, o convite e o grupo,
+// num lote (até 500 gravações, que dá para grupos de cerca de 20 pessoas com todos os períodos).
+async function apagarGrupo(g){
+ const i=infoGrupo[g]||{},b=writeBatch(db);
+ const grades=await Promise.all(PERIODOS.map(p=>getDocs(collection(db,'grupos',g,'periodos',p,'grades'))));
+ grades.forEach((s,k)=>s.forEach(d=>b.delete(doc(db,'grupos',g,'periodos',PERIODOS[k],'grades',d.id))));
+ Object.keys(membrosG).forEach(u=>b.delete(doc(db,'grupos',g,'membros',u)));b.delete(doc(db,'grupos',g,'membros',me));
+ if(i.codigo)b.delete(doc(db,'convites',i.codigo));
+ b.delete(doc(db,'grupos',g));
+ b.delete(doc(db,'usuarios',me,'grupos',g));PERIODOS.forEach(p=>b.delete(doc(db,'usuarios',me,'grupos',g,'periodos',p)));
+ await b.commit();
+ sairLocal(g);st('O grupo '+(i.nome||'')+' foi apagado.');
+}
+// Depois de sair ou apagar: tira o grupo da tela e volta ao hub.
+function sairLocal(g){
+ const eraPropria=!!(meusGrupos[g]||{}).propria;
+ delete meusGrupos[g];delete infoGrupo[g];
+ if(pararInfoG)pararInfoG();pararInfoG=null;
+ grupoAtual=null;escutarGrupo();if(eraPropria)escutar();fecharCaixa();telaHub(true);
+}
 
 // ---------- Novidades, Como usar e Sugestões (v4.6) ----------
 // Novidades: lê as notas de versão direto do README do repositório, a mesma lista que já é
