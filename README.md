@@ -168,6 +168,10 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v5.2 (em teste)
+
+- Botões Fechar e Cancelar das caixas com fundo de botão
+
 ### v5.1 (em teste)
 
 - Prévia na grade: a matéria aparece tracejada antes de salvar, e em vermelho onde bate com outra aula

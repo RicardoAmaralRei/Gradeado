@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=5.1';
+import{criarFluxograma}from'./fluxograma.js?v=5.2';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -263,7 +263,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=5.1').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=5.2').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -423,7 +423,7 @@ $('#g2').addEventListener('click',e=>{
   ${cr?`<dt>Créditos</dt><dd>${fmtCr(cr)}</dd>`:''}<dt>Quem tem</dt><dd>${esc(quem.join(', '))}</dd></dl>
   ${choques.length?`<p class="dica erro">Bate com ${esc(choques.join(', '))} na sua grade.</p>`:''}
   ${dono===me||mesma?'<p class="dica">Essa turma já está na sua grade.</p>':minha?`<p class="dica">Você já tem ${esc(minha.nome)} em outro horário. Trocar mantém a sua cor e muda o professor e os horários.</p>`:''}
-  <div class="row">${dono===me||mesma?'':`<button type="button" class="btn pri" id="addok">${minha?'Trocar para estes horários':'Adicionar à minha grade'}</button>`}<button type="button" class="btn ghost" data-fechar>Fechar</button></div>`);
+  <div class="row">${dono===me||mesma?'':`<button type="button" class="btn pri" id="addok">${minha?'Trocar para estes horários':'Adicionar à minha grade'}</button>`}<button type="button" class="btn" data-fechar>Fechar</button></div>`);
 });
 document.addEventListener('click',e=>{
  if(e.target.id!=='addok'||!addSrc)return;
@@ -689,7 +689,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=5.1').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=5.2').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -970,14 +970,14 @@ $('#pren').onclick=()=>{
  if(!me)return st('Digite seu nome primeiro.',1);
  painelPerfil(`<label>Novo nome<input type="text" id="pnovo" maxlength="30" value="${esc(mine.nome)}"></label>
   <p class="dica">A grade de todos os períodos e o progresso do fluxograma passam para o nome novo. O nome antigo deixa de existir.</p>
-  <div class="row"><button type="button" class="btn pri" data-p="ren">Renomear</button><button type="button" class="btn ghost" data-p="x">Cancelar</button></div>`);
+  <div class="row"><button type="button" class="btn pri" data-p="ren">Renomear</button><button type="button" class="btn" data-p="x">Cancelar</button></div>`);
  $('#pnovo').focus();$('#pnovo').select();
 };
 $('#pdel').onclick=()=>{
  if(!me)return st('Digite seu nome primeiro.',1);
  painelPerfil(`<p><b>Apagar tudo de ${esc(mine.nome)}?</b></p>
   <p class="dica">Apaga a grade em todos os períodos e o progresso do fluxograma. Não dá para desfazer.</p>
-  <div class="row"><button type="button" class="btn del" data-p="del">Apagar</button><button type="button" class="btn ghost" data-p="x">Cancelar</button></div>`);
+  <div class="row"><button type="button" class="btn del" data-p="del">Apagar</button><button type="button" class="btn" data-p="x">Cancelar</button></div>`);
 };
 $('#perfil').onclick=async e=>{
  const a=e.target.dataset.p;if(!a)return;
@@ -1353,7 +1353,7 @@ function abrirSugestao(){
   <div class="row tipos"><label><input type="radio" name="stipo" value="sugestao" checked> Sugestão</label><label><input type="radio" name="stipo" value="erro"> Erro</label></div>
   <label>O que você quer contar?<textarea id="stexto" maxlength="2000" rows="6" placeholder="Se for um erro, diga o que você fez e o que apareceu"></textarea></label>
   <p class="dica imsg" id="smsg" aria-live="polite"></p>
-  <div class="row"><button type="button" class="btn pri" id="sok">Enviar</button><button type="button" class="btn ghost" data-fechar>Cancelar</button></div>`);
+  <div class="row"><button type="button" class="btn pri" id="sok">Enviar</button><button type="button" class="btn" data-fechar>Cancelar</button></div>`);
  $('#stexto').focus();
 }
 document.addEventListener('click',async e=>{
@@ -1374,7 +1374,7 @@ function abrirImportar(){caixa(`<h2>Importar grade antiga</h2>
  <label>Nome que você usava<input type="text" id="inome" maxlength="30" value="${esc(mine.nome)}"></label>
  <p class="dica">Copia a sua grade de todos os períodos e o progresso do fluxograma. Período que já tem matérias na conta não é alterado.</p>
  <p class="dica imsg" id="imsg" aria-live="polite"></p>
- <div class="row"><button type="button" class="btn pri" id="iok">Importar</button><button type="button" class="btn ghost" data-fechar>Cancelar</button></div>`);$('#itur').focus()}
+ <div class="row"><button type="button" class="btn pri" id="iok">Importar</button><button type="button" class="btn" data-fechar>Cancelar</button></div>`);$('#itur').focus()}
 document.addEventListener('click',async e=>{
  if(e.target.id!=='iok')return;
  // Mensagens aparecem dentro da caixa (a barra de status fica atrás do fundo escurecido) e na barra.

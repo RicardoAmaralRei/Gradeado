@@ -2,14 +2,14 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gradeado</title>
 <!-- "?v=" muda a cada versão para o navegador não usar CSS/JS antigos do cache. -->
-<link rel="stylesheet" href="styles.css?v=5.1">
+<link rel="stylesheet" href="styles.css?v=5.2">
 <!-- Ícone: SVG para abas de navegador, PNG 180px para a tela inicial do iPhone. -->
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=5.1">
-<link rel="apple-touch-icon" href="icon.png?v=5.1">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=5.2">
+<link rel="apple-touch-icon" href="icon.png?v=5.2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet"></head><body>
 <!-- Versão do site: somar 0.1 a cada mudança publicada.
      Ao mudar, trocar também os "?v=" dos links de styles.css, scripts.js e dos ícones. -->
-<header><div class="marca"><div><span class="ver">v5.1</span><h1><img class="logo" src="icon.svg?v=5.1" alt="">Gradeado</h1></div></div>
+<header><div class="marca"><div><span class="ver">v5.2</span><h1><img class="logo" src="icon.svg?v=5.2" alt="">Gradeado</h1></div></div>
 <div class="topo"><label class="per">Período<select id="per" title="Escolhe o período letivo. Cada período tem grades separadas" aria-label="Período"></select></label>
 <nav class="tabs"><button id="t1" aria-selected="true" title="Mostra e edita a sua grade">Minha grade</button><button id="t2" aria-selected="false" title="Sobrepõe as grades dos amigos para ver horários em comum">Comparar</button><button id="t3" aria-selected="false" title="Mostra o fluxograma do seu curso, o que você já concluiu e o que falta">Fluxograma</button></nav></div><button type="button" class="mbt" id="mbt" aria-label="Abrir o menu" aria-controls="menu" aria-expanded="false" title="Menu: conta, importar grade antiga e sair" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></header>
 <div id="st">Carregando...</div>
@@ -115,7 +115,7 @@
   <div id="icsbox" class="perfil" hidden>
    <p class="dica">As aulas se repetem toda semana entre estas datas. Confira o calendário acadêmico da UFRJ.</p>
    <div class="ics-datas"><label>Início das aulas<input type="date" id="icsini"></label><label>Fim das aulas<input type="date" id="icsfim"></label></div>
-   <div class="row"><button type="button" class="btn pri" id="icsok">Baixar arquivo .ics</button><button type="button" class="btn ghost" id="icsx">Cancelar</button></div>
+   <div class="row"><button type="button" class="btn pri" id="icsok">Baixar arquivo .ics</button><button type="button" class="btn" id="icsx">Cancelar</button></div>
   </div>
   <ul id="lista"></ul>
   <button type="button" class="btn" id="limpar" hidden title="Apaga todas as matérias desta grade (o estágio fica). Pede confirmação. Ctrl+Z desfaz">Remover todas as matérias</button>
@@ -148,5 +148,5 @@
 </section>
 </main>
 
-<script type="module" src="scripts.js?v=5.1"></script>
+<script type="module" src="scripts.js?v=5.2"></script>
 </body></html>
