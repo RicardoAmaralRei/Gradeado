@@ -168,6 +168,12 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v5.4 (em teste)
+
+- "Neste grupo" numa linha só, ao lado do seletor
+- Botão Importar grade atual no menu, ainda sem a leitura do PDF
+- Saiu a opção Importar grade antiga
+
 ### v5.3 (em teste)
 
 - Em cada grupo, escolher entre a grade principal ou uma grade só deste grupo

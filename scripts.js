@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=5.3';
+import{criarFluxograma}from'./fluxograma.js?v=5.4';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -263,7 +263,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=5.3').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=5.4').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -690,7 +690,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=5.3').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=5.4').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -1030,7 +1030,7 @@ $('#perfil').onclick=async e=>{
 // ---------- Conta e login (v4.2) ----------
 // Login com Google ou com e-mail e senha (Firebase Authentication). O uid da conta vira o "me":
 // as regras do Firestore só deixam cada uid ler e escrever usuarios/{uid}.
-let auth=null,dbAntigo=null,perfilSalvo='',avisoPendente='';   // aviso para mostrar depois que a grade recarregar
+let auth=null,perfilSalvo='',avisoPendente='';   // aviso para mostrar depois que a grade recarregar
 // Navegadores embutidos em apps (Instagram, Facebook, alguns WebViews do Android) não deixam o
 // Google fazer login. Nesses, a tela sugere abrir no navegador ou usar e-mail e senha.
 const embutido=/FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(navigator.userAgent);
@@ -1049,11 +1049,6 @@ function telaLogin(mostrar){
 }
 function iniciarConta(app){
  auth=getAuth(app);auth.languageCode='pt';
- // As grades antigas (links com ?t=) estão no projeto oficial. No teste, a importação lê de lá
- // por uma segunda conexão, só leitura (as regras antigas já deixam qualquer um ler), e grava
- // na conta do projeto de teste. Assim dá para testar a importação com a grade real sem
- // mexer em nada do oficial.
- dbAntigo=OFICIAL?db:getFirestore(initializeApp(CFG_OFICIAL,'oficial'));
  // Modo conta: sem comparação até os grupos (etapa 2); o nome vira só o nome de exibição.
  $('#t2').hidden=true;$('.perfil-bt').hidden=true;   // Comparar volta a aparecer dentro de um grupo
 $('#ics').hidden=true;   // exportar fica no menu   // renomear e apagar ficam no menu, em Minha conta
@@ -1124,7 +1119,7 @@ $('#menu').onclick=e=>{
  const m=e.target.dataset.m;if(!m)return;
  fecharMenu();
  if(m==='conta')verConta();
- else if(m==='imp')abrirImportar();
+ else if(m==='atual')abrirGradeAtual();
  else if(m==='ics'){aba(1);$('#ics').onclick();$('#icsbox').scrollIntoView({behavior:'smooth',block:'center'})}
  else if(m==='grupos')telaHub(true);
  else if(m==='novidades')abrirNovidades();
@@ -1152,10 +1147,6 @@ async function apagarConta(bt){
  }catch(err){bt.disabled=false;st('Não foi possível apagar: '+(err&&err.message||err),1)}
 }
 
-// ---------- Importar a grade antiga (v4.2) ----------
-// Copia o que a pessoa tinha no modo antigo (código da turma + nome) para a conta: a grade de
-// cada período e o progresso do fluxograma. Não sobrescreve nada: período que já tem matérias
-// na conta fica como está, e o progresso só vem se a conta ainda não tiver um.
 // ---------- Grupos e hub (v4.8, etapa 2) ----------
 // meusGrupos: os grupos da conta (usuarios/{uid}/grupos), atualizados ao vivo.
 // infoGrupo: nome, dono, código e número de membros de cada grupo, para os cartões do hub.
@@ -1393,7 +1384,7 @@ function abrirAjuda(){
   <li><b>Fluxograma:</b> escolha o seu currículo ou importe o histórico em PDF do SIGA. Clique numa disciplina para ver o que ela exige e o que libera.</li>
   <li><b>Agenda:</b> no menu, "Exportar para agenda" gera um arquivo para o Google Agenda ou o calendário do celular.</li>
   <li><b>Grupos:</b> em "Meus grupos", crie um grupo e mande o convite, ou entre com o código que recebeu. Dentro do grupo, a aba Comparar mostra onde os horários batem.</li>
-  <li><b>Grade antiga:</b> se você usava o link com ?t=, use "Importar grade antiga" no menu, com o código da turma e o seu nome.</li>
+  <li><b>Chegou no meio do período?</b> Em breve, "Importar grade atual" no menu vai montar a sua grade a partir de um PDF do SIGA.</li>
  </ol><p class="dica">O estágio e o fluxograma nunca aparecem para o grupo.</p><div class="row"><button type="button" class="btn" data-fechar>Fechar</button></div>`);
 }
 // Sugestões e erros vão para a coleção "sugestoes" do Firestore, que só aceita criar (ninguém
@@ -1418,47 +1409,16 @@ document.addEventListener('click',async e=>{
  }catch(err){e.target.disabled=false;msg('Não foi possível enviar: '+(err&&err.message||err),1)}
 });
 
-const stGeral=(...a)=>st(...a);
-function abrirImportar(){caixa(`<h2>Importar grade antiga</h2>
- <label>Código da turma<input type="text" id="itur" maxlength="40" placeholder="O que vem depois de ?t= no link antigo"></label>
- <label>Nome que você usava<input type="text" id="inome" maxlength="30" value="${esc(mine.nome)}"></label>
- <p class="dica">Copia a sua grade de todos os períodos e o progresso do fluxograma. Período que já tem matérias na conta não é alterado.</p>
- <p class="dica imsg" id="imsg" aria-live="polite"></p>
- <div class="row"><button type="button" class="btn pri" id="iok">Importar</button><button type="button" class="btn" data-fechar>Cancelar</button></div>`);$('#itur').focus()}
-document.addEventListener('click',async e=>{
- if(e.target.id!=='iok')return;
- // Mensagens aparecem dentro da caixa (a barra de status fica atrás do fundo escurecido) e na barra.
- const st=(t,erro)=>{const m=$('#imsg');if(m){m.textContent=t;m.classList.toggle('erro',!!erro)}stGeral(t,erro)};
- const t=$('#itur').value.trim(),id=slug($('#inome').value);
- if(!t||!id)return st('Preencha o código da turma e o nome.',1);
- e.target.disabled=true;st('Procurando a grade antiga...');
- try{
-  const de=p=>p===LEGADO?['turmas',t,'grades',id]:['turmas',t,'periodos',p,'grades',id];
-  const velhos=await Promise.all(PERIODOS.map(p=>getDoc(doc(dbAntigo,...de(p)))));
-  const meus=await Promise.all(PERIODOS.map(p=>getDoc(doc(db,'usuarios',me,'periodos',p))));
-  const aluno=await getDoc(doc(dbAntigo,'turmas',t,'alunos',id)),meuAluno=await getDoc(alunoRef());
-  const b=writeBatch(db);let n=0,pulados=[],perfil=null;
-  PERIODOS.forEach((p,i)=>{
-   if(!velhos[i].exists())return;
-   const x=velhos[i].data()||{},ms=Array.isArray(x.materias)?x.materias:[];
-   if(!perfil&&x.curso)perfil=x.curso;
-   if(!ms.length)return;
-   const tem=meus[i].exists()&&((meus[i].data()||{}).materias||[]).length;
-   if(tem){pulados.push(p);return}
-   b.set(doc(db,'usuarios',me,'periodos',p),{materias:ms});n++;
-   // v4.8: os grupos também recebem a grade importada, sem esperar a próxima gravação.
-   Object.keys(meusGrupos).filter(g=>!meusGrupos[g].propria).forEach(g=>b.set(doc(db,'grupos',g,'periodos',p,'grades',me),{materias:semEst(ms)}));
-  });
-  let prog=false;
-  if(aluno.exists()&&!meuAluno.exists()){b.set(alunoRef(),aluno.data());prog=true}
-  if(!n&&!prog){e.target.disabled=false;return st(pulados.length?'Nada importado: os períodos '+pulados.join(', ')+' já têm matérias na conta.':'Não achei grade com esse código e esse nome. Confira os dois.',1)}
-  if(perfil&&!mine.curso){mine.curso=perfil;$('#curso').value=perfil;b.set(doc(db,'usuarios',me),{nome:mine.nome,curso:perfil});perfilSalvo=JSON.stringify({nome:mine.nome,curso:perfil})}
-  await b.commit();
-  fecharCaixa();
-  avisoPendente=(`Importado: ${n} período${n===1?'':'s'}${prog?' e o progresso do fluxograma':''}.`+(pulados.length?' Ficaram como estavam, por já terem matérias: '+pulados.join(', ')+'.':''));
-  st(avisoPendente);escutar();flux.reiniciar();escutarAluno();
- }catch(err){e.target.disabled=false;st('Não foi possível importar: '+(err&&err.message||err),1)}
-});
+// ---------- Importar grade atual (v5.4) ----------
+// Para quem chega no meio do período: um PDF do SIGA monta a grade do período atual na aba
+// Minha grade. Por enquanto só o botão existe; a leitura do PDF entra quando o Ricardo mandar
+// um exemplo do documento.
+function abrirGradeAtual(){
+ caixa(`<h2>Importar grade atual</h2>
+  <p>Envie o PDF do SIGA com as disciplinas em que você está inscrito, e o site monta a sua grade deste período.</p>
+  <p class="dica">Em breve. Essa opção ainda está sendo preparada.</p>
+  <div class="row"><button type="button" class="btn pri" disabled title="Ainda não disponível">Escolher PDF</button><button type="button" class="btn" data-fechar>Fechar</button></div>`);
+}
 
 function iniciar(){
  abrirForm();renderMinha();

@@ -329,6 +329,6 @@ body.em-hub .topo{display:none}
 #g2 .bl{cursor:pointer}
 #g2 .bl:hover{filter:brightness(1.12)}
 /* v5.3: seletor da grade usada no grupo */
-.gfonte{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.gfonte{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);white-space:nowrap}   /* v5.4: "Neste grupo" numa linha só */
 .gfonte select{min-height:36px;padding:4px 8px}
 .gfonte[hidden]{display:none}
