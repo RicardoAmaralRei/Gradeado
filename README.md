@@ -168,6 +168,12 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v5.1 (em teste)
+
+- Prévia na grade: a matéria aparece tracejada antes de salvar, e em vermelho onde bate com outra aula
+- Passar o mouse numa sugestão mostra onde ela ficaria na grade
+- Na comparação, clicar numa matéria permite colocá-la na sua grade ou trocar para aqueles horários
+
 ### v5.0 (em teste)
 
 - Botão Remover todas as matérias com fundo de botão, igual ao Editar

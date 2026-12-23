@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=5.0';
+import{criarFluxograma}from'./fluxograma.js?v=5.1';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -209,6 +209,7 @@ function conflitos(p,d){
 // ---------- Aba "Minha grade" ----------
 function renderMinha(){
  grade($('#g1'),[mine],null,true);
+ desenharPreview();
  renderCarga();
  const ms=mine.materias.filter(m=>!m.est);
  $('#limpar').hidden=!ms.length;
@@ -237,6 +238,7 @@ function linhaHorario(a={dia:1,ini:'08:00',fim:'10:00'},alvo='#fa'){
 }
 
 function renderCores(){
+ setTimeout(desenharPreview);   // a prévia usa a cor escolhida
  $('#fc').innerHTML=CORES.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Cor ${c}" title="Usar esta cor" aria-pressed="${c===corSel}"></button>`).join('')+`<input type="color" id="fcc" value="${corSel}" aria-label="Outra cor" title="Escolher outra cor">`;
 }
 
@@ -261,7 +263,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=5.0').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=5.1').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -290,6 +292,8 @@ function periodoDoCatalogo(d){
 // neste período e depois as do catálogo do SIGA, uma linha por turma.
 // Escolher uma preenche o formulário inteiro, o que faz os blocos se juntarem na comparação.
 let sugs=[],sugI=-1,codSel='';
+// v5.1: sugestão que está sob o mouse ou o teclado, mostrada como prévia na grade.
+let prevSug=null;
 const ordenar=l=>l.slice().sort((a,b)=>a.dia-b.dia||toMin(a.ini)-toMin(b.ini));
 function montarSugs(q){
  q=norm(q);const qc=q.replace(/\s/g,'');
@@ -355,6 +359,7 @@ $('#fn').oninput=()=>{codSel='';mostrarSugs(true)};
 function crForm(){
  const aulas=[...$('#fa').children].map(r=>{const[s,i,f]=r.querySelectorAll('select');return{dia:+s.value,ini:i.value,fim:f.value}});
  const i=$('#fn').value.trim()?crInfo({cod:codSel,nome:$('#fn').value,aulas}):null;
+ desenharPreview();
  $('#fcr').textContent=!i?'':i.est?`Créditos: ~${numBr(i.v)} (matéria fora do SIGA, contada pelas ${numBr(i.v)}h semanais)`:`Créditos: ${numBr(i.v)} (SIGA)`;
 }
 $('#f').addEventListener('input',crForm);$('#f').addEventListener('change',crForm);
@@ -364,15 +369,82 @@ $('#fn').onfocus=()=>mostrarSugs(false);
 $('#fn').onblur=()=>setTimeout(()=>{$('#sug').hidden=true},150);
 // mousedown com preventDefault: o campo não perde o foco antes de escolher.
 $('#sug').onmousedown=e=>{const li=e.target.closest('li');if(li){e.preventDefault();escolherSug(+li.dataset.i)}};
+// Passar o mouse numa sugestão mostra como ela ficaria na grade, antes de escolher.
+$('#sug').addEventListener('mouseover',e=>{const li=e.target.closest('li[data-i]');const x=li?sugs[+li.dataset.i]:null;if(x!==prevSug){prevSug=x;desenharPreview()}});
+$('#sug').addEventListener('mouseleave',()=>{prevSug=null;desenharPreview()});
+$('#fn').addEventListener('blur',()=>{prevSug=null;setTimeout(desenharPreview,150)});
+
+// ---------- Prévia na grade (v5.1) ----------
+// Blocos transparentes, de borda tracejada, mostram onde a matéria ficaria antes de salvar:
+// a sugestão sob o mouse, ou o que está preenchido no formulário de matéria nova. Uma aula
+// que bateria com outra fica com a borda vermelha. A prévia não é clicável (não atrapalha
+// arrastar as aulas de verdade) e some ao salvar ou limpar o formulário.
+const aulasForm=()=>[...$('#fa').children].map(r=>{const[s,i,f]=r.querySelectorAll('select');return{dia:+s.value,ini:i.value,fim:f.value}});
+function desenharPreview(){
+ const g=$('#g1');if(!g)return;
+ g.querySelectorAll('.prev').forEach(x=>x.remove());
+ let p=null;
+ if(prevSug&&!$('#sug').hidden)p={nome:prevSug.nome,cor:prevSug.tipo==='amigo'?cor(prevSug.cor):corSel,aulas:prevSug.aulas||[]};
+ else if(!editando&&$('#fn').value.trim())p={nome:$('#fn').value.trim(),cor:corSel,aulas:aulasForm()};
+ if(!p||!p.aulas.length)return;
+ const cols=g.querySelectorAll('.col');
+ for(const a of p.aulas){
+  const i=toMin(a.ini),f=toMin(a.fim);if(!(f>i)||!cols[a.dia])continue;
+  const choque=mine.materias.some(m=>(m.aulas||[]).some(b=>+b.dia===+a.dia&&toMin(b.ini)<f&&toMin(b.fim)>i));
+  const d=document.createElement('div');
+  d.className='bl prev'+(choque?' pchoque':'');
+  // Com choque, a prévia fica na metade direita da coluna, para a aula que já existe continuar legível.
+  d.style.cssText=`top:${y(i)}px;height:${y(f)-y(i)-2}px;left:${choque?'50%':'2px'};width:calc(${choque?50:100}% - 4px);background-color:${cor(p.cor)}`;
+  d.innerHTML=`<b>${esc(p.nome)}</b><small>Prévia ${hhmm(i)}–${hhmm(f)}${choque?' · bate com outra aula':''}</small>`;
+  cols[a.dia].append(d);
+ }
+}
+
+// ---------- Adicionar da comparação (v5.1) ----------
+// Clicar numa matéria na aba Comparar abre uma caixa com os horários e a opção de colocar na sua
+// grade. Se você já tem a matéria (mesmo código ou mesmo nome), a opção vira trocar para os
+// horários dessa turma, sem duplicar créditos.
+let addSrc=null;
+$('#g2').addEventListener('click',e=>{
+ const b=e.target.closest('.bl');if(!b)return;
+ let src=null,dono=null;
+ for(const[id,p]of Object.entries(todos))for(const m of p.materias||[])if(m.id===b.dataset.m){src=m;dono=id}
+ if(!src)return;
+ const chave=m=>norm(m.nome)+'|'+(m.aulas||[]).map(a=>a.dia+a.ini+a.fim).sort().join(',');
+ const quem=Object.entries(todos).filter(([,p])=>(p.materias||[]).some(m=>chave(m)===chave(src))).map(([id,p])=>id===me?'você':p.nome);
+ const minha=mine.materias.find(m=>!m.est&&((src.cod&&m.cod===src.cod)||norm(m.nome)===norm(src.nome)));
+ const mesma=minha&&chave(minha)===chave(src);
+ const choques=[...new Set(mine.materias.filter(m=>m!==minha&&(m.aulas||[]).some(a=>(src.aulas||[]).some(b=>+a.dia===+b.dia&&toMin(a.ini)<toMin(b.fim)&&toMin(a.fim)>toMin(b.ini)))).map(m=>m.nome))];
+ const cr=crInfo(src);
+ addSrc={src,minha};
+ caixa(`<h2>${src.cod?esc(src.cod)+' · ':''}${esc(src.nome)}</h2>
+  <dl class="dados">${src.prof?`<dt>Professor</dt><dd>${esc(src.prof)}</dd>`:''}
+  <dt>Horários</dt><dd>${(src.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')||'Sem horário'}</dd>
+  ${cr?`<dt>Créditos</dt><dd>${fmtCr(cr)}</dd>`:''}<dt>Quem tem</dt><dd>${esc(quem.join(', '))}</dd></dl>
+  ${choques.length?`<p class="dica erro">Bate com ${esc(choques.join(', '))} na sua grade.</p>`:''}
+  ${dono===me||mesma?'<p class="dica">Essa turma já está na sua grade.</p>':minha?`<p class="dica">Você já tem ${esc(minha.nome)} em outro horário. Trocar mantém a sua cor e muda o professor e os horários.</p>`:''}
+  <div class="row">${dono===me||mesma?'':`<button type="button" class="btn pri" id="addok">${minha?'Trocar para estes horários':'Adicionar à minha grade'}</button>`}<button type="button" class="btn ghost" data-fechar>Fechar</button></div>`);
+});
+document.addEventListener('click',e=>{
+ if(e.target.id!=='addok'||!addSrc)return;
+ const{src,minha}=addSrc;addSrc=null;
+ guardar();
+ const aulas=JSON.parse(JSON.stringify(src.aulas||[]));
+ if(minha){minha.aulas=aulas;minha.prof=src.prof||'';if(src.cod&&!minha.cod)minha.cod=src.cod}
+ else mine.materias.push({id:uid(),nome:src.nome,cod:src.cod||'',prof:src.prof||'',cor:src.cor||CORES[0],aulas});
+ fecharCaixa();salvar();renderComparar();
+ st((minha?'Horários de '+src.nome+' trocados':src.nome+' adicionada à sua grade')+'. Ctrl+Z desfaz na aba Minha grade.');
+});
 $('#fn').onkeydown=e=>{
  if($('#sug').hidden||!sugs.length)return;
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
   e.preventDefault();sugI=(sugI+(e.key==='ArrowDown'?1:-1)+sugs.length)%sugs.length;
   const lis=[...$('#sug').querySelectorAll('li[data-i]')];  // ignora a linha de aviso
   lis.forEach((li,i)=>li.setAttribute('aria-selected',i===sugI));
+  prevSug=sugs[sugI]||null;desenharPreview();
   lis[sugI].scrollIntoView({block:'nearest'});
  }else if(e.key==='Enter'&&sugI>=0){e.preventDefault();escolherSug(sugI)}
- else if(e.key==='Escape'){$('#sug').hidden=true;e.stopPropagation()}
+ else if(e.key==='Escape'){$('#sug').hidden=true;prevSug=null;desenharPreview();e.stopPropagation()}
 };
 
 $('#undo').onclick=desfazer;$('#redo').onclick=refazer;
@@ -617,7 +689,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=5.0').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=5.1').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.

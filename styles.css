@@ -322,3 +322,9 @@ body.em-hub .topo{display:none}
    diferente do cinza do "Copiar convite" para não parecer a mesma ação. */
 .gbar .gvoltar{display:inline-flex;align-items:center;gap:4px;background:transparent;border:1.5px solid var(--acc);color:var(--acc);padding-left:8px}
 .gbar .gvoltar:hover,.gbar .gvoltar:focus-visible{background:rgba(43,179,163,.14)}
+/* v5.1: prévia na grade (antes de salvar) e matérias clicáveis na comparação */
+.bl.prev{opacity:.8;border:2px dashed #fff;pointer-events:none;z-index:3}
+.bl.prev small{display:block}
+.bl.prev.pchoque{border-color:var(--bad);opacity:.9}
+#g2 .bl{cursor:pointer}
+#g2 .bl:hover{filter:brightness(1.12)}
