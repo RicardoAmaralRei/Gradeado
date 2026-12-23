@@ -116,7 +116,7 @@ await teste('links antigos continuam lendo e gravando', async () => {
   await assertSucceeds(getDoc(doc(anon, 'turmas/t1/grades/ricardo')));
 });
 await teste('sugestão: quem tem conta envia, ninguém lê', async () => {
-  await assertSucceeds(addDoc(collection(ana, 'sugestoes'), { tipo: 'erro', texto: 'Teste', uid: 'ana', nome: 'Ana', versao: 'v4.8', quando: serverTimestamp(), navegador: 'x' }));
+  await assertSucceeds(addDoc(collection(ana, 'sugestoes'), { tipo: 'erro', texto: 'Teste', uid: 'ana', nome: 'Ana', versao: 'v5.9 alpha', quando: serverTimestamp(), navegador: 'x' }));
   await assertFails(getDocs(collection(ana, 'sugestoes')));
   await assertFails(addDoc(collection(anon, 'sugestoes'), { tipo: 'erro', texto: 'Teste', uid: 'x', nome: 'X', versao: 'v4.8', quando: serverTimestamp(), navegador: 'x' }));
 });

@@ -218,7 +218,7 @@ service cloud.firestore {
         && request.resource.data.nome is string
         && request.resource.data.nome.size() <= 30
         && request.resource.data.versao is string
-        && request.resource.data.versao.size() <= 10
+        && request.resource.data.versao.size() <= 20   // v5.9: cabe "v5.10 alpha"
         && request.resource.data.quando == request.time
         && request.resource.data.navegador is string
         && request.resource.data.navegador.size() <= 200;

@@ -25,6 +25,10 @@
   <text x="190" y="168" font-family="Figtree, Segoe UI, Helvetica, Arial, sans-serif" font-size="78" font-weight="800" fill="#06221d">Gradeado</text>
   <text x="72" y="248" font-family="Figtree, Segoe UI, Helvetica, Arial, sans-serif" font-size="27" font-weight="600" fill="#06221d" opacity="0.85">Compare horários com a turma.</text>
   <text x="72" y="288" font-family="Figtree, Segoe UI, Helvetica, Arial, sans-serif" font-size="27" font-weight="600" fill="#06221d" opacity="0.85">Acompanhe o curso no fluxograma.</text>
+  <!-- Status do projeto: ainda em alpha, antes da divulgação. Trocar aqui quando mudar. -->
+  <rect x="72" y="314" width="392" height="38" rx="19" fill="#06221d"/>
+  <circle cx="96" cy="333" r="6" fill="#f3c74d"/>
+  <text x="112" y="340" font-family="Figtree, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="800" fill="#f3c74d" letter-spacing="1.5">ALPHA · EM DESENVOLVIMENTO</text>
 
   <!-- Mini grade semanal -->
   <g transform="translate(700,46)">

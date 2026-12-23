@@ -4,7 +4,8 @@
 
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-2bb3a3?style=for-the-badge" alt="Site no ar"></a>
-  <img src="https://img.shields.io/badge/vers%C3%A3o-4.1-11806f?style=for-the-badge" alt="Versão 4.1">
+  <img src="https://img.shields.io/badge/status-alpha%2C%20em%20desenvolvimento-f3c74d?style=for-the-badge" alt="Status: alpha, em desenvolvimento">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-5.9%20alpha-11806f?style=for-the-badge" alt="Versão 5.9 alpha">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -167,6 +168,11 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 ## Notas de versão
 
 Da mais nova para a mais antiga.
+
+### v5.9 alpha (em teste)
+
+- Versão com a marca "alpha" no site, porque o projeto ainda não foi divulgado
+- Status do projeto no banner e num selo no topo do README
 
 ### v5.8 (em teste)
 
