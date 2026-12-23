@@ -101,12 +101,21 @@ service cloud.firestore {
     // regra confere com o código do grupo. getAfter/existsAfter enxergam o estado depois da
     // gravação em lote, então criar o grupo e entrar nele cabem num único lote.
     match /grupos/{gid} {
+      function grupoAntes() {
+        return get(/databases/$(database)/documents/grupos/$(gid)).data;
+      }
       function grupoDepois() {
         return getAfter(/databases/$(database)/documents/grupos/$(gid)).data;
+      }
+      function existeDepois() {
+        return existsAfter(/databases/$(database)/documents/grupos/$(gid));
       }
       function membro() {
         return request.auth != null
           && exists(/databases/$(database)/documents/grupos/$(gid)/membros/$(request.auth.uid));
+      }
+      function ehDono() {
+        return request.auth != null && grupoAntes().dono == request.auth.uid;
       }
       allow read: if membro();
       allow create: if request.auth != null
@@ -118,27 +127,47 @@ service cloud.firestore {
         && request.resource.data.codigo is string
         && request.resource.data.codigo.size() == 6
         && request.resource.data.criado == request.time;
-      // Renomear, trocar o código e apagar o grupo ficam para a etapa 4.
-      allow update, delete: if false;
+      // v5.8 (etapa 4): só o dono muda o grupo. Pode renomear, trocar o código (o convite novo
+      // precisa ser criado no mesmo lote) e passar o grupo para outra pessoa, que já tem que ser
+      // membro. A data de criação não muda.
+      allow update: if request.auth != null && resource.data.dono == request.auth.uid
+        && request.resource.data.keys().hasOnly(['nome', 'dono', 'codigo', 'criado'])
+        && request.resource.data.criado == resource.data.criado
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() >= 1
+        && request.resource.data.nome.size() <= 40
+        && request.resource.data.codigo is string
+        && request.resource.data.codigo.size() == 6
+        && (request.resource.data.dono == resource.data.dono
+            || exists(/databases/$(database)/documents/grupos/$(gid)/membros/$(request.resource.data.dono)))
+        && (request.resource.data.codigo == resource.data.codigo
+            || existsAfter(/databases/$(database)/documents/convites/$(request.resource.data.codigo)));
+      // Apagar o grupo: só o dono (o site apaga membros, grades e o convite no mesmo lote).
+      allow delete: if request.auth != null && resource.data.dono == request.auth.uid;
 
       match /membros/{u} {
-        function membroValido() {
+        function camposMembro() {
           return request.resource.data.keys().hasOnly(['nome', 'curso', 'codigo', 'entrou'])
             && request.resource.data.nome is string
             && request.resource.data.nome.size() <= 30
             && request.resource.data.curso is string
-            && request.resource.data.curso.size() <= 60
-            && request.resource.data.codigo == grupoDepois().codigo;
+            && request.resource.data.curso.size() <= 60;
         }
         allow read: if membro();
+        // Entrar: com o código atual do grupo.
         allow create: if request.auth != null && request.auth.uid == u
-          && membroValido() && request.resource.data.entrou == request.time;
-        // Atualizar nome e curso: o código e a data de entrada não mudam.
+          && camposMembro() && request.resource.data.codigo == grupoDepois().codigo
+          && request.resource.data.entrou == request.time;
+        // Atualizar nome e curso: o código usado para entrar e a data de entrada não mudam
+        // (assim quem entrou antes de o dono trocar o código continua conseguindo atualizar).
         allow update: if request.auth != null && request.auth.uid == u
-          && membroValido() && request.resource.data.entrou == resource.data.entrou;
-        // Sair do grupo. O dono não sai (o grupo ficaria sem dono): apagar o grupo vem na etapa 4.
-        allow delete: if request.auth != null && request.auth.uid == u
-          && get(/databases/$(database)/documents/grupos/$(gid)).data.dono != u;
+          && camposMembro() && request.resource.data.codigo == resource.data.codigo
+          && request.resource.data.entrou == resource.data.entrou;
+        // Sair: qualquer membro sai. O dono só sai se, no mesmo lote, o grupo passar para outra
+        // pessoa ou for apagado, para nunca ficar grupo sem dono. O dono também remove membros.
+        allow delete: if request.auth != null && (
+          (request.auth.uid == u && (!existeDepois() || grupoDepois().dono != u))
+          || (ehDono() && u != request.auth.uid));
       }
 
       match /periodos/{p}/grades/{u} {
@@ -148,20 +177,33 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['materias'])
           && request.resource.data.materias is list
           && request.resource.data.materias.size() <= 40;
-        // Apagar a própria cópia, por exemplo ao sair do grupo (no mesmo lote que apaga o membro).
-        allow delete: if request.auth != null && request.auth.uid == u;
+        // Apagar: a própria cópia (ao sair) ou, para o dono, a de quem ele remove ou do grupo apagado.
+        allow delete: if request.auth != null && (request.auth.uid == u || ehDono());
       }
     }
 
     match /convites/{cod} {
+      function donoDe(g) {
+        return getAfter(/databases/$(database)/documents/grupos/$(g)).data.dono == request.auth.uid;
+      }
       allow get: if request.auth != null;
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['grupo', 'nome'])
         && request.resource.data.grupo is string
         && request.resource.data.nome is string
         && request.resource.data.nome.size() <= 40
-        && getAfter(/databases/$(database)/documents/grupos/$(request.resource.data.grupo)).data.dono == request.auth.uid
+        && donoDe(request.resource.data.grupo)
         && getAfter(/databases/$(database)/documents/grupos/$(request.resource.data.grupo)).data.codigo == cod;
+      // v5.8: o dono atualiza o nome do grupo no convite e apaga o convite antigo ao trocar o
+      // código ou apagar o grupo (o get vê o grupo como estava antes do lote).
+      allow update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['grupo', 'nome'])
+        && request.resource.data.grupo == resource.data.grupo
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() <= 40
+        && donoDe(resource.data.grupo);
+      allow delete: if request.auth != null
+        && get(/databases/$(database)/documents/grupos/$(resource.data.grupo)).data.dono == request.auth.uid;
     }
 
     // v4.6: sugestões e erros enviados pelo menu. Quem tem conta só consegue criar, com o

@@ -100,7 +100,7 @@ await teste('membro atualiza o próprio nome no grupo', async () => {
   const s = await getDoc(doc(bia, 'grupos/g1/membros/bia'));
   await assertSucceeds(setDoc(doc(bia, 'grupos/g1/membros/bia'), { ...s.data(), nome: 'Beatriz' }));
 });
-await teste('o dono não sai do próprio grupo', () => assertFails(deleteDoc(doc(ana, 'grupos/g1/membros/ana'))));
+await teste('o dono não sai sem passar o grupo', () => assertFails(deleteDoc(doc(ana, 'grupos/g1/membros/ana'))));
 await teste('membro sai do grupo e leva a própria cópia', async () => {
   const b = writeBatch(bia);
   b.delete(doc(bia, 'grupos/g1/membros/bia'));
@@ -120,6 +120,72 @@ await teste('sugestão: quem tem conta envia, ninguém lê', async () => {
   await assertFails(getDocs(collection(ana, 'sugestoes')));
   await assertFails(addDoc(collection(anon, 'sugestoes'), { tipo: 'erro', texto: 'Teste', uid: 'x', nome: 'X', versao: 'v4.8', quando: serverTimestamp(), navegador: 'x' }));
 });
+
+// ---------- Etapa 4: dono gerencia o grupo ----------
+const cris = env.authenticatedContext('cris').firestore();
+async function entrar(db, u, gid, codigo) {
+  const b = writeBatch(db);
+  b.set(doc(db, `grupos/${gid}/membros/${u}`), { nome: u, curso: '', codigo, entrou: serverTimestamp() });
+  b.set(doc(db, `grupos/${gid}/periodos/2027.1/grades/${u}`), { materias: [] });
+  return b.commit();
+}
+await teste('prepara grupo g5 com três pessoas', async () => {
+  await assertSucceeds(criarGrupo(ana, 'g5', 'GGG555', 'ana'));
+  await assertSucceeds(entrar(bia, 'bia', 'g5', 'GGG555'));
+  await assertSucceeds(entrar(cris, 'cris', 'g5', 'GGG555'));
+});
+async function trocarCodigo(db, novo, antigo) {
+  const s = await getDoc(doc(db, 'grupos/g5'));
+  const b = writeBatch(db);
+  b.set(doc(db, 'grupos/g5'), { ...s.data(), nome: 'Turma nova', codigo: novo });
+  b.set(doc(db, 'convites', novo), { grupo: 'g5', nome: 'Turma nova' });
+  b.delete(doc(db, 'convites', antigo));
+  return b.commit();
+}
+await teste('membro não renomeia nem troca o código', () => assertFails(trocarCodigo(bia, 'BBB222', 'GGG555')));
+await teste('dono renomeia e troca o código', () => assertSucceeds(trocarCodigo(ana, 'HHH666', 'GGG555')));
+await teste('código antigo não serve mais', async () => {
+  await assertFails(getDoc(doc(cris, 'convites/GGG555')).then(s => { if (!s.exists()) throw new Error('sem convite'); }));
+});
+await teste('trocar o código exige criar o convite novo junto', async () => {
+  const s = await getDoc(doc(ana, 'grupos/g5'));
+  await assertFails(setDoc(doc(ana, 'grupos/g5'), { ...s.data(), codigo: 'JJJ777' }));
+});
+await teste('membro antigo atualiza o nome depois da troca de código', async () => {
+  const s = await getDoc(doc(bia, 'grupos/g5/membros/bia'));
+  await assertSucceeds(setDoc(doc(bia, 'grupos/g5/membros/bia'), { ...s.data(), nome: 'Bia B' }));
+});
+await teste('membro não remove outro membro', () => assertFails(deleteDoc(doc(bia, 'grupos/g5/membros/cris'))));
+await teste('dono remove membro e a cópia da grade dele', async () => {
+  const b = writeBatch(ana);
+  b.delete(doc(ana, 'grupos/g5/membros/cris'));
+  b.delete(doc(ana, 'grupos/g5/periodos/2027.1/grades/cris'));
+  await assertSucceeds(b.commit());
+  await assertFails(getDoc(doc(cris, 'grupos/g5')));
+});
+await teste('não passa o grupo para quem não é membro', async () => {
+  const s = await getDoc(doc(ana, 'grupos/g5'));
+  await assertFails(setDoc(doc(ana, 'grupos/g5'), { ...s.data(), dono: 'cris' }));
+});
+await teste('dono sai passando o grupo no mesmo lote', async () => {
+  const s = await getDoc(doc(ana, 'grupos/g5'));
+  const b = writeBatch(ana);
+  b.set(doc(ana, 'grupos/g5'), { ...s.data(), dono: 'bia' });
+  b.delete(doc(ana, 'grupos/g5/membros/ana'));
+  b.delete(doc(ana, 'grupos/g5/periodos/2027.1/grades/ana'));
+  await assertSucceeds(b.commit());
+  const d = await getDoc(doc(bia, 'grupos/g5'));
+  if (d.data().dono !== 'bia') throw new Error('dono não mudou');
+});
+await teste('dono apaga o grupo inteiro', async () => {
+  const b = writeBatch(bia);
+  b.delete(doc(bia, 'grupos/g5/periodos/2027.1/grades/bia'));
+  b.delete(doc(bia, 'grupos/g5/membros/bia'));
+  b.delete(doc(bia, 'convites/HHH666'));
+  b.delete(doc(bia, 'grupos/g5'));
+  await assertSucceeds(b.commit());
+});
+await teste('quem não é dono não apaga o grupo', () => assertFails(deleteDoc(doc(bia, 'grupos/g1'))));
 
 await env.cleanup();
 console.log(falhas ? `\n${falhas} teste(s) falharam` : '\nTodas as regras passaram nos testes');
