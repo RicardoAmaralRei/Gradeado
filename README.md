@@ -168,6 +168,12 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v5.7 (em teste)
+
+- Grade só deste grupo também tem estágio, com horários próprios
+- O estágio da grade do grupo fica guardado na sua conta: o grupo continua sem ver
+- A grade do grupo começa igual à principal, estágio incluído
+
 ### v5.6 (em teste)
 
 - Trocar a grade usada no grupo com a aba Comparar aberta não some mais com as pessoas

@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=5.6';
+import{criarFluxograma}from'./fluxograma.js?v=5.7';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -263,7 +263,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=5.6').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=5.7').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -690,7 +690,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=5.6').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=5.7').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -877,7 +877,7 @@ function salvar(){
   const gids=fg?[fg]:Object.keys(meusGrupos).filter(g=>!meusGrupos[g].propria);
   fila=fila.then(()=>{
    const b=writeBatch(db);
-   if(!fg)b.set(doc(db,'usuarios',me,'periodos',periodo),{materias});
+   b.set(fg?doc(db,'usuarios',me,'grupos',fg,'periodos',periodo):doc(db,'usuarios',me,'periodos',periodo),{materias});
    gids.forEach(g=>b.set(doc(db,'grupos',g,'periodos',periodo,'grades',me),{materias:semEst(materias)}));
    if(mudouPerfil){b.set(doc(db,'usuarios',me),perfil);Object.keys(meusGrupos).forEach(g=>b.update(doc(db,'grupos',g,'membros',me),perfil))}
    return b.commit();
@@ -899,9 +899,12 @@ function escutar(){
   // Conta: escuta só o próprio documento do período. Carrega uma vez ao abrir o período,
   // igual ao modo antigo: depois disso a tela é a fonte, e cada mudança é gravada.
   // v5.3: a fonte é a grade só do grupo aberto, se ele usa uma; senão, a grade principal da conta.
+  // v5.7: a grade só do grupo, completa e com estágio, fica em usuarios/{uid}/grupos/{g}/periodos.
+  // Grade própria feita antes da v5.7 só existe na cópia do grupo: nesse caso ela é lida de lá.
   const fg=fonteGrupo();
-  pararEscuta=onSnapshot(fg?doc(db,'grupos',fg,'periodos',periodo,'grades',me):doc(db,'usuarios',me,'periodos',periodo),s=>{
-   const x=(s.exists&&s.exists()?s.data():null)||{};
+  pararEscuta=onSnapshot(fg?doc(db,'usuarios',me,'grupos',fg,'periodos',periodo):doc(db,'usuarios',me,'periodos',periodo),async s=>{
+   let x=(s.exists&&s.exists()?s.data():null)||{};
+   if(fg&&!(s.exists&&s.exists())&&!carregou){try{const c=await getDoc(doc(db,'grupos',fg,'periodos',periodo,'grades',me));if(c.exists())x=c.data()||{}}catch{}}
    if(!carregou){
     carregou=true;carregouGrade=true;
     mine.materias=Array.isArray(x.materias)?x.materias:[];
@@ -1140,7 +1143,7 @@ async function apagarConta(bt){
   PERIODOS.forEach(p=>b.delete(doc(db,'usuarios',me,'periodos',p)));
   // Grupos: apaga as cópias da grade. Dos grupos que não criou, sai também.
   Object.keys(meusGrupos).forEach(g=>{
-   PERIODOS.forEach(p=>b.delete(doc(db,'grupos',g,'periodos',p,'grades',me)));
+   PERIODOS.forEach(p=>{b.delete(doc(db,'grupos',g,'periodos',p,'grades',me));b.delete(doc(db,'usuarios',me,'grupos',g,'periodos',p))});
    if((infoGrupo[g]||{}).dono!==me){b.delete(doc(db,'grupos',g,'membros',me));b.delete(doc(db,'usuarios',me,'grupos',g))}
   });
   b.delete(doc(db,'usuarios',me,'fluxo','progresso'));b.delete(doc(db,'usuarios',me));
@@ -1217,22 +1220,26 @@ function renderBarra(){
  $('#gcodw').hidden=$('#gcopiar').hidden=$('#gsair').hidden=!g;
  $('#gcod').textContent=i.codigo||'...';
  $('#gfontew').hidden=!g;$('#gfonte').value=g&&(meusGrupos[g]||{}).propria?'g':'p';
- const fg=!!fonteGrupo();$('#estarea').hidden=fg;$('#estgrupo').hidden=!fg;
+ const fg=!!fonteGrupo();
  document.body.classList.toggle('grade-grupo',fg);
  $('#gsair').title=i.dono===me?'Você criou este grupo. Apagar o grupo chega numa próxima versão':'Sai deste grupo. Sua grade continua na sua conta';
 }
 $('#gvoltar').onclick=()=>telaHub(true);
 // ---------- Grade principal ou grade só deste grupo (v5.3, etapa 3) ----------
 // "Minha grade principal": o grupo recebe uma cópia da grade da conta a cada gravação.
-// "Grade só deste grupo": a cópia do grupo vira independente. Começa igual à principal (a
-// cópia que já estava lá) e passa a ser editada só aqui, sem mexer na conta nem nos outros grupos.
+// "Grade só deste grupo": uma grade independente, com estágio, guardada na sua conta. Começa igual
+// à principal e passa a ser editada só aqui. O grupo recebe a cópia dela sem o estágio (v5.7).
 function fonteGrupo(){return grupoAtual&&(meusGrupos[grupoAtual]||{}).propria?grupoAtual:null}
 $('#gfonte').onchange=async()=>{
  const g=grupoAtual,quer=$('#gfonte').value==='g';if(!g)return;
  $('#gfonte').value=quer?'p':'g';   // só muda de verdade depois de gravar
  if(quer){
   try{
-   await setDoc(doc(db,'usuarios',me,'grupos',g),{nome:meusGrupos[g].nome,propria:true});
+   // v5.7: a grade própria começa igual à principal, estágio incluído, em todos os períodos.
+   const b=writeBatch(db),snaps=await Promise.all(PERIODOS.map(p=>getDoc(doc(db,'usuarios',me,'periodos',p))));
+   b.set(doc(db,'usuarios',me,'grupos',g),{nome:meusGrupos[g].nome,propria:true});
+   PERIODOS.forEach((p,i)=>{const ms=snaps[i].exists()?(snaps[i].data()||{}).materias||[]:[];if(ms.length)b.set(doc(db,'usuarios',me,'grupos',g,'periodos',p),{materias:ms})});
+   await b.commit();
    meusGrupos[g].propria=true;renderBarra();zerarHist();escutar();
    avisar('Agora este grupo tem uma grade só dele. Ela começou igual à principal, e o que você mudar aqui não muda a principal.');
   }catch(e){st('Não foi possível trocar: '+(e&&e.message||e),1)}
@@ -1254,6 +1261,7 @@ document.addEventListener('click',async e=>{
    const ms=snaps[i].exists()?(snaps[i].data()||{}).materias||[]:[];
    const ref=doc(db,'grupos',g,'periodos',p,'grades',me);
    ms.length?b.set(ref,{materias:semEst(ms)}):b.delete(ref);
+   b.delete(doc(db,'usuarios',me,'grupos',g,'periodos',p));   // a grade própria deixa de existir
   });
   await b.commit();
   meusGrupos[g].propria=false;fecharCaixa();renderBarra();zerarHist();escutar();
@@ -1351,7 +1359,7 @@ $('#gsair').onclick=async()=>{
  try{
   const b=writeBatch(db);
   b.delete(doc(db,'grupos',g,'membros',me));b.delete(doc(db,'usuarios',me,'grupos',g));
-  PERIODOS.forEach(p=>b.delete(doc(db,'grupos',g,'periodos',p,'grades',me)));
+  PERIODOS.forEach(p=>{b.delete(doc(db,'grupos',g,'periodos',p,'grades',me));b.delete(doc(db,'usuarios',me,'grupos',g,'periodos',p))});
   await b.commit();
   const eraPropria=!!(meusGrupos[g]||{}).propria;
   delete meusGrupos[g];delete infoGrupo[g];grupoAtual=null;escutarGrupo();if(eraPropria)escutar();telaHub(true);

@@ -82,6 +82,11 @@ await teste('marca grade só deste grupo na própria lista', async () => {
   await assertFails(setDoc(doc(bia, 'usuarios/bia/grupos/g1'), { nome: 'Turma', propria: 'sim' }));
   await assertFails(setDoc(doc(ana, 'usuarios/bia/grupos/g1'), { nome: 'Turma', propria: true }));
 });
+await teste('grade só do grupo, com estágio, fica na conta e só o dono lê', async () => {
+  await assertSucceeds(setDoc(doc(bia, 'usuarios/bia/grupos/g1/periodos/2027.1'), { materias: [{ nome: 'Estágio', est: true }] }));
+  await assertFails(getDoc(doc(ana, 'usuarios/bia/grupos/g1/periodos/2027.1')));
+  await assertFails(setDoc(doc(bia, 'usuarios/bia/grupos/g1/periodos/2027.1'), { materias: [], x: 1 }));
+});
 await teste('membro lê o grupo, os membros e as grades', async () => {
   await assertSucceeds(getDoc(doc(bia, 'grupos/g1')));
   await assertSucceeds(getDocs(collection(bia, 'grupos/g1/membros')));

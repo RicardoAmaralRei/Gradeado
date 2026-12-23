@@ -81,6 +81,16 @@ service cloud.firestore {
             && (!('propria' in request.resource.data) || request.resource.data.propria is bool)));
     }
 
+    // v5.7: grade só deste grupo, completa (com o estágio), guardada na conta. O grupo recebe
+    // só a cópia sem o estágio, então os membros nunca conseguem ler os horários de estágio.
+    match /usuarios/{uid}/grupos/{gid}/periodos/{periodo} {
+      allow read: if dono(uid);
+      allow write: if dono(uid) && (request.resource == null
+        || (request.resource.data.keys().hasOnly(['materias'])
+            && request.resource.data.materias is list
+            && request.resource.data.materias.size() <= 40));
+    }
+
     // ---------- v4.8: grupos (etapa 2) ----------
     // grupos/{gid}: nome, dono e código de convite. Só membros leem.
     // grupos/{gid}/membros/{uid}: quem está no grupo, com nome e curso para a comparação.
