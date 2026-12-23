@@ -2,18 +2,18 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gradeado</title>
 <!-- "?v=" muda a cada versão para o navegador não usar CSS/JS antigos do cache. -->
-<link rel="stylesheet" href="styles.css?v=6.1">
+<link rel="stylesheet" href="styles.css?v=4.2">
 <!-- Ícone: SVG para abas de navegador, PNG 180px para a tela inicial do iPhone. -->
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=6.1">
-<link rel="apple-touch-icon" href="icon.png?v=6.1">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=4.2">
+<link rel="apple-touch-icon" href="icon.png?v=4.2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet"></head><body>
 <!-- Versão do site: somar 0.1 a cada mudança publicada.
      Ao mudar, trocar também os "?v=" dos links de styles.css, scripts.js e dos ícones. -->
-<header><div class="marca"><div><span class="ver">v6.1 alpha</span><h1><img class="logo" src="icon.svg?v=6.1" alt="">Gradeado</h1></div></div>
+<header><div class="marca"><div><span class="ver">v4.2 alpha</span><h1><img class="logo" src="icon.svg?v=4.2" alt="">Gradeado</h1></div></div>
 <div class="topo"><label class="per">Período<select id="per" title="Escolhe o período letivo. Cada período tem grades separadas" aria-label="Período"></select></label>
 <nav class="tabs"><button id="t1" aria-selected="true" title="Mostra e edita a sua grade">Minha grade</button><button id="t2" aria-selected="false" title="Sobrepõe as grades dos amigos para ver horários em comum">Comparar</button><button id="t3" aria-selected="false" title="Mostra o fluxograma do seu curso, o que você já concluiu e o que falta">Fluxograma</button></nav></div><button type="button" class="mbt" id="mbt" aria-label="Abrir o menu" aria-controls="menu" aria-expanded="false" title="Menu: conta, importar grade antiga e sair" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></header>
 <div id="st">Carregando...</div>
-<!-- v4.8: em qual grupo a pessoa está (só no modo com conta, fora do hub). -->
+<!-- v4.2: em qual grupo a pessoa está (só no modo com conta, fora do hub). -->
 <div class="gbar" id="gbar" hidden>
  <button type="button" class="btn gvoltar" id="gvoltar" title="Volta para a lista dos seus grupos"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Meus grupos</button>
  <b id="gnome"></b>
@@ -24,7 +24,7 @@
  <button type="button" class="btn" id="ggerir" hidden title="Renomear, trocar o código, gerenciar membros ou apagar o grupo">Gerenciar grupo</button>
  <button type="button" class="btn gsair" id="gsair" title="Sai deste grupo. Sua grade continua na sua conta">Sair do grupo</button>
 </div>
-<!-- v4.4: menu de três tracinhos (só no modo com conta). Os botões principais
+<!-- v4.2: menu de três tracinhos (só no modo com conta). Os botões principais
      (Minha grade, Comparar, Fluxograma) continuam no topo, fora do menu. -->
 <div class="mfundo" id="mfundo" hidden></div>
 <nav class="menu" id="menu" aria-label="Menu" hidden>
@@ -42,7 +42,7 @@
 <dialog class="dlg" id="dlg"><div id="dlgc"></div></dialog>
 <main>
 <!-- v4.2: tela de login, mostrada no modo com conta (sem ?t= no link) enquanto ninguém entrou. -->
-<!-- v4.8: hub, a tela inicial depois do login: seus grupos, criar grupo e entrar com código. -->
+<!-- v4.2: hub, a tela inicial depois do login: seus grupos, criar grupo e entrar com código. -->
 <section id="vh" class="hub" hidden>
  <h2>Seus grupos</h2>
  <div class="hcards" id="hcards"></div>
@@ -153,5 +153,5 @@
 </section>
 </main>
 
-<script type="module" src="scripts.js?v=6.1"></script>
+<script type="module" src="scripts.js?v=4.2"></script>
 </body></html>

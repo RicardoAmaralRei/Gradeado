@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 20
 
-      # v4.8: antes de publicar, testa as regras no emulador do Firestore (precisa de Java).
+      # v4.2: antes de publicar, testa as regras no emulador do Firestore (precisa de Java).
       # Se algum teste falhar, o passo falha e as regras não são publicadas.
       - uses: actions/setup-java@v4
         with:

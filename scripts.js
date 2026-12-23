@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=6.1';
+import{criarFluxograma}from'./fluxograma.js?v=4.2';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -38,7 +38,7 @@ const TURMA=new URLSearchParams(location.search).get('t');
 // login estar funcionando bem para todos (decisão do Ricardo). A comparação com amigos no modo
 // conta chega com os grupos, na etapa 2.
 const CONTA=!TURMA;
-// v4.8: link de convite (?convite=K7Q2MX). Depois do login, o site já coloca a pessoa no grupo.
+// v4.2: link de convite (?convite=K7Q2MX). Depois do login, o site já coloca a pessoa no grupo.
 const CONVITE=(new URLSearchParams(location.search).get('convite')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
 
 {
@@ -263,7 +263,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=6.1').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.2').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -292,7 +292,7 @@ function periodoDoCatalogo(d){
 // neste período e depois as do catálogo do SIGA, uma linha por turma.
 // Escolher uma preenche o formulário inteiro, o que faz os blocos se juntarem na comparação.
 let sugs=[],sugI=-1,codSel='';
-// v5.1: sugestão que está sob o mouse ou o teclado, mostrada como prévia na grade.
+// v4.2: sugestão que está sob o mouse ou o teclado, mostrada como prévia na grade.
 let prevSug=null;
 const ordenar=l=>l.slice().sort((a,b)=>a.dia-b.dia||toMin(a.ini)-toMin(b.ini));
 function montarSugs(q){
@@ -374,7 +374,7 @@ $('#sug').addEventListener('mouseover',e=>{const li=e.target.closest('li[data-i]
 $('#sug').addEventListener('mouseleave',()=>{prevSug=null;desenharPreview()});
 $('#fn').addEventListener('blur',()=>{prevSug=null;setTimeout(desenharPreview,150)});
 
-// ---------- Prévia na grade (v5.1) ----------
+// ---------- Prévia na grade (v4.2) ----------
 // Blocos transparentes, de borda tracejada, mostram onde a matéria ficaria antes de salvar:
 // a sugestão sob o mouse, ou o que está preenchido no formulário de matéria nova. Uma aula
 // que bateria com outra fica com a borda vermelha. A prévia não é clicável (não atrapalha
@@ -400,7 +400,7 @@ function desenharPreview(){
  }
 }
 
-// ---------- Adicionar da comparação (v5.1) ----------
+// ---------- Adicionar da comparação (v4.2) ----------
 // Com a grade só deste grupo aberta, "sua grade" é a do grupo: a adição vai para ela.
 // Clicar numa matéria na aba Comparar abre uma caixa com os horários e a opção de colocar na sua
 // grade. Se você já tem a matéria (mesmo código ou mesmo nome), a opção vira trocar para os
@@ -611,7 +611,7 @@ $('#g1').onpointermove=e=>{
 const soltar=()=>{
  if(!arr)return;const{m,a,mexeu,novo,b}=arr;arr=null;
  if(!mexeu){selPend={id:m.id,ai:+b.dataset.a};if(m.est){
-  // v4.7: clicar no estágio só seleciona (para copiar com Ctrl+C). Antes também focava a caixa
+  // v4.2: clicar no estágio só seleciona (para copiar com Ctrl+C). Antes também focava a caixa
   // do estágio e rolava a tela até ela, o que tirava a grade de vista.
   selM=m.id;selAi=selPend.ai;selPend={};marcarSel();
  }else abrirForm(m);return}
@@ -690,7 +690,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=6.1').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.2').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -868,10 +868,10 @@ function salvar(){
  if(CONTA){
   // Conta: a grade do período é um documento só com as matérias. Nome e curso ficam no perfil,
   // gravado só quando mudam, para não escrever o mesmo perfil a cada aula arrastada.
-  // v4.8: um lote só grava a grade da conta e a cópia dela em cada grupo (sem o estágio, que é
+  // v4.2: um lote só grava a grade da conta e a cópia dela em cada grupo (sem o estágio, que é
   // só seu). Lote: ou tudo é gravado, ou nada, então a cópia dos grupos nunca fica diferente.
   const materias=JSON.parse(JSON.stringify(mine.materias)),perfil={nome:mine.nome,curso:mine.curso||''};
-  // v5.3: com a grade só deste grupo aberta, a gravação vai só para o grupo. Com a principal,
+  // v4.2: com a grade só deste grupo aberta, a gravação vai só para o grupo. Com a principal,
   // vai para a conta e para os grupos que usam a principal (os de grade própria ficam como estão).
   const mudouPerfil=JSON.stringify(perfil)!==perfilSalvo,fg=fonteGrupo();
   const gids=fg?[fg]:Object.keys(meusGrupos).filter(g=>!meusGrupos[g].propria);
@@ -883,7 +883,7 @@ function salvar(){
    return b.commit();
   }).then(()=>{if(mudouPerfil)perfilSalvo=JSON.stringify(perfil);st(fg?'Salvo só neste grupo.':gids.length?'Salvo na sua conta e nos grupos que usam a grade principal.':'Salvo na sua conta.')},
    async e=>{
-    // v5.8: se o dono removeu você de um grupo, a cópia para aquele grupo é recusada e o lote
+    // v4.2: se o dono removeu você de um grupo, a cópia para aquele grupo é recusada e o lote
     // inteiro falha. Confere os grupos, tira os que não valem mais e grava de novo.
     if(e&&e.code==='permission-denied'&&await verificarGrupos())return salvar();
     st('Erro ao salvar: '+(e&&e.message||e),1);
@@ -903,9 +903,9 @@ function escutar(){
  if(CONTA){
   // Conta: escuta só o próprio documento do período. Carrega uma vez ao abrir o período,
   // igual ao modo antigo: depois disso a tela é a fonte, e cada mudança é gravada.
-  // v5.3: a fonte é a grade só do grupo aberto, se ele usa uma; senão, a grade principal da conta.
-  // v5.7: a grade só do grupo, completa e com estágio, fica em usuarios/{uid}/grupos/{g}/periodos.
-  // Grade própria feita antes da v5.7 só existe na cópia do grupo: nesse caso ela é lida de lá.
+  // v4.2: a fonte é a grade só do grupo aberto, se ele usa uma; senão, a grade principal da conta.
+  // v4.2: a grade só do grupo, completa e com estágio, fica em usuarios/{uid}/grupos/{g}/periodos.
+  // Grade própria feita antes da v4.2 só existe na cópia do grupo: nesse caso ela é lida de lá.
   const fg=fonteGrupo();
   pararEscuta=onSnapshot(fg?doc(db,'usuarios',me,'grupos',fg,'periodos',periodo):doc(db,'usuarios',me,'periodos',periodo),async s=>{
    let x=(s.exists&&s.exists()?s.data():null)||{};
@@ -913,7 +913,7 @@ function escutar(){
    if(!carregou){
     carregou=true;carregouGrade=true;
     mine.materias=Array.isArray(x.materias)?x.materias:[];
-    // v5.6: escutar() zera a lista de pessoas da comparação. Dentro de um grupo, ela é remontada
+    // v4.2: escutar() zera a lista de pessoas da comparação. Dentro de um grupo, ela é remontada
     // com os membros e as grades que já estão carregados. Antes, trocar entre a grade principal e
     // a do grupo com a aba Comparar aberta fazia todo mundo sumir até a próxima mudança no grupo.
     if(grupoAtual)montarTodos();
@@ -1096,7 +1096,7 @@ $('#lesqueci').onclick=()=>{
 $('#lform').onsubmit=e=>{e.preventDefault();$('#lentrar').click()};
 function sair(){if(pararEscuta)pararEscuta();if(pararAluno)pararAluno();pararEscuta=pararAluno=null;signOut(auth)}
 
-// ---------- Menu de três tracinhos (v4.4, no canto direito desde a v4.5) ----------
+// ---------- Menu de três tracinhos (v4.2, no canto direito desde a v4.2) ----------
 // Só no modo com conta. Guarda o que é da conta (ver a conta, importar, sair). As abas
 // principais continuam no topo, fora do menu, como o Ricardo pediu.
 let usuarioAtual=null;
@@ -1159,15 +1159,15 @@ async function apagarConta(bt){
  }catch(err){bt.disabled=false;st('Não foi possível apagar: '+(err&&err.message||err),1)}
 }
 
-// ---------- Grupos e hub (v4.8, etapa 2) ----------
+// ---------- Grupos e hub (v4.2, etapa 2) ----------
 // meusGrupos: os grupos da conta (usuarios/{uid}/grupos), atualizados ao vivo.
 // infoGrupo: nome, dono, código e número de membros de cada grupo, para os cartões do hub.
 // grupoAtual: o grupo aberto (null = só a sua grade, sem comparação).
 let meusGrupos={},infoGrupo={},grupoAtual=null,pararMeusGrupos=null,pararMembros=null,pararGradesG=null;
 let membrosG={},gradesG={},pararInfoG=null;
-// v6.0: grupos sendo criados ou com entrada em andamento. O Firestore avisa a lista de grupos
+// v4.2: grupos sendo criados ou com entrada em andamento. O Firestore avisa a lista de grupos
 // antes de o servidor confirmar a gravação, e nesse intervalo a leitura do grupo é recusada.
-// Sem esta guarda, a v5.8 tomava a recusa por "você foi removido" e apagava o grupo recém-criado
+// Sem esta guarda, a v4.2 tomava a recusa por "você foi removido" e apagava o grupo recém-criado
 // da sua lista: era o erro de não conseguir criar grupos.
 const emAndamento=new Set();
 // Data do Firestore (Timestamp) em milissegundos. Sem data (ainda gravando), vai para o fim.
@@ -1244,17 +1244,17 @@ function renderBarra(){
  $('#gsair').title=i.dono===me?'Você é o dono: ao sair, o grupo passa para o membro mais antigo':'Sai deste grupo. Sua grade continua na sua conta';
 }
 $('#gvoltar').onclick=()=>telaHub(true);
-// ---------- Grade principal ou grade só deste grupo (v5.3, etapa 3) ----------
+// ---------- Grade principal ou grade só deste grupo (v4.2, etapa 3) ----------
 // "Minha grade principal": o grupo recebe uma cópia da grade da conta a cada gravação.
 // "Grade só deste grupo": uma grade independente, com estágio, guardada na sua conta. Começa igual
-// à principal e passa a ser editada só aqui. O grupo recebe a cópia dela sem o estágio (v5.7).
+// à principal e passa a ser editada só aqui. O grupo recebe a cópia dela sem o estágio (v4.2).
 function fonteGrupo(){return grupoAtual&&(meusGrupos[grupoAtual]||{}).propria?grupoAtual:null}
 $('#gfonte').onchange=async()=>{
  const g=grupoAtual,quer=$('#gfonte').value==='g';if(!g)return;
  $('#gfonte').value=quer?'p':'g';   // só muda de verdade depois de gravar
  if(quer){
   try{
-   // v5.7: a grade própria começa igual à principal, estágio incluído, em todos os períodos.
+   // v4.2: a grade própria começa igual à principal, estágio incluído, em todos os períodos.
    const b=writeBatch(db),snaps=await Promise.all(PERIODOS.map(p=>getDoc(doc(db,'usuarios',me,'periodos',p))));
    b.set(doc(db,'usuarios',me,'grupos',g),{nome:meusGrupos[g].nome,propria:true});
    PERIODOS.forEach((p,i)=>{const ms=snaps[i].exists()?(snaps[i].data()||{}).materias||[]:[];if(ms.length)b.set(doc(db,'usuarios',me,'grupos',g,'periodos',p),{materias:ms})});
@@ -1299,7 +1299,7 @@ function escutarGrupo(){
   membrosG=n;montarTodos();
   if(!$('#dlg').open||!$('#gerir'))return;renderGerir();
  },e=>{if(e&&e.code==='permission-denied')return foiRemovido(grupoAtual);st('Erro ao ler os membros do grupo: '+(e&&e.message||e),1)});
- // v5.8: nome, código e dono ao vivo, para todo mundo ver na hora quando o dono muda algo.
+ // v4.2: nome, código e dono ao vivo, para todo mundo ver na hora quando o dono muda algo.
  if(pararInfoG)pararInfoG();
  const g=grupoAtual;
  pararInfoG=onSnapshot(doc(db,'grupos',g),s=>{
@@ -1408,7 +1408,7 @@ $('#gsair').onclick=async()=>{
  }catch(e){st('Não foi possível sair: '+(e&&e.message||e),1)}
 };
 
-// ---------- Dono do grupo (v5.8, etapa 4) ----------
+// ---------- Dono do grupo (v4.2, etapa 4) ----------
 // Renomear, trocar o código, tornar outra pessoa dono, remover membros e apagar o grupo.
 // Regra decidida pelo Ricardo: o dono pode passar o grupo antes de sair; se sair sem passar,
 // o membro mais antigo (pela data de entrada) vira dono. Sozinho, sair apaga o grupo.
@@ -1449,7 +1449,7 @@ function renderGerir(){
   <p class="dica imsg" id="gmsg" aria-live="polite"></p>
   <div class="row"><button type="button" class="btn gsair" id="gapagar">Apagar grupo</button><button type="button" class="btn" data-fechar>Fechar</button></div>`;
 }
-// v6.1: Enter no campo do nome do grupo salva, como o botão "Salvar nome".
+// v4.2: Enter no campo do nome do grupo salva, como o botão "Salvar nome".
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gnnome'){e.preventDefault();$('#gnok').click()}});
 const gMsg=(t,erro)=>{const m=$('#gmsg');if(m){m.textContent=t;m.classList.toggle('erro',!!erro)}st(t,erro)};
 // Segundo clique confirma, no próprio botão (o texto muda por 4 s).
@@ -1520,7 +1520,7 @@ function sairLocal(g){
  grupoAtual=null;escutarGrupo();if(eraPropria)escutar();fecharCaixa();telaHub(true);
 }
 
-// ---------- Novidades, Como usar e Sugestões (v4.6) ----------
+// ---------- Novidades, Como usar e Sugestões (v4.2) ----------
 // Novidades: lê as notas de versão direto do README do repositório, a mesma lista que já é
 // mantida a cada versão, para não ter dois lugares para atualizar. O oficial lê da branch main,
 // o teste da branch teste. O raw.githubusercontent.com permite essa leitura de outros sites.
@@ -1574,7 +1574,7 @@ document.addEventListener('click',async e=>{
  }catch(err){e.target.disabled=false;msg('Não foi possível enviar: '+(err&&err.message||err),1)}
 });
 
-// ---------- Importar grade atual (v5.4) ----------
+// ---------- Importar grade atual (v4.2) ----------
 // Para quem chega no meio do período: um PDF do SIGA monta a grade do período atual na aba
 // Minha grade. Por enquanto só o botão existe; a leitura do PDF entra quando o Ricardo mandar
 // um exemplo do documento.

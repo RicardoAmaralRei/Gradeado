@@ -262,7 +262,7 @@ main{padding:0 max(4vw,14px) 48px}
 #lmsg.erro{color:var(--bad);background:rgba(236,111,99,.1);border:1px solid rgba(236,111,99,.4);border-radius:8px;padding:8px 12px}
 body.sem-conta .topo{display:none}
 .conta{margin:-4px 0 12px}
-/* v4.4: menu de três tracinhos (só no modo com conta). v4.5: no canto direito do topo, com a gaveta abrindo pela direita */
+/* v4.2: menu de três tracinhos (só no modo com conta). v4.2: no canto direito do topo, com a gaveta abrindo pela direita */
 .marca{display:flex;align-items:center;gap:12px}
 .mbt{width:44px;height:44px;border:0;border-radius:10px;background:rgba(6,34,29,.12);color:#06221d;cursor:pointer;display:grid;place-items:center;flex:none}
 .mbt:hover,.mbt[aria-expanded="true"]{background:rgba(6,34,29,.24)}
@@ -289,7 +289,7 @@ header{position:relative}
 body.com-menu header{padding-right:calc(max(4vw,14px) + 56px)}
 /* Em tela larga o cabeçalho é uma linha só: o botão fica centralizado na altura das abas. */
 @media (min-width:900px){.mbt{top:50%;transform:translateY(-50%)}}
-/* v4.6: itens novos do menu e caixas de Novidades, Como usar e Sugestões */
+/* v4.2: itens novos do menu e caixas de Novidades, Como usar e Sugestões */
 .menu hr{border:0;border-top:1px solid var(--ln);margin:8px 4px}
 .menu button:disabled{opacity:.5;cursor:default}.menu button:disabled:hover{background:none}
 .menu button small{font-weight:400;color:var(--mut);margin-left:6px;font-size:12px}
@@ -299,7 +299,7 @@ body.com-menu header{padding-right:calc(max(4vw,14px) + 56px)}
 .dlg a{color:var(--acc)}.dlg .erro{color:var(--bad)}
 .dlg textarea{width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;color:var(--ink);font:inherit;font-size:16px;resize:vertical}
 .dlg .tipos label{display:flex;align-items:center;gap:6px;cursor:pointer}
-/* v4.8: hub (lista de grupos) e barra do grupo aberto */
+/* v4.2: hub (lista de grupos) e barra do grupo aberto */
 body.em-hub .topo{display:none}
 .hub{max-width:980px;margin:12px auto}
 .hub h2{margin:8px 0 14px}
@@ -318,21 +318,21 @@ body.em-hub .topo{display:none}
 .gcod{color:var(--mut);font-size:14px}.gcod code{color:var(--ink);font-size:15px;letter-spacing:.08em;background:#0f1216;padding:2px 6px;border-radius:6px}
 .gbar .btn{min-height:36px;padding:6px 12px}
 .gcod[hidden],.gbar .btn[hidden]{display:none}
-/* v4.9: "Meus grupos" com cara de botão: contorno na cor de destaque e seta de voltar,
+/* v4.2: "Meus grupos" com cara de botão: contorno na cor de destaque e seta de voltar,
    diferente do cinza do "Copiar convite" para não parecer a mesma ação. */
 .gbar .gvoltar{display:inline-flex;align-items:center;gap:4px;background:transparent;border:1.5px solid var(--acc);color:var(--acc);padding-left:8px}
 .gbar .gvoltar:hover,.gbar .gvoltar:focus-visible{background:rgba(43,179,163,.14)}
-/* v5.1: prévia na grade (antes de salvar) e matérias clicáveis na comparação */
+/* v4.2: prévia na grade (antes de salvar) e matérias clicáveis na comparação */
 .bl.prev{opacity:.8;border:2px dashed #fff;pointer-events:none;z-index:3}
 .bl.prev small{display:block}
 .bl.prev.pchoque{border-color:var(--bad);opacity:.9}
 #g2 .bl{cursor:pointer}
 #g2 .bl:hover{filter:brightness(1.12)}
-/* v5.3: seletor da grade usada no grupo */
-.gfonte{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);white-space:nowrap}   /* v5.4: "Neste grupo" numa linha só */
+/* v4.2: seletor da grade usada no grupo */
+.gfonte{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);white-space:nowrap}   /* v4.2: "Neste grupo" numa linha só */
 .gfonte select{min-height:36px;padding:4px 8px}
 .gfonte[hidden]{display:none}
-/* v5.5: "Neste grupo" alinhado com o resto da barra. O estilo geral de label e select põe
+/* v4.2: "Neste grupo" alinhado com o resto da barra. O estilo geral de label e select põe
    margem embaixo do rótulo e em cima do campo, que aqui empurrava o seletor para fora da linha. */
 .gbar .gfonte{margin:0}
 .gbar .gfonte select{margin:0;width:auto;min-height:36px;padding:4px 8px}
@@ -340,7 +340,7 @@ body.em-hub .topo{display:none}
 .gbar .gsair{background:transparent;border:1.5px solid var(--bad);color:var(--bad)}
 .gbar .gsair:hover,.gbar .gsair:focus-visible{background:rgba(236,111,99,.14)}
 .gbar .gsair.del{background:var(--bad);color:#1a0c0b}
-/* v5.8: gerenciar grupo */
+/* v4.2: gerenciar grupo */
 .gmem{list-style:none;margin:0 0 10px;padding:0;max-height:40vh;overflow:auto}
 .gmem li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}
 .gmem .row{margin:0;flex-wrap:nowrap}.gmem .btn{min-height:34px;padding:4px 10px;font-size:14px}

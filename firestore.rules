@@ -77,11 +77,11 @@ service cloud.firestore {
         || (request.resource.data.keys().hasOnly(['nome', 'propria'])
             && request.resource.data.nome is string
             && request.resource.data.nome.size() <= 40
-            // v5.3: propria = true quando a pessoa usa uma grade só deste grupo
+            // v4.2: propria = true quando a pessoa usa uma grade só deste grupo
             && (!('propria' in request.resource.data) || request.resource.data.propria is bool)));
     }
 
-    // v5.7: grade só deste grupo, completa (com o estágio), guardada na conta. O grupo recebe
+    // v4.2: grade só deste grupo, completa (com o estágio), guardada na conta. O grupo recebe
     // só a cópia sem o estágio, então os membros nunca conseguem ler os horários de estágio.
     match /usuarios/{uid}/grupos/{gid}/periodos/{periodo} {
       allow read: if dono(uid);
@@ -91,7 +91,7 @@ service cloud.firestore {
             && request.resource.data.materias.size() <= 40));
     }
 
-    // ---------- v4.8: grupos (etapa 2) ----------
+    // ---------- v4.2: grupos (etapa 2) ----------
     // grupos/{gid}: nome, dono e código de convite. Só membros leem.
     // grupos/{gid}/membros/{uid}: quem está no grupo, com nome e curso para a comparação.
     // grupos/{gid}/periodos/{p}/grades/{uid}: cópia da grade de cada membro, sem o estágio.
@@ -127,7 +127,7 @@ service cloud.firestore {
         && request.resource.data.codigo is string
         && request.resource.data.codigo.size() == 6
         && request.resource.data.criado == request.time;
-      // v5.8 (etapa 4): só o dono muda o grupo. Pode renomear, trocar o código (o convite novo
+      // v4.2 (etapa 4): só o dono muda o grupo. Pode renomear, trocar o código (o convite novo
       // precisa ser criado no mesmo lote) e passar o grupo para outra pessoa, que já tem que ser
       // membro. A data de criação não muda.
       allow update: if request.auth != null && resource.data.dono == request.auth.uid
@@ -194,7 +194,7 @@ service cloud.firestore {
         && request.resource.data.nome.size() <= 40
         && donoDe(request.resource.data.grupo)
         && getAfter(/databases/$(database)/documents/grupos/$(request.resource.data.grupo)).data.codigo == cod;
-      // v5.8: o dono atualiza o nome do grupo no convite e apaga o convite antigo ao trocar o
+      // v4.2: o dono atualiza o nome do grupo no convite e apaga o convite antigo ao trocar o
       // código ou apagar o grupo (o get vê o grupo como estava antes do lote).
       allow update: if request.auth != null
         && request.resource.data.keys().hasOnly(['grupo', 'nome'])
@@ -206,7 +206,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/grupos/$(resource.data.grupo)).data.dono == request.auth.uid;
     }
 
-    // v4.6: sugestões e erros enviados pelo menu. Quem tem conta só consegue criar, com o
+    // v4.2: sugestões e erros enviados pelo menu. Quem tem conta só consegue criar, com o
     // próprio uid e campos fixos. Ninguém lê, muda ou apaga pelo site: o Ricardo lê no console.
     match /sugestoes/{id} {
       allow create: if request.auth != null
@@ -218,7 +218,7 @@ service cloud.firestore {
         && request.resource.data.nome is string
         && request.resource.data.nome.size() <= 30
         && request.resource.data.versao is string
-        && request.resource.data.versao.size() <= 20   // v5.9: cabe "v5.10 alpha"
+        && request.resource.data.versao.size() <= 20   // v4.2: cabe "v4.10 alpha"
         && request.resource.data.quando == request.time
         && request.resource.data.navegador is string
         && request.resource.data.navegador.size() <= 200;

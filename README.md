@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-2bb3a3?style=for-the-badge" alt="Site no ar"></a>
   <img src="https://img.shields.io/badge/status-alpha%2C%20em%20desenvolvimento-f3c74d?style=for-the-badge" alt="Status: alpha, em desenvolvimento">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-6.1%20alpha-11806f?style=for-the-badge" alt="Versão 6.1 alpha">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-4.2%20alpha-11806f?style=for-the-badge" alt="Versão 4.2 alpha">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -169,115 +169,24 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
-### v6.1 alpha (em teste)
-
-- Enter confirma o novo nome do grupo em Gerenciar grupo
-
-### v6.0 alpha (em teste)
-
-- Criar grupo e entrar em grupo voltaram a funcionar: o grupo novo não some mais da lista logo depois de criado
-
-### v5.9 alpha (em teste)
-
-- Versão com a marca "alpha" no site, porque o projeto ainda não foi divulgado
-- Status do projeto no banner e num selo no topo do README
-
-### v5.8 (em teste)
-
-- Gerenciar grupo, para o dono: renomear, gerar código novo, tornar outra pessoa dono e remover membros
-- Dono pode sair: o grupo passa para o membro mais antigo, ou para quem ele escolher antes
-- Sozinho no grupo, sair apaga o grupo, com confirmação
-- Apagar grupo apaga as grades, os membros e o convite
-- Quem foi removido ou teve o grupo apagado vê um aviso e o grupo some da lista
-
-### v5.7 (em teste)
-
-- Grade só deste grupo também tem estágio, com horários próprios
-- O estágio da grade do grupo fica guardado na sua conta: o grupo continua sem ver
-- A grade do grupo começa igual à principal, estágio incluído
-
-### v5.6 (em teste)
-
-- Trocar a grade usada no grupo com a aba Comparar aberta não some mais com as pessoas
-
-### v5.5 (em teste)
-
-- "Neste grupo" e o seletor alinhados com o resto da barra do grupo
-- Sair do grupo virou botão com contorno vermelho
-
-### v5.4 (em teste)
-
-- "Neste grupo" numa linha só, ao lado do seletor
-- Botão Importar grade atual no menu, ainda sem a leitura do PDF
-- Saiu a opção Importar grade antiga
-
-### v5.3 (em teste)
-
-- Em cada grupo, escolher entre a grade principal ou uma grade só deste grupo
-- A grade só do grupo começa igual à principal e muda sem mexer na conta nem nos outros grupos
-- Voltar para a grade principal pede confirmação e regrava o grupo com ela
-- Hub mostra quais grupos têm grade própria
-
-### v5.2 (em teste)
-
-- Botões Fechar e Cancelar das caixas com fundo de botão
-
-### v5.1 (em teste)
-
-- Prévia na grade: a matéria aparece tracejada antes de salvar, e em vermelho onde bate com outra aula
-- Passar o mouse numa sugestão mostra onde ela ficaria na grade
-- Na comparação, clicar numa matéria permite colocá-la na sua grade ou trocar para aqueles horários
-
-### v5.0 (em teste)
-
-- Botão Remover todas as matérias com fundo de botão, igual ao Editar
-
-### v4.9 (em teste)
-
-- Botão Meus grupos com contorno e seta, para não parecer texto
-
-### v4.8 (em teste)
-
-- Grupos: criar um grupo, convidar por link ou código de 6 caracteres e entrar com o código
-- Hub depois do login, com a sua grade e os seus grupos
-- Comparar dentro de cada grupo, só com os membros dele
-- Sua grade é copiada sozinha para todos os seus grupos, sem o estágio
-- Sair do grupo, que leva junto a cópia da sua grade
-- Testes das regras do banco antes de cada publicação
-
-### v4.7 (em teste)
-
-- Clicar no bloco do estágio só seleciona, sem rolar a tela até a caixa do estágio
-
-### v4.6 (em teste)
-
-- Novidades no menu, com as notas de versão lidas deste README
-- Como usar no menu, com um passo a passo curto
-- Enviar sugestão ou erro pelo menu, guardado no Firebase para o Ricardo ler
-- Exportar para agenda dentro do menu, no modo com conta
-- Meus grupos no menu, marcado como em breve
-
-### v4.5 (em teste)
-
-- Menu de três tracinhos no canto direito do topo, com a gaveta abrindo pela direita
-
-### v4.4 (em teste)
-
-- Menu de três tracinhos no topo, no modo com conta
-- Minha conta, com os dados da conta e o botão de apagar os dados
-- Importar grade antiga e Sair da conta dentro do menu
-
-### v4.3 (em teste)
-
-- Importação no teste lê a grade antiga do projeto oficial, só para leitura
-- Mensagens de erro do login com espaço e destaque próprios
-
-### v4.2 (em teste)
+### v4.2 alpha
 
 - Login com Google ou com e-mail e senha, no link sem `?t=`
 - Grade e fluxograma guardados na conta, que só o dono lê e altera
-- Importar a grade antiga com o código da turma e o nome
-- Link de teste usa um projeto Firebase separado, sem tocar nos dados reais
+- Hub depois do login, com a sua grade e os seus grupos
+- Grupos: criar, convidar por link ou código de 6 caracteres e entrar com o código
+- Comparar dentro de cada grupo, só com os membros dele
+- Em cada grupo, usar a grade principal ou uma grade só deste grupo, com estágio próprio
+- O estágio nunca vai para os grupos: nem na tela, nem no banco
+- Gerenciar grupo, para o dono: renomear, gerar código novo, tornar outra pessoa dono, remover membros e apagar o grupo
+- Dono que sai passa o grupo para o membro mais antigo, ou para quem escolheu antes; sozinho, sair apaga o grupo
+- Prévia na grade antes de salvar, também ao passar o mouse nas sugestões
+- Na comparação, clicar numa matéria coloca ela na sua grade ou troca para aqueles horários
+- Menu com Minha conta, Meus grupos, Exportar para agenda, Novidades, Como usar e Enviar sugestão ou erro
+- Importar grade atual no menu, ainda sem a leitura do PDF
+- Botões com cara de botão e barra do grupo alinhada
+- Marca "alpha" na versão e status do projeto no banner, porque o projeto ainda não foi divulgado
+- Testes das regras do banco antes de cada publicação, e um projeto Firebase separado para o teste
 - Links antigos com `?t=` continuam funcionando como antes
 
 ### v4.1
