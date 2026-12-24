@@ -4,9 +4,9 @@
 /* VOICE: app de faculdade, direto, noturno como o print do SIGA
    IDEA: a grade semanal do app de inscrição, agora com várias pessoas lado a lado
    PICTURE: a própria grade, DOM a SÁB, 06h às 23h, blocos coloridos
-   COLOUR and TYPE: fundo grafite, linhas claras, cores das matérias; Figtree
+   COLOUR and TYPE: fundo grafite, topo azul-marinho em gradiente (v4.3, antes verde), cores das matérias; Figtree
    LAYOUT: grade à esquerda, formulário à direita; empilha abaixo de 900px */
-:root{color-scheme:dark;--bg:#121418;--pn:#1b1f26;--ln:#343a44;--ink:#eef1f5;--mut:#9aa3af;--acc:#2bb3a3;--bad:#ff5a5a}
+:root{color-scheme:dark;--bg:#121418;--pn:#1b1f26;--ln:#343a44;--ink:#eef1f5;--mut:#9aa3af;--acc:#4d8cf5;--nv0:#081a3f;--nv1:#0f2f6b;--nv2:#1e56b8;--nvd:#06132e;--bad:#ff5a5a}
 *{box-sizing:border-box;min-width:0}
 /* Garante que o atributo hidden esconda mesmo elementos com display próprio (ex.: .wrap usa grid).
    Sem isso, a aba Minha grade continuava aparecendo embaixo da aba Comparar. */
@@ -15,14 +15,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system
 button,input,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(4vw,14px);background:linear-gradient(90deg,#11806f,#2bb3a3 60%,#58d1a0)}
-.ver{display:block;font-size:13px;font-weight:600;color:#06221d;opacity:.7;margin-bottom:2px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(4vw,14px);background:linear-gradient(90deg,var(--nv0),var(--nv1) 55%,var(--nv2))}
+.ver{display:block;font-size:13px;font-weight:600;color:#fff;opacity:.7;margin-bottom:2px}
 /* Ícone ao lado do nome, na altura da letra, como no logo do Gemini. */
 h1 .logo{width:1.1em;height:1.1em;flex:none}
-h1{display:flex;align-items:center;gap:.35em;margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05;font-weight:800;color:#06221d}
+h1{display:flex;align-items:center;gap:.35em;margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05;font-weight:800;color:#fff}
 .topo{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.per{display:flex;align-items:center;gap:8px;margin:0;color:#06221d;font-weight:600;font-size:14px}
-.per select{width:auto;margin:0;min-height:44px;padding:8px 10px;border-radius:10px;border:0;background:#0a3a33;color:#eef1f5;font-weight:600}
+.per{display:flex;align-items:center;gap:8px;margin:0;color:#fff;font-weight:600;font-size:14px}
+.per select{width:auto;margin:0;min-height:44px;padding:8px 10px;border-radius:10px;border:0;background:var(--nvd);color:#eef1f5;font-weight:600}
 /* Lista de sugestões embaixo do campo de nome da matéria. */
 .sug-box{position:relative}
 #sug{position:absolute;z-index:20;left:0;right:0;top:calc(100% - 8px);margin:0;padding:4px;list-style:none;background:#0f1216;border:1px solid var(--ln);border-radius:10px;max-height:320px;overflow-y:auto;box-shadow:0 10px 24px rgba(0,0,0,.5)}
@@ -31,9 +31,9 @@ h1{display:flex;align-items:center;gap:.35em;margin:0;font-size:clamp(24px,4vw,3
 #sug li[aria-selected=true],#sug li:hover{background:#2a3039}
 #sug i{width:12px;height:12px;border-radius:3px;flex:none;margin-top:4px}
 #sug b{display:block;font-weight:600}#sug small{display:block;color:var(--mut);font-size:12px}
-.tabs{display:flex;gap:6px;background:#0a3a33;padding:4px;border-radius:12px}
-.tabs button{border:0;background:none;color:#cdeee7;padding:10px 16px;border-radius:9px;cursor:pointer;min-height:44px;font-weight:600}
-.tabs button[aria-selected=true]{background:var(--ink);color:#06221d}
+.tabs{display:flex;gap:6px;background:var(--nvd);padding:4px;border-radius:12px}
+.tabs button{border:0;background:none;color:#c9d8f5;padding:10px 16px;border-radius:9px;cursor:pointer;min-height:44px;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--nv0)}
 #st{padding:8px max(4vw,14px);font-size:14px;color:var(--mut);min-height:36px}
 #st.err{color:var(--bad)}
 
@@ -73,7 +73,7 @@ main{padding:0 max(4vw,14px) 48px}
 .mine .bl .h.t{top:0}.mine .bl .h.b{bottom:0}
 .mine .bl:hover .h::after{content:"";position:absolute;left:35%;right:35%;top:3px;height:2px;border-radius:2px;background:rgba(0,0,0,.45)}
 .mine .bl.arr{cursor:grabbing;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.5);opacity:.92}
-.free{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(43,179,163,.22) 0 6px,rgba(43,179,163,.08) 6px 12px)}
+.free{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(77,140,245,.24) 0 6px,rgba(77,140,245,.08) 6px 12px)}
 
  .pn{background:var(--pn);border-radius:12px;padding:18px}
  .pn h2{font-size:20px;margin:0 0 12px}
@@ -88,7 +88,7 @@ main{padding:0 max(4vw,14px) 48px}
  .slot select,.slot input{margin:0;padding-inline:6px 2px}  /* menos margem interna: "08:00" cabe inteiro na coluna */
  .btn{border:0;border-radius:9px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600;background:#2a3039}
  .btn:disabled{opacity:.4;cursor:default}
- .btn.pri{background:var(--acc);color:#06221d}.btn.ghost{background:none;color:var(--mut)}
+ .btn.pri{background:linear-gradient(135deg,var(--nv2),#2f6fe0);color:#fff}.btn.ghost{background:none;color:var(--mut)}
  .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
  #lista{list-style:none;padding:0;margin:16px 0 0}
  #lista li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}
@@ -121,12 +121,12 @@ main{padding:0 max(4vw,14px) 48px}
 
 /* Barra de progresso: preenchimento verde com a porcentagem e os créditos por cima. */
 .pbar{position:relative;height:34px;border-radius:999px;background:#2a3039;overflow:hidden;margin:6px 0 10px}
-.pbar>div{height:100%;background:linear-gradient(90deg,#11806f,#58d1a0);border-radius:999px;transition:width .6s ease}
+.pbar>div{height:100%;background:linear-gradient(90deg,var(--nv2),var(--acc));border-radius:999px;transition:width .6s ease}
 .pbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .pcats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px 18px;margin-bottom:8px}
 .pcat{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13px}
 .pcat b{font-weight:600}.pcat small{color:var(--mut);white-space:nowrap}
-.mini{height:8px;border-radius:99px;background:#2a3039;overflow:hidden}.mini>div{height:100%;background:#2bb3a3}
+.mini{height:8px;border-radius:99px;background:#2a3039;overflow:hidden}.mini>div{height:100%;background:var(--acc)}
 .pnota{font-size:13px;margin:2px 0 10px}
 
 /* Legenda */
@@ -182,7 +182,7 @@ main{padding:0 max(4vw,14px) 48px}
 /* Tabela de critérios de conclusão */
 .scroll{overflow-x:auto}
 .tcrit{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:24px}
-.tcrit th{background:#11806f;color:#eef1f5;text-align:left;padding:10px 12px;font-weight:600}
+.tcrit th{background:var(--nv1);color:#eef1f5;text-align:left;padding:10px 12px;font-weight:600}
 .tcrit td{padding:10px 12px;border-bottom:1px solid var(--ln);vertical-align:top}
 .tcrit td small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
 .tcrit tfoot td{background:#1b1f26;font-weight:800;border-bottom:0}
@@ -264,8 +264,8 @@ body.sem-conta .topo{display:none}
 .conta{margin:-4px 0 12px}
 /* v4.2: menu de três tracinhos (só no modo com conta). v4.2: no canto direito do topo, com a gaveta abrindo pela direita */
 .marca{display:flex;align-items:center;gap:12px}
-.mbt{width:44px;height:44px;border:0;border-radius:10px;background:rgba(6,34,29,.12);color:#06221d;cursor:pointer;display:grid;place-items:center;flex:none}
-.mbt:hover,.mbt[aria-expanded="true"]{background:rgba(6,34,29,.24)}
+.mbt{width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
+.mbt:hover,.mbt[aria-expanded="true"]{background:rgba(255,255,255,.2)}
 .mbt[hidden]{display:none}
 .mfundo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40}
 .menu{position:fixed;top:0;right:0;bottom:0;width:min(300px,86vw);background:var(--pn);border-left:1px solid var(--ln);z-index:41;padding:20px 12px;display:flex;flex-direction:column;gap:4px;box-shadow:-8px 0 24px rgba(0,0,0,.4)}
@@ -321,7 +321,7 @@ body.em-hub .topo{display:none}
 /* v4.2: "Meus grupos" com cara de botão: contorno na cor de destaque e seta de voltar,
    diferente do cinza do "Copiar convite" para não parecer a mesma ação. */
 .gbar .gvoltar{display:inline-flex;align-items:center;gap:4px;background:transparent;border:1.5px solid var(--acc);color:var(--acc);padding-left:8px}
-.gbar .gvoltar:hover,.gbar .gvoltar:focus-visible{background:rgba(43,179,163,.14)}
+.gbar .gvoltar:hover,.gbar .gvoltar:focus-visible{background:rgba(77,140,245,.14)}
 /* v4.2: prévia na grade (antes de salvar) e matérias clicáveis na comparação */
 .bl.prev{opacity:.8;border:2px dashed #fff;pointer-events:none;z-index:3}
 .bl.prev small{display:block}
@@ -344,7 +344,7 @@ body.em-hub .topo{display:none}
 .gmem{list-style:none;margin:0 0 10px;padding:0;max-height:40vh;overflow:auto}
 .gmem li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}
 .gmem .row{margin:0;flex-wrap:nowrap}.gmem .btn{min-height:34px;padding:4px 10px;font-size:14px}
-.tag{font-size:12px;background:var(--acc);color:#06221d;border-radius:6px;padding:1px 6px;margin-left:4px}
+.tag{font-size:12px;background:var(--acc);color:var(--nv0);border-radius:6px;padding:1px 6px;margin-left:4px}
 .dlg h3{margin:16px 0 6px;font-size:16px}
 .dlg .gsair{background:transparent;border:1.5px solid var(--bad);color:var(--bad)}
 .dlg .gsair.del,.dlg .btn.del{background:var(--bad);color:#1a0c0b;border-color:var(--bad)}
