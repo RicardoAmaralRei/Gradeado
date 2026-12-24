@@ -169,7 +169,7 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
-### v4.3 alpha (em teste)
+### v4.3 alpha
 
 - Fluxograma dá como concluída a disciplina feita com outro código equivalente (ex.: EEI201 no lugar de MAD201)
 - Os créditos do código equivalente não contam duas vezes na livre escolha
