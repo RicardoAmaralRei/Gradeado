@@ -30,6 +30,14 @@ await teste('dono grava e lê o próprio perfil', async () => {
   await assertSucceeds(setDoc(doc(ana, 'usuarios/ana'), { nome: 'Ana', curso: '' }));
   await assertSucceeds(getDoc(doc(ana, 'usuarios/ana')));
 });
+await teste('novidades: só o dono grava a versão vista, só com o campo visto', async () => {
+  await assertSucceeds(setDoc(doc(ana, 'usuarios/ana/config/novidades'), { visto: 'v4.4 alpha' }));
+  await assertSucceeds(getDoc(doc(ana, 'usuarios/ana/config/novidades')));
+  await assertFails(getDoc(doc(bia, 'usuarios/ana/config/novidades')));
+  await assertFails(setDoc(doc(bia, 'usuarios/ana/config/novidades'), { visto: 'v4.4 alpha' }));
+  await assertFails(setDoc(doc(ana, 'usuarios/ana/config/novidades'), { visto: 'v4.4 alpha', x: 1 }));
+  await assertFails(setDoc(doc(ana, 'usuarios/ana/config/outro'), { visto: 'v4.4 alpha' }));
+});
 await teste('outra conta não lê o perfil', () => assertFails(getDoc(doc(bia, 'usuarios/ana'))));
 await teste('sem login não lê o perfil', () => assertFails(getDoc(doc(anon, 'usuarios/ana'))));
 await teste('perfil não aceita campo estranho', () => assertFails(setDoc(doc(ana, 'usuarios/ana'), { nome: 'Ana', curso: '', x: 1 })));

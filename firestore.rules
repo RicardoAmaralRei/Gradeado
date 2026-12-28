@@ -56,6 +56,15 @@ service cloud.firestore {
             && request.resource.data.materias is list
             && request.resource.data.materias.size() <= 40));
     }
+    // v4.4: última versão cujas novidades a pessoa já viu (popup "O que há de novo").
+    // Fica fora de usuarios/{uid} porque o perfil é regravado inteiro ao mudar nome ou curso.
+    match /usuarios/{uid}/config/novidades {
+      allow read: if dono(uid);
+      allow write: if dono(uid) && (request.resource == null
+        || (request.resource.data.keys().hasOnly(['visto'])
+            && request.resource.data.visto is string
+            && request.resource.data.visto.size() <= 20));
+    }
     // Progresso do fluxograma, com os mesmos campos do modo antigo.
     match /usuarios/{uid}/fluxo/{d} {
       allow read: if dono(uid);

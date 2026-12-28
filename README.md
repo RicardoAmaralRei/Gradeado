@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-1e56b8?style=for-the-badge" alt="Site no ar"></a>
   <img src="https://img.shields.io/badge/status-alpha%2C%20em%20desenvolvimento-f3c74d?style=for-the-badge" alt="Status: alpha, em desenvolvimento">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-4.3%20alpha-0f2f6b?style=for-the-badge" alt="Versão 4.3 alpha">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-4.4%20alpha-0f2f6b?style=for-the-badge" alt="Versão 4.4 alpha">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -161,7 +161,7 @@ A pasta precisa ter os arquivos de cada curso e o `_indice.json`. O script grava
 2. Some 0.1 na versão do topo da página (`<span class="ver">` no `index.html`) e troque também o `?v=` dos links de `styles.css`, `scripts.js` e dos ícones. Assim o navegador não usa arquivos antigos do cache.
 3. Envie primeiro para a branch `teste` e confira em `https://raw.githack.com/RicardoAmaralRei/Gradeado/teste/index.html?t=teste`. O `?t=teste` usa uma turma separada, sem mexer nas grades reais. O raw.githack pode levar alguns minutos para mostrar a versão nova.
 4. Depois de aprovada, leve a mesma versão para a branch `main`. O GitHub Pages publica sozinho em cerca de 1 minuto.
-5. Escreva a descrição do commit como nota de versão: a versão no título e uma lista com o que mudou, a mesma lista que entra em **Notas de versão** abaixo.
+5. Escreva a descrição do commit como nota de versão: a versão no título e uma lista com o que mudou, a mesma lista que entra em **Notas de versão** abaixo. Nas notas, separe um bloco **Para o usuário**, em linguagem simples, que é o que aparece no popup "O que há de novo" do site.
 
 Se a mudança criar um campo novo nas grades, atualize também o `firestore.rules`. A Action **Publicar regras do Firestore** publica as regras no Firebase sozinha a cada envio que mude esse arquivo. Ela usa o segredo `FIREBASE_SERVICE_ACCOUNT` do repositório.
 
@@ -169,7 +169,27 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
+### v4.4 alpha (em teste)
+
+#### Para o usuário
+
+- Agora o site avisa o que mudou a cada versão, logo depois de entrar. Para rever, abra Novidades no menu.
+
+#### Mudanças
+
+- Popup "O que há de novo" após o login, uma vez por versão, com a última versão vista salva na conta
+- Contas novas não veem o popup na primeira entrada
+- Notas de versão ganham um bloco "Para o usuário", que o popup e o menu Novidades mostram
+
 ### v4.3 alpha
+
+#### Para o usuário
+
+- Visual novo em azul-marinho.
+- O fluxograma agora reconhece disciplinas feitas com outro código equivalente, como Probabilidade e Estatística cursada por outro departamento. Não precisa importar o histórico de novo.
+- Novo quadro de livre escolha no fluxograma, com as disciplinas de outros cursos que você já fez.
+
+#### Mudanças
 
 - Fluxograma dá como concluída a disciplina feita com outro código equivalente (ex.: EEI201 no lugar de MAD201)
 - Os créditos do código equivalente não contam duas vezes na livre escolha

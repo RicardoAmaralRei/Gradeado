@@ -5,7 +5,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.3';
+import{criarFluxograma}from'./fluxograma.js?v=4.4';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -263,7 +263,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.3').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.4').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -690,7 +690,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.3').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.4').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -962,7 +962,7 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'4.3',
+ versao:'4.4',
  // v4.3: nome das disciplinas de fora do currículo (quadro de livre escolha), pelo catálogo do SIGA.
  nomeDe:c=>{const d=catalogo.find(d=>d.cod===c);return d?d.nome:''},
  curso:()=>mine.curso||$('#curso').value,
@@ -1081,9 +1081,30 @@ $('#ics').hidden=true;   // exportar fica no menu   // renomear e apagar ficam n
   $('#nome').value=mine.nome;$('#curso').value=mine.curso;$('#mnome').textContent=mine.nome;
   zerarHist();flux.reiniciar();escutarAluno();escutar();
   escutarMeusGrupos();
+  novidadesNoLogin(!!p.nome);
   // Com link de convite, entra direto no grupo. Sem convite, abre o hub.
   if(CONVITE){history.replaceState(null,'',location.pathname);entrarComCodigo(CONVITE)}else telaHub(true);
  });
+}
+// v4.4: "O que há de novo" uma vez por versão, logo depois do login. A última versão vista fica
+// na conta (usuarios/{uid}/config/novidades), então vale no celular e no PC. Conta nova (sem
+// perfil salvo) não vê: ainda não conhece o site, então só guarda a versão atual. Mostra as
+// versões com bloco "Para o usuário" mais novas que a vista; se a vista não está no README,
+// mostra todas as que têm esse bloco (no máximo 3).
+async function novidadesNoLogin(antigo){
+ const ref=doc(db,'usuarios',me,'config','novidades'),atual=VERSAO.trim(),quem=me;
+ try{
+  const s=await getDoc(ref),visto=s.exists()?String((s.data()||{}).visto||''):'';
+  if(visto===atual)return;
+  if(antigo){
+   const notas=await lerNotas(),i=notas.findIndex(b=>b.versao===visto);
+   const novas=(i<0?notas:notas.slice(0,i)).filter(b=>b.usuario.length).slice(0,3);
+   // A conta pode ter mudado enquanto o README carregava; e não cobre outra janela já aberta.
+   if(me!==quem)return;
+   if(novas.length&&!$('#dlg').open)caixa(`<h2>O que há de novo</h2><div class="novs">${novas.map(listaNota).join('')}</div><p class="dica">Achou algum erro? Use Sugestões no menu.</p><div class="row"><button type="button" class="btn pri" data-fechar>Entendi</button></div>`);
+  }
+  await setDoc(ref,{visto:atual});
+ }catch(e){/* Sem README ou sem banco: tenta de novo no próximo login, sem atrapalhar. */}
 }
 // Botões da tela de login.
 const lEmail=()=>$('#lmail').value.trim(),lSenha=()=>$('#lsenha').value;
@@ -1153,7 +1174,7 @@ async function apagarConta(bt){
    PERIODOS.forEach(p=>{b.delete(doc(db,'grupos',g,'periodos',p,'grades',me));b.delete(doc(db,'usuarios',me,'grupos',g,'periodos',p))});
    if((infoGrupo[g]||{}).dono!==me){b.delete(doc(db,'grupos',g,'membros',me));b.delete(doc(db,'usuarios',me,'grupos',g))}
   });
-  b.delete(doc(db,'usuarios',me,'fluxo','progresso'));b.delete(doc(db,'usuarios',me));
+  b.delete(doc(db,'usuarios',me,'fluxo','progresso'));b.delete(doc(db,'usuarios',me,'config','novidades'));b.delete(doc(db,'usuarios',me));
   await b.commit();
   mine={nome:mine.nome,curso:'',materias:[]};perfilSalvo='';$('#curso').value='';
   zerarHist();flux.reiniciar();escutarAluno();abrirForm();renderTudo();
@@ -1527,18 +1548,29 @@ function sairLocal(g){
 // mantida a cada versão, para não ter dois lugares para atualizar. O oficial lê da branch main,
 // o teste da branch teste. O raw.githubusercontent.com permite essa leitura de outros sites.
 const VERSAO=($('.ver')||{}).textContent||'';
+// v4.4: cada versão do README pode ter um bloco "#### Para o usuário", em linguagem simples, e um
+// "#### Mudanças", técnico. O popup e o menu mostram o bloco do usuário quando ele existe; as
+// versões antigas, sem esse bloco, aparecem no menu com a lista técnica, como antes.
+async function lerNotas(){
+ const r=await fetch(`https://raw.githubusercontent.com/RicardoAmaralRei/Gradeado/${OFICIAL?'main':'teste'}/README.md`,{cache:'no-cache'});
+ if(!r.ok)throw new Error('README não encontrado ('+r.status+')');
+ const t=await r.text(),i=t.indexOf('## Notas de versão');
+ if(i<0)throw new Error('seção de notas não encontrada');
+ const fim=t.indexOf('\n## ',i+5),sec=t.slice(i,fim<0?undefined:fim);
+ // Da mais nova para a mais antiga, como no README. Itens são as linhas que começam com "- ".
+ return sec.split('\n### ').slice(1).map(b=>{
+  const[cab,...l]=b.split('\n'),itens=x=>x.filter(y=>y.startsWith('- ')).map(y=>y.slice(2));
+  const iu=l.findIndex(x=>/^#### Para o usu/i.test(x));
+  const usuario=iu<0?[]:itens(l.slice(iu+1,(k=>k<0?undefined:iu+1+k)(l.slice(iu+1).findIndex(x=>x.startsWith('#### ')))));
+  return{versao:cab.replace(/\(.*\)/,'').trim(),usuario,tudo:itens(l)};
+ });
+}
+const mdNota=x=>esc(x).replace(/`([^`]+)`/g,'<code>$1</code>');
+const listaNota=b=>`<h3>${mdNota(b.versao)}</h3><ul>${(b.usuario.length?b.usuario:b.tudo).map(x=>'<li>'+mdNota(x)+'</li>').join('')}</ul>`;
 async function abrirNovidades(){
  caixa('<h2>Novidades</h2><p class="dica">Carregando...</p>');
  try{
-  const r=await fetch(`https://raw.githubusercontent.com/RicardoAmaralRei/Gradeado/${OFICIAL?'main':'teste'}/README.md`,{cache:'no-cache'});
-  if(!r.ok)throw new Error('README não encontrado ('+r.status+')');
-  const t=await r.text(),i=t.indexOf('## Notas de versão');
-  if(i<0)throw new Error('seção de notas não encontrada');
-  const fim=t.indexOf('\n## ',i+5),sec=t.slice(i,fim<0?undefined:fim);
-  // Converte só o que as notas usam: "### vX" vira título e "- " vira item. O resto é texto puro.
-  const blocos=sec.split('\n### ').slice(1,7);
-  const md=x=>esc(x).replace(/`([^`]+)`/g,'<code>$1</code>');
-  const html=blocos.map(b=>{const[cab,...l]=b.split('\n');return`<h3>${md(cab)}</h3><ul>${l.filter(x=>x.startsWith('- ')).map(x=>'<li>'+md(x.slice(2))+'</li>').join('')}</ul>`}).join('');
+  const html=(await lerNotas()).slice(0,6).map(listaNota).join('');
   caixa(`<h2>Novidades</h2><div class="novs">${html}</div><p class="dica">Você está na ${esc(VERSAO)}. <a href="https://github.com/RicardoAmaralRei/Gradeado#notas-de-versão" target="_blank" rel="noopener">Ver todas as versões</a></p><div class="row"><button type="button" class="btn" data-fechar>Fechar</button></div>`);
  }catch(e){caixa(`<h2>Novidades</h2><p class="dica erro">Não consegui carregar as notas: ${esc(e.message||e)}</p><div class="row"><button type="button" class="btn" data-fechar>Fechar</button></div>`)}
 }

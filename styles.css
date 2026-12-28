@@ -350,3 +350,5 @@ body.em-hub .topo{display:none}
 .dlg .gsair.del,.dlg .btn.del{background:var(--bad);color:#1a0c0b;border-color:var(--bad)}
 /* v4.3: aviso de disciplina concluída por equivalência no painel do fluxograma */
 #fdet p.ok{color:#58d1a0;font-weight:600;margin:6px 0}
+/* v4.4: respiro entre a lista de novidades e o aviso abaixo dela */
+.novs+.dica{margin-top:14px}
