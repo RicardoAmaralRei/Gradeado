@@ -176,6 +176,7 @@ Da mais nova para a mais antiga.
 - Nova aba Matérias: pesquise qualquer disciplina dos cursos da Escola Politécnica e veja créditos, carga horária, ementa e os cursos que a usam.
 - No fluxograma, a barra de obrigatórias agora mostra também quantas matérias você já fez.
 - Na Minha grade, o curso agora é escolhido por instituição, unidade e curso.
+- Novo painel de sugestões na Minha grade: mostra as disciplinas que você já pode cursar, que têm turma no período e que cabem na sua grade. Passe o mouse num horário para ver na grade e clique para adicionar.
 
 #### Mudanças
 
@@ -184,6 +185,7 @@ Da mais nova para a mais antiga.
 - Barra de obrigatórias com a contagem de matérias ao lado dos créditos
 - No celular, as abas rolam de lado em vez de cortar a última
 - Seleção de curso da Minha grade em três níveis (instituição, unidade, curso), com o nome do curso ainda como valor salvo
+- Painel de sugestões: cruza o fluxograma (disciplinas liberadas), o catálogo de turmas e a grade, descarta choques e o que passa do limite de créditos, e ordena por período e pelo que cada disciplina libera
 
 ### v4.4 alpha
 

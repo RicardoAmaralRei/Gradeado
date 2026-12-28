@@ -322,6 +322,7 @@ function periodoDoCatalogo(d){
 let sugs=[],sugI=-1,codSel='';
 // v4.2: sugestão que está sob o mouse ou o teclado, mostrada como prévia na grade.
 let prevSug=null;
+let prevPainel=null;   // v4.5: turma sob o mouse no painel de sugestões
 const ordenar=l=>l.slice().sort((a,b)=>a.dia-b.dia||toMin(a.ini)-toMin(b.ini));
 function montarSugs(q){
  q=norm(q);const qc=q.replace(/\s/g,'');
@@ -412,7 +413,8 @@ function desenharPreview(){
  const g=$('#g1');if(!g)return;
  g.querySelectorAll('.prev').forEach(x=>x.remove());
  let p=null;
- if(prevSug&&!$('#sug').hidden)p={nome:prevSug.nome,cor:prevSug.tipo==='amigo'?cor(prevSug.cor):corSel,aulas:prevSug.aulas||[]};
+ if(prevPainel)p=prevPainel;
+ else if(prevSug&&!$('#sug').hidden)p={nome:prevSug.nome,cor:prevSug.tipo==='amigo'?cor(prevSug.cor):corSel,aulas:prevSug.aulas||[]};
  else if(!editando&&$('#fn').value.trim())p={nome:$('#fn').value.trim(),cor:corSel,aulas:aulasForm()};
  if(!p||!p.aulas.length)return;
  const cols=g.querySelectorAll('.col');
@@ -427,6 +429,91 @@ function desenharPreview(){
   cols[a.dia].append(d);
  }
 }
+
+// ---------- Sugestões de matérias (v4.5) ----------
+// Cruza o fluxograma (o que a pessoa já pode cursar), o catálogo do SIGA (turmas e horários do
+// período) e a grade atual. Fica só o que tem turma sem choque e cabe no limite de créditos.
+// Ordem: obrigatórias do período mais antigo primeiro (as atrasadas sobem sozinhas), e entre elas
+// as que liberam mais disciplinas depois. Em seguida as optativas que ainda faltam.
+// Calculado só ao clicar, porque carrega o currículo e percorre o catálogo.
+let sgLista=null,sgMais=false,sgAbertas=new Set();   // sgAbertas: disciplinas com todas as turmas à mostra
+const MAX_SG=8;
+const nomeTipo={o:'Obrigatória',r:'Escolha restrita',c:'Escolha condicionada'};
+// Texto dos horários de uma turma, sem repetir a mesma aula (o SIGA às vezes lista duas vezes).
+const textoAulas=a=>[...new Set(a.map(x=>`${DIAS[x.dia]} ${x.ini}–${x.fim}`))].join(', ');
+const MAX_TS=4;   // turmas por disciplina antes do "mais horários": Física Experimental tem 30
+const bateGrade=aulas=>aulas.some(a=>mine.materias.some(m=>(m.aulas||[]).some(b=>+b.dia===+a.dia&&toMin(b.ini)<toMin(a.fim)&&toMin(b.fim)>toMin(a.ini))));
+const naGrade=(cod,nome)=>mine.materias.some(m=>!m.est&&((m.cod&&m.cod===cod)||norm(m.nome)===norm(nome)));
+// Período das turmas: o escolhido no topo, se o catálogo já tem turmas dele. Senão, o regular mais
+// recente, com aviso, porque o SIGA publica as turmas do próximo período pouco antes da inscrição.
+function periodoSugestoes(){
+ const ps=new Set();catalogo.forEach(d=>Object.keys(d.turmas).forEach(p=>{if(d.turmas[p].length)ps.add(p)}));
+ if(ps.has(periodo))return periodo;
+ const reg=[...ps].filter(p=>!p.endsWith('.3')).sort();
+ return reg.pop()||[...ps].sort().pop()||'';
+}
+async function calcularSugestoes(){
+ $('#sgres').innerHTML='<p class="dica">Procurando...</p>';
+ const r=await flux.sugestoes();
+ if(r.erro){$('#sgres').innerHTML=`<p class="dica erro">Não consegui ler o fluxograma: ${esc(r.erro)}</p>`;return}
+ if(r.semCurriculo||!r.feitas){$('#sgres').innerHTML='<p class="dica">Para sugerir, o site precisa saber o que você já cursou. Abra a aba Fluxograma, escolha o seu currículo e importe o histórico do SIGA (ou marque as disciplinas feitas).</p>';return}
+ if(!catalogo.length){$('#sgres').innerHTML='<p class="dica">O catálogo de turmas do SIGA ainda não carregou'+(catErro?' ('+esc(catErro)+')':'')+'. Tente de novo em instantes.</p>';return}
+ const per=periodoSugestoes(),sobra=ultimaCarga.lim-ultimaCarga.tot;
+ let semTurma=0,choque=0,limite=0;
+ const lista=[];
+ for(const x of r.lista){
+  if(naGrade(x.cod,x.nome))continue;
+  const d=catalogo.find(d=>d.cod===x.cod),ts=d?(d.turmas[per]||[]).filter(t=>t.aulas.length):[];
+  if(!ts.length){semTurma++;continue}
+  const cabem=ts.filter(t=>!bateGrade(t.aulas));
+  if(!cabem.length){choque++;continue}
+  if(x.cr!=null&&x.cr>sobra){limite++;continue}
+  lista.push({...x,turmas:cabem});
+ }
+ lista.sort((a,b)=>(a.tipo==='o'?0:1)-(b.tipo==='o'?0:1)||(a.tipo==='o'?(a.per||99)-(b.per||99):0)||b.libera-a.libera||a.nome.localeCompare(b.nome,'pt'));
+ // Turmas com o mesmo horário (ex.: 5 e 7 de Cálculo II) viram um botão só: para a grade são iguais.
+ for(const x of lista){const vistos=new Set();x.turmas=x.turmas.filter(t=>{const k=textoAulas(t.aulas);if(vistos.has(k))return false;vistos.add(k);return true})}
+ sgLista={lista,per,curriculo:r.curriculo,semTurma,choque,limite,sobra};sgMais=false;sgAbertas=new Set();
+ renderSugestoes();
+}
+function renderSugestoes(){
+ if(!sgLista)return;
+ const{lista,per,curriculo,semTurma,choque,limite,sobra}=sgLista;
+ const aviso=per!==periodo?`<p class="dica aviso">O SIGA ainda não publicou as turmas de ${esc(periodo)}. Os horários abaixo são de ${esc(per)} e podem mudar.</p>`:'';
+ const fora=[choque&&`${choque} batem com a sua grade`,limite&&`${limite} passam do limite de créditos`,semTurma&&`${semTurma} sem turma em ${esc(per)}`].filter(Boolean).join(', ');
+ const itens=(sgMais?lista:lista.slice(0,MAX_SG)).map((x,i)=>{
+  const mot=[x.tipo==='o'&&x.per?`${nomeTipo.o} do ${x.per}º período`:nomeTipo[x.tipo]||'',x.liberaDir?`libera ${x.liberaDir} disciplina${x.liberaDir>1?'s':''}${x.libera>x.liberaDir?`, ${x.libera} no caminho até a formatura`:''}`:''].filter(Boolean).join(' · ');
+  const co=x.coreq.length?`<small class="sgco">Cursar junto com ${x.coreq.map(esc).join(', ')} (co-requisito)${x.coreq.every(c=>naGrade(c,''))?', que já está na grade':''}.</small>`:'';
+  return`<li><div class="sgcab"><b>${esc(x.cod)}</b> ${esc(x.nome)}${x.cr!=null?` <span class="crm">${numBr(x.cr)} cr</span>`:''}</div><small>${esc(mot)}</small>${co}
+   <div class="sgts">${(sgAbertas.has(x.cod)?x.turmas:x.turmas.slice(0,MAX_TS)).map((t,j)=>`<button type="button" class="btn sgt" data-sg="${lista.indexOf(x)}" data-t="${j}" title="${esc(t.nome||'Turma')}. Clique para adicionar à sua grade. Passe o mouse para ver na grade">${esc(textoAulas(t.aulas))}</button>`).join('')}${x.turmas.length>MAX_TS&&!sgAbertas.has(x.cod)?`<button type="button" class="btn ghost sgtm" data-cod="${esc(x.cod)}">+${x.turmas.length-MAX_TS} horários</button>`:''}</div></li>`;
+ }).join('');
+ $('#sgres').innerHTML=aviso+
+  (lista.length?`<p class="dica">${lista.length} disciplina${lista.length>1?'s cabem':' cabe'} na sua grade (${esc(curriculo)}, sobram ${numBr(sobra)} créditos).</p><ul class="sgl">${itens}</ul>${lista.length>MAX_SG&&!sgMais?`<button type="button" class="btn" id="sgmais">Mostrar mais ${lista.length-MAX_SG}</button>`:''}`
+   :'<p class="dica">Nenhuma disciplina liberada cabe na sua grade agora.</p>')+
+  (fora?`<p class="dica">Ficaram de fora: ${fora}.</p>`:'')+
+  '<p class="dica">O catálogo não informa vagas nem turmas reservadas para outros cursos: confira no SIGA antes de se inscrever.</p>';
+}
+$('#sgbt').onclick=calcularSugestoes;
+$('#sgres').addEventListener('click',e=>{
+ if(e.target.id==='sgmais'){sgMais=true;renderSugestoes();return}
+ const m=e.target.closest('.sgtm');if(m){sgAbertas.add(m.dataset.cod);renderSugestoes();return}
+ const b=e.target.closest('.sgt');if(!b||!sgLista)return;
+ const x=sgLista.lista[+b.dataset.sg],t=x&&x.turmas[+b.dataset.t];if(!t)return;
+ guardar();
+ // Cor: a primeira da paleta que ainda não está na grade, para a nova matéria se destacar.
+ const usadas=new Set(mine.materias.map(m=>m.cor));
+ mine.materias.push({id:uid(),nome:x.nome,cod:x.cod,prof:t.prof||'',cor:CORES.find(c=>!usadas.has(c))||CORES[0],aulas:JSON.parse(JSON.stringify(t.aulas))});
+ prevPainel=null;salvar();renderMinha();
+ st(x.nome+' adicionada à sua grade. Ctrl+Z desfaz.');
+ // Recalcula: a matéria nova pode ter criado choques ou esgotado o limite para as outras.
+ calcularSugestoes();
+});
+$('#sgres').addEventListener('mouseover',e=>{
+ const b=e.target.closest('.sgt'),x=b&&sgLista?sgLista.lista[+b.dataset.sg]:null,t=x&&x.turmas[+b.dataset.t];
+ const p=t?{nome:x.nome,cor:CORES[4],aulas:t.aulas}:null;
+ if(p?.aulas!==prevPainel?.aulas){prevPainel=p;desenharPreview()}
+});
+$('#sgres').addEventListener('mouseleave',()=>{if(prevPainel){prevPainel=null;desenharPreview()}});
 
 // ---------- Adicionar da comparação (v4.2) ----------
 // Com a grade só deste grupo aberta, "sua grade" é a do grupo: a adição vai para ela.
@@ -731,6 +818,7 @@ function crDe(m){
 // Ricardo. É estimativa: no SIGA o crédito prático vale mais horas que o teórico, então para
 // disciplinas do catálogo continua valendo o número oficial. Estimativas aparecem com "~".
 const horasDe=aulas=>(aulas||[]).reduce((s,a)=>s+Math.max(0,toMin(a.fim)-toMin(a.ini)),0)/60;
+let ultimaCarga={tot:0,lim:32};   // v4.5: guardado por renderCarga para as sugestões
 function crInfo(m){
  const c=crDe(m);if(c!=null)return{v:c,est:false};
  const h=horasDe(m.aulas);return h?{v:Math.round(h*4)/4,est:true}:null;   // passo de 15 min = 0,25
@@ -748,6 +836,7 @@ function renderCarga(){
   if(i.est){sem.push(m.nome);tot+=i.v;continue}
   const c=i.v,d=!m.cod&&catalogo.find(d=>norm(d.nome)===norm(m.nome)),k=m.cod||(d?d.cod:norm(m.nome));if(vistos.has(k))continue;vistos.add(k);tot+=c;
  }
+ ultimaCarga={tot,lim};
  $('#crn').textContent=numBr(tot)+' / '+lim;
  $('#crn').classList.toggle('alto',tot>lim);
  $('#crb').style.width=Math.min(100,lim?tot/lim*100:100)+'%';

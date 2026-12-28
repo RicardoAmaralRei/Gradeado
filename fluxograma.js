@@ -594,6 +594,29 @@ export function criarFluxograma(ctx) {
       idDesejado = (doc && doc.curriculo) || null;
       if (!$('#v3').hidden) api.mostrar();
     },
+    // v4.5: disciplinas que a pessoa já pode cursar, para as sugestões da Minha grade.
+    // Carrega o currículo sem desenhar o fluxograma. Obrigatórias liberadas sempre entram.
+    // Optativas de escolha restrita e condicionada só entram se ainda faltam créditos naquela
+    // categoria. Livre escolha fica de fora: qualquer disciplina serve, então sugerir não ajuda.
+    async sugestoes() {
+      await pronto;
+      if (!indice) return { erro: erro || 'índice dos currículos não carregou' };
+      const id = idDesejado || (cur && cur.id) || idPadrao();
+      if (!id) return { semCurriculo: true };
+      if (!cur || cur.id !== id) {
+        try { cur = await carregar(id); } catch (e) { return { erro: String(e.message || e) }; }
+      }
+      const p = progresso(), falta = k => p.cat[k].exige > p.cat[k].conta;
+      const item = o => ({
+        cod: o.cod, nome: o.nome, cr: o.cr, per: o.per, tipo: o.opt ? o.tipo : 'o',
+        libera: descendentes(o.cod).size, liberaDir: descendentes(o.cod).diretos.size,
+        // Co-requisito ainda não feito: dá para cursar, mas junto com ele no mesmo período.
+        coreq: o.req.filter(([r, t]) => t === 'C' && !cumprido(o, r)).map(([r]) => r),
+      });
+      const obrig = cur.obrig.filter(o => estado(o) === 'livre').map(item);
+      const opt = cur.opt.filter(o => ((o.tipo === 'r' && !cur.horasGrupo.has(o.grupo || '') && falta('r')) || (o.tipo === 'c' && falta('c'))) && estado(o) === 'livre').map(item);
+      return { curriculo: rotulo(cur), feitas: feitas.size, lista: [...obrig, ...opt] };
+    },
     // Troca de pessoa: começa do zero até o documento dela chegar.
     reiniciar() { feitas = new Set(); extras = {}; cur = null; sel = null; idDesejado = null; },
     async mostrar() {
