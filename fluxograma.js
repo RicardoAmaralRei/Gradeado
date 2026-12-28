@@ -371,7 +371,10 @@ export function criarFluxograma(ctx) {
       // Na barrinha, obrigatórias e suplementares (projeto, estágio) aparecem juntas.
       const c = k === 'o' ? { conta: p.cat.o.conta + p.cat.s.conta, exige: p.cat.o.exige + p.cat.s.exige, feito: p.cat.o.feito + p.cat.s.feito } : p.cat[k];
       const un = k === 'a' ? ' h' : '';
-      return `<div class="pcat" title="${esc(nomes[k])}: ${c.feito}${un} concluídos${c.feito > c.exige ? ', dos quais ' + c.exige + un + ' contam' : ''}"><b>${nomes[k]}</b><div class="mini"><div style="width:${Math.round(100 * c.conta / c.exige)}%"></div></div><small>${c.conta}/${c.exige}${un}</small></div>`;
+      // v4.5: em obrigatórias, a contagem de matérias vem junto dos créditos. Só aqui ela é exata,
+      // porque as optativas são exigidas em créditos e não em número de disciplinas.
+      const nm = k === 'o' ? ` · ${cur.obrig.filter(o => estado(o) === 'feita').length}/${cur.obrig.length} matérias` : '';
+      return `<div class="pcat" title="${esc(nomes[k])}: ${c.feito}${un} concluídos${c.feito > c.exige ? ', dos quais ' + c.exige + un + ' contam' : ''}"><b>${nomes[k]}</b><div class="mini"><div style="width:${Math.round(100 * c.conta / c.exige)}%"></div></div><small>${c.conta}/${c.exige}${un}${nm}</small></div>`;
     }).join('');
     $('#fprog').innerHTML = `<div class="pbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" title="Créditos concluídos que contam para a formatura"><div style="width:${pct}%"></div><span>${pct}% (${p.feito}/${p.total} créditos)</span></div><div class="pcats">${mini}</div>`;
 

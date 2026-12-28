@@ -5,7 +5,8 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.4';
+import{criarFluxograma}from'./fluxograma.js?v=4.5';
+import{criarMaterias}from'./materias.js?v=4.5';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -263,7 +264,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.4').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.5').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -690,7 +691,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.4').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.5').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -824,12 +825,15 @@ function juntas(ps){
 }
 
 // ---------- Abas ----------
+// v4.5: aba 4, Matérias. Carrega os dados só na primeira vez que abre.
+const materias=criarMaterias();
 function aba(n){
- [1,2,3].forEach(i=>{$('#t'+i).setAttribute('aria-selected',n===i);$('#v'+i).hidden=n!==i});
+ [1,2,3,4].forEach(i=>{$('#t'+i).setAttribute('aria-selected',n===i);$('#v'+i).hidden=n!==i});
  if(n===2)renderComparar();
  if(n===3)flux.mostrar();
+ if(n===4)materias.mostrar();
 }
-$('#t1').onclick=()=>aba(1);$('#t2').onclick=()=>aba(2);$('#t3').onclick=()=>aba(3);
+$('#t1').onclick=()=>aba(1);$('#t2').onclick=()=>aba(2);$('#t3').onclick=()=>aba(3);$('#t4').onclick=()=>aba(4);
 
 // ---------- Identidade pelo nome ----------
 // Sem login, a pessoa é identificada pelo nome normalizado (sem acento, minúsculo).
@@ -962,7 +966,7 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'4.4',
+ versao:'4.5',
  // v4.3: nome das disciplinas de fora do currículo (quadro de livre escolha), pelo catálogo do SIGA.
  nomeDe:c=>{const d=catalogo.find(d=>d.cod===c);return d?d.nome:''},
  curso:()=>mine.curso||$('#curso').value,

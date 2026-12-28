@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-1e56b8?style=for-the-badge" alt="Site no ar"></a>
   <img src="https://img.shields.io/badge/status-alpha%2C%20em%20desenvolvimento-f3c74d?style=for-the-badge" alt="Status: alpha, em desenvolvimento">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-4.4%20alpha-0f2f6b?style=for-the-badge" alt="Versão 4.4 alpha">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-4.5%20alpha-0f2f6b?style=for-the-badge" alt="Versão 4.5 alpha">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -168,6 +168,20 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 ## Notas de versão
 
 Da mais nova para a mais antiga.
+
+### v4.5 alpha (em teste)
+
+#### Para o usuário
+
+- Nova aba Matérias: pesquise qualquer disciplina dos cursos da Escola Politécnica e veja créditos, carga horária, ementa e os cursos que a usam.
+- No fluxograma, a barra de obrigatórias agora mostra também quantas matérias você já fez.
+
+#### Mudanças
+
+- Aba Matérias com busca por nome ou código e filtros por instituição, unidade e curso
+- Dados coletados das páginas públicas do SIGA por `tools/coleta_siga.py` e separados por `tools/preparar_materias.py` em `materias/` (ementas em arquivo próprio, baixado só na primeira ficha)
+- Barra de obrigatórias com a contagem de matérias ao lado dos créditos
+- No celular, as abas rolam de lado em vez de cortar a última
 
 ### v4.4 alpha
 

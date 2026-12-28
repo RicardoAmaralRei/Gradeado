@@ -1,0 +1,151 @@
+// ---------- Aba Matérias (v4.5) ----------
+// Pesquisa nas disciplinas coletadas do SIGA (tools/coleta_siga.py), com filtro por instituição,
+// unidade e curso, e uma ficha com créditos, carga horária, ementa e cursos que usam a disciplina.
+//
+// Dados, todos estáticos no próprio site (nada vai para o Firebase):
+//   materias/index.json               lista de instituições. Hoje só a UFRJ, mas o filtro já existe
+//                                     para quando outras entrarem.
+//   materias/<inst>.json              unidades, cursos e disciplinas sem ementa (busca e filtros)
+//   materias/<inst>-ementas.json      { código: ementa }, baixado só na primeira ficha aberta,
+//                                     porque é mais da metade do tamanho e quem só pesquisa não usa.
+//
+// Suposição: o código da disciplina é único dentro de uma instituição, nunca entre instituições.
+// Por isso tudo aqui é guardado por instituição.
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Busca sem acento e sem diferença de maiúscula: "calculo" acha "Cálculo".
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const MAX_LISTA = 400; // cabe um curso inteiro (o maior tem ~220), sem deixar a lista lenta no celular
+
+export function criarMaterias() {
+  let insts = [];           // [{ id, nome }]
+  let base = null;          // dados da instituição escolhida
+  let ementas = null;       // { cod: texto } da instituição escolhida, ou null se ainda não baixou
+  let pedidoEmentas = null; // a Promise do download, para duas fichas seguidas não baixarem duas vezes
+  let sel = '';             // código da disciplina aberta na ficha
+  let carregando = null;
+
+  // ---------- Carregamento ----------
+  async function json(url) {
+    const r = await fetch(url, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(url + ' (' + r.status + ')');
+    return r.json();
+  }
+  function carregar() {
+    // Só na primeira vez que a aba abre: quem nunca usa a aba não baixa nada.
+    if (!carregando) carregando = (async () => {
+      insts = (await json('materias/index.json')).instituicoes || [];
+      $('#minst').innerHTML = insts.map(i => `<option value="${esc(i.id)}">${esc(i.nome)}</option>`).join('');
+      await trocarInst(insts[0] && insts[0].id);
+    })().catch(e => { carregando = null; $('#mcont').textContent = 'Não consegui carregar as matérias: ' + (e.message || e); });
+    return carregando;
+  }
+  async function trocarInst(id) {
+    base = null; ementas = null; pedidoEmentas = null; sel = '';
+    $('#mficha').hidden = true;
+    if (!id) return;
+    $('#mcont').textContent = 'Carregando...';
+    const d = await json(`materias/${encodeURIComponent(id)}.json`);
+    // Índices montados uma vez: curso por id, e o texto de busca de cada disciplina já normalizado.
+    d.cursoPor = Object.fromEntries(d.cursos.map(c => [c.id, c]));
+    d.unidadePor = Object.fromEntries(d.unidades.map(u => [u.id, u]));
+    for (const x of d.disciplinas) { x.busca = norm(x.cod + ' ' + x.nome); x.cursoSet = new Set(x.cursos || []); }
+    base = { ...d, inst: id };
+    $('#muni').innerHTML = '<option value="">Todas as unidades</option>' + d.unidades.map(u => `<option value="${esc(u.id)}">${esc(u.nome)}</option>`).join('');
+    montarCursos();
+    filtrar();
+  }
+  function baixarEmentas() {
+    if (!pedidoEmentas) {
+      const inst = base.inst;
+      pedidoEmentas = json(`materias/${encodeURIComponent(inst)}-ementas.json`)
+        .then(e => { if (base && base.inst === inst) ementas = e; })
+        .catch(e => { pedidoEmentas = null; throw e; });
+    }
+    return pedidoEmentas;
+  }
+
+  // ---------- Filtros e busca ----------
+  // A lista de cursos acompanha a unidade escolhida, para não mostrar curso de outra unidade.
+  function montarCursos() {
+    const u = $('#muni').value;
+    const cs = base.cursos.filter(c => !u || c.unidade === u);
+    $('#mcur').innerHTML = '<option value="">Todos os cursos</option>' + cs.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
+  }
+  // O SIGA não informa qual unidade oferece cada disciplina, só a unidade de cada curso.
+  // Então "Unidade" filtra as disciplinas que aparecem em algum curso daquela unidade
+  // (por isso Cálculo, do Instituto de Matemática, aparece na Escola Politécnica).
+  function resultado() {
+    const u = $('#muni').value, c = $('#mcur').value;
+    const termos = norm($('#mq').value).split(/\s+/).filter(Boolean);
+    let l = base.disciplinas;
+    if (c) l = l.filter(x => x.cursoSet.has(c));
+    else if (u) { const ids = base.cursos.filter(k => k.unidade === u).map(k => k.id); l = l.filter(x => ids.some(i => x.cursoSet.has(i))); }
+    if (termos.length) l = l.filter(x => termos.every(t => x.busca.includes(t)));
+    // Ordem: código exato primeiro, depois código ou nome que começam com o termo, depois o resto.
+    const t0 = termos.join(' ');
+    const peso = x => !t0 ? 2 : norm(x.cod) === t0 ? 0 : (norm(x.cod).startsWith(t0) || norm(x.nome).startsWith(t0)) ? 1 : 2;
+    return l.map(x => [peso(x), x]).sort((a, b) => a[0] - b[0] || a[1].nome.localeCompare(b[1].nome, 'pt')).map(p => p[1]);
+  }
+  function filtrar() {
+    if (!base) return;
+    const l = resultado();
+    $('#mcont').textContent = l.length === 0 ? 'Nenhuma disciplina encontrada.'
+      : l.length > MAX_LISTA ? `${l.length} disciplinas. Mostrando as primeiras ${MAX_LISTA}: refine a busca para ver as outras.`
+      : `${l.length} disciplina${l.length > 1 ? 's' : ''}.`;
+    $('#mlista').innerHTML = l.slice(0, MAX_LISTA).map(x =>
+      `<li><button type="button" data-m="${esc(x.cod)}" aria-pressed="${x.cod === sel}"><b>${esc(x.cod)}</b><span>${esc(x.nome)}</span>${x.cr != null ? `<small>${esc(x.cr)} cr</small>` : ''}</button></li>`).join('');
+  }
+
+  // ---------- Ficha ----------
+  // Carga horária só com as partes que existem: "60 h teóricas, 30 h práticas".
+  function carga(ch) {
+    if (!ch) return '';
+    const p = [['teorica', 'teóricas'], ['pratica', 'práticas'], ['extensao', 'de extensão']].filter(([k]) => ch[k]).map(([k, n]) => `${ch[k]} h ${n}`);
+    const total = (ch.teorica || 0) + (ch.pratica || 0) + (ch.extensao || 0);
+    return p.length > 1 ? `${total} h (${p.join(', ')})` : p[0] || '0 h';
+  }
+  async function abrir(cod) {
+    const x = base.disciplinas.find(d => d.cod === cod);
+    if (!x) return;
+    sel = cod;
+    document.querySelectorAll('#mlista button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === cod));
+    const cursos = (x.cursos || []).map(i => base.cursoPor[i]).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+    const gerado = (base.meta && base.meta.gerado) ? new Date(base.meta.gerado + 'T12:00').toLocaleDateString('pt-BR') : '';
+    const f = $('#mficha');
+    f.innerHTML = `<button type="button" class="btn mfechar" data-mfechar aria-label="Fechar a ficha">Fechar</button>
+      <h2><span>${esc(x.cod)}</span> ${esc(x.nome)}</h2>
+      <dl>
+        ${x.cr != null ? `<dt>Créditos</dt><dd>${esc(x.cr)}</dd>` : ''}
+        ${x.ch ? `<dt>Carga horária</dt><dd>${esc(carga(x.ch))}</dd>` : ''}
+      </dl>
+      <h3>Ementa</h3><p id="mementa" class="mut">Carregando...</p>
+      <h3>Cursos que usam esta disciplina</h3>
+      ${cursos.length ? `<ul class="mcursos">${cursos.map(c => `<li>${esc(c.nome)}</li>`).join('')}</ul>` : '<p class="mut">Nenhum curso cadastrado.</p>'}
+      <p class="dica">Fonte: SIGA${base.meta && base.meta.instituicao ? ', ' + esc(base.meta.instituicao) : ''}${gerado ? ', coletado em ' + gerado : ''}.</p>`;
+    f.hidden = false;
+    // No celular a ficha fica abaixo da lista: rola até ela para a pessoa ver que abriu.
+    if (matchMedia('(max-width: 800px)').matches) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try {
+      await baixarEmentas();
+      if (sel !== cod) return; // outra ficha foi aberta enquanto as ementas baixavam
+      const e = ementas && ementas[cod];
+      $('#mementa').textContent = e || 'O SIGA não tem ementa cadastrada para esta disciplina.';
+      $('#mementa').classList.toggle('mut', !e);
+    } catch (err) {
+      if (sel === cod) $('#mementa').textContent = 'Não consegui carregar a ementa: ' + (err.message || err);
+    }
+  }
+
+  // ---------- Eventos ----------
+  $('#minst').onchange = e => trocarInst(e.target.value);
+  $('#muni').onchange = () => { montarCursos(); filtrar(); };
+  $('#mcur').onchange = filtrar;
+  $('#mq').oninput = filtrar;
+  $('#mlista').onclick = e => { const b = e.target.closest('[data-m]'); if (b) abrir(b.dataset.m); };
+  $('#mficha').onclick = e => { if (e.target.closest('[data-mfechar]')) { sel = ''; $('#mficha').hidden = true; filtrar(); } };
+
+  // Foco na busca só com mouse: no celular, focar abriria o teclado por cima da lista.
+  return { mostrar: () => carregar().then(() => { if (matchMedia('(pointer: fine)').matches) $('#mq').focus({ preventScroll: true }); }) };
+}

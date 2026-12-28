@@ -352,3 +352,29 @@ body.em-hub .topo{display:none}
 #fdet p.ok{color:#58d1a0;font-weight:600;margin:6px 0}
 /* v4.4: respiro entre a lista de novidades e o aviso abaixo dela */
 .novs+.dica{margin-top:14px}
+/* ---------- v4.5: aba Matérias ---------- */
+.mtopo{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr);gap:12px;align-items:end;margin-bottom:8px}
+.msel{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mut)}
+.msel select,.msel input{width:100%}
+.mcorpo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.mlista{list-style:none;margin:0;padding:0;max-height:70vh;overflow:auto;border:1px solid var(--ln);border-radius:10px}
+.mlista li+li{border-top:1px solid var(--ln)}
+.mlista button{display:flex;gap:10px;align-items:baseline;width:100%;padding:10px 12px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mlista button:hover{background:rgba(77,140,245,.08)}
+.mlista button[aria-pressed=true]{background:rgba(77,140,245,.18);box-shadow:inset 3px 0 0 var(--acc)}
+.mlista b{flex:0 0 4.6em;font-variant-numeric:tabular-nums}
+.mlista span{flex:1}
+.mlista small{color:var(--mut);white-space:nowrap}
+.mficha{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.mficha h2{margin:0 0 10px;font-size:20px;padding-right:70px}.mficha h2 span{color:var(--acc)}
+.mficha h3{font-size:15px;margin:16px 0 6px}
+.mficha dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
+.mficha dt{color:var(--mut)}.mficha dd{margin:0}
+.mficha #mementa{line-height:1.55;margin:0}
+.mcursos{margin:0;padding-left:20px}.mcursos li{margin:2px 0}
+.mfechar{float:right;margin-left:10px}
+@media (max-width:800px){.mtopo{grid-template-columns:1fr 1fr}.mbusca{grid-column:1/-1}.mcorpo{grid-template-columns:1fr}.mlista{max-height:50vh}.mficha{position:static;max-height:none}}
+.msel input[type=search]{margin-top:0;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;color:var(--ink);font-size:16px;min-height:44px}
+.msel select{margin-top:0}
+/* v4.5: com a quarta aba, no celular as abas rolam de lado em vez de cortar a última */
+@media (max-width:600px){.tabs{overflow-x:auto;max-width:100%;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{padding:10px 12px;white-space:nowrap;flex:0 0 auto}}
