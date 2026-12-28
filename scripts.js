@@ -62,17 +62,44 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 
 // ---------- Cursos ----------
 // Cursos de engenharia da UFRJ (pesquisa de dez/2026, conferida com o scraping do SIGA):
-// 13 da Escola Politécnica, 3 da Escola de Química, Engenharia Matemática e 3 do campus Macaé. "Outro" cobre quem não é de engenharia,
-// enquanto a lista não cresce. O valor salvo é o próprio texto do curso.
-const CURSOS={
+// 13 da Escola Politécnica, 3 da Escola de Química, Engenharia Matemática e 3 do campus Macaé.
+// "Outro curso" cobre quem não é de engenharia, enquanto a lista não cresce.
+// v4.5: organizado em instituição > unidade > curso, como na aba Matérias, para quando
+// entrarem outras instituições e cursos. O valor salvo continua sendo só o nome do curso,
+// então os perfis e os grupos antigos não mudam. Suposição: dentro de uma instituição, o nome
+// do curso é único (por isso os de Macaé levam "(Macaé)"). Quando entrar a segunda instituição,
+// o perfil vai precisar guardar também a instituição, porque aí "Engenharia Civil" se repete.
+const INSTITUICOES=[{id:'ufrj',nome:'UFRJ',unidades:{
  'Escola Politécnica':['Engenharia Ambiental','Engenharia Civil','Engenharia de Computação e Informação','Engenharia de Controle e Automação','Engenharia Elétrica','Engenharia Eletrônica e de Computação','Engenharia de Materiais','Engenharia Mecânica','Engenharia Metalúrgica','Engenharia Naval e Oceânica','Engenharia Nuclear','Engenharia de Petróleo','Engenharia de Produção'],
  'Escola de Química':['Engenharia Química','Engenharia de Alimentos','Engenharia de Bioprocessos'],
  'Instituto de Matemática':['Engenharia Matemática'],
  'Campus Macaé':['Engenharia Civil (Macaé)','Engenharia Mecânica (Macaé)','Engenharia de Produção (Macaé)'],
  'Outros':['Outro curso']
-};
-const opCursos=()=>Object.entries(CURSOS).map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(c=>`<option>${esc(c)}</option>`).join('')}</optgroup>`).join('');
-$('#curso').innerHTML='<option value="">Não informar</option>'+opCursos();
+}}];
+const instAtual=()=>INSTITUICOES.find(i=>i.id===$('#cinst').value)||INSTITUICOES[0];
+const unidadeDe=c=>Object.keys(instAtual().unidades).find(u=>instAtual().unidades[u].includes(c))||'';
+// Lista de cursos: só os da unidade escolhida, ou todos agrupados por unidade quando nenhuma está.
+// Um curso salvo que não está mais na lista entra como opção, para não sumir do perfil.
+function montarCursos(valor){
+ const u=$('#cuni').value,un=instAtual().unidades;
+ const ops=l=>l.map(c=>`<option>${esc(c)}</option>`).join('');
+ const lista=u?ops(un[u]||[]):Object.entries(un).map(([g,l])=>`<optgroup label="${esc(g)}">${ops(l)}</optgroup>`).join('');
+ const todos=Object.values(un).flat();
+ $('#curso').innerHTML='<option value="">Não informar</option>'+lista+(valor&&!todos.includes(valor)?`<option>${esc(valor)}</option>`:'');
+ const visivel=!valor||!u||(un[u]||[]).includes(valor)||!todos.includes(valor);
+ // Curso salvo fora da unidade escolhida: mostra "Escolha o curso" em vez de "Não informar",
+ // porque o perfil ainda tem o curso antigo até a pessoa escolher outro.
+ if(!visivel)$('#curso').insertAdjacentHTML('afterbegin','<option value="?" disabled hidden>Escolha o curso</option>');
+ $('#curso').value=visivel?valor:'?';
+}
+// Mostra um curso salvo: escolhe a unidade dele e monta a lista. Usada em vez de $('#curso').value=.
+function mostrarCurso(c){$('#cuni').value=unidadeDe(c);montarCursos(c)}
+$('#cinst').innerHTML=INSTITUICOES.map(i=>`<option value="${esc(i.id)}">${esc(i.nome)}</option>`).join('');
+$('#cuni').innerHTML='<option value="">Todas as unidades</option>'+Object.keys(INSTITUICOES[0].unidades).map(u=>`<option>${esc(u)}</option>`).join('');
+// Trocar a unidade só filtra a lista. O curso salvo só muda quando a pessoa escolhe outro curso.
+$('#cuni').onchange=()=>montarCursos(mine.curso);
+$('#cinst').onchange=()=>{$('#cuni').innerHTML='<option value="">Todas as unidades</option>'+Object.keys(instAtual().unidades).map(u=>`<option>${esc(u)}</option>`).join('');montarCursos(mine.curso)};
+montarCursos('');
 let filtroCurso='';  // '' = todos, '-' = sem curso informado, ou o nome do curso
 
 // ---------- Períodos ----------
@@ -848,7 +875,7 @@ function entrar(nome){
  if(id!==antes){zerarHist();flux.reiniciar();escutarAluno()}
  if(todos[id]&&(id!==antes||!carregouGrade)){carregouGrade=true;
   // Nome já existe no banco: carrega a grade salva (por exemplo, abrindo no celular).
-  mine={nome,curso:todos[id].curso||'',materias:todos[id].materias||[]};$('#curso').value=mine.curso;renderTudo();st('Grade de '+nome+' carregada.');
+  mine={nome,curso:todos[id].curso||'',materias:todos[id].materias||[]};mostrarCurso(mine.curso);renderTudo();st('Grade de '+nome+' carregada.');
  }else{
   // Nome novo: o que já foi preenchido na tela passa a pertencer a ele.
   // Sem matérias, não grava nada, para não criar grade vazia só por abrir um período.
@@ -1037,7 +1064,7 @@ $('#perfil').onclick=async e=>{
    velhos.filter(d=>d.existe).forEach(d=>b.delete(d.ref));
    await b.commit();
    delete todos[me];
-   me=null;mine={nome:'',curso:'',materias:[]};$('#nome').value='';$('#curso').value='';carregouGrade=false;
+   me=null;mine={nome:'',curso:'',materias:[]};$('#nome').value='';mostrarCurso('');carregouGrade=false;
    try{localStorage.removeItem('grade-nome')}catch{}
    zerarHist();flux.reiniciar();escutarAluno();abrirForm();renderTudo();painelPerfil('');
    st('Os dados de '+nome+' foram apagados.');
@@ -1082,7 +1109,7 @@ $('#ics').hidden=true;   // exportar fica no menu   // renomear e apagar ficam n
   try{const s=await getDoc(doc(db,'usuarios',me));if(s.exists())p=s.data()||{}}catch(e){st('Erro ao ler o perfil: '+(e&&e.message||e),1)}
   mine={nome:String(p.nome||u.displayName||(u.email||'').split('@')[0]||'Aluno').slice(0,30),curso:String(p.curso||''),materias:[]};
   perfilSalvo=p.nome?JSON.stringify({nome:String(p.nome),curso:String(p.curso||'')}):'';
-  $('#nome').value=mine.nome;$('#curso').value=mine.curso;$('#mnome').textContent=mine.nome;
+  $('#nome').value=mine.nome;mostrarCurso(mine.curso);$('#mnome').textContent=mine.nome;
   zerarHist();flux.reiniciar();escutarAluno();escutar();
   escutarMeusGrupos();
   novidadesNoLogin(!!p.nome);
@@ -1180,7 +1207,7 @@ async function apagarConta(bt){
   });
   b.delete(doc(db,'usuarios',me,'fluxo','progresso'));b.delete(doc(db,'usuarios',me,'config','novidades'));b.delete(doc(db,'usuarios',me));
   await b.commit();
-  mine={nome:mine.nome,curso:'',materias:[]};perfilSalvo='';$('#curso').value='';
+  mine={nome:mine.nome,curso:'',materias:[]};perfilSalvo='';mostrarCurso('');
   zerarHist();flux.reiniciar();escutarAluno();abrirForm();renderTudo();
   st('Seus dados foram apagados. A conta continua, vazia.');
  }catch(err){bt.disabled=false;st('Não foi possível apagar: '+(err&&err.message||err),1)}

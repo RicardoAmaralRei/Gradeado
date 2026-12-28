@@ -101,7 +101,12 @@
   <p class="dica" id="ndica">Sua grade fica guardada nesse nome. Digite o mesmo nome no celular ou no PC para abrir a mesma grade.</p>
   <div class="row perfil-bt"><button type="button" class="btn" id="pren" title="Troca o seu nome e leva junto a grade de todos os períodos e o progresso do fluxograma">Renomear</button><button type="button" class="btn ghost" id="pdel" title="Apaga a sua grade em todos os períodos e o progresso do fluxograma">Apagar meus dados</button></div>
   <div id="perfil" class="perfil" hidden></div>
-  <label>Curso (opcional)<select id="curso" title="Seu curso (opcional). Serve para filtrar na aba Comparar"></select></label>
+  <!-- v4.5: curso em três níveis, como na aba Matérias. Só o curso é salvo. -->
+  <fieldset class="cursosel"><legend>Curso (opcional)</legend>
+   <label>Instituição<select id="cinst" title="Instituição. Por enquanto só a UFRJ"></select></label>
+   <label>Unidade<select id="cuni" title="Filtra a lista de cursos pela unidade"></select></label>
+   <label class="ccur">Curso<select id="curso" title="Seu curso (opcional). Serve para filtrar na aba Comparar"></select></label>
+  </fieldset>
   <form id="f">
    <h2 id="ft">Nova matéria</h2>
    <div class="sug-box"><label>Nome da matéria<input type="text" id="fn" title="Digite o nome ou o código da matéria. Aparecem sugestões dos amigos e do SIGA" maxlength="40" required placeholder="Nome ou código (ex.: EEL170)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug"></label>

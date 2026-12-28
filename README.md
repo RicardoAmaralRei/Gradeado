@@ -175,6 +175,7 @@ Da mais nova para a mais antiga.
 
 - Nova aba Matérias: pesquise qualquer disciplina dos cursos da Escola Politécnica e veja créditos, carga horária, ementa e os cursos que a usam.
 - No fluxograma, a barra de obrigatórias agora mostra também quantas matérias você já fez.
+- Na Minha grade, o curso agora é escolhido por instituição, unidade e curso.
 
 #### Mudanças
 
@@ -182,6 +183,7 @@ Da mais nova para a mais antiga.
 - Dados coletados das páginas públicas do SIGA por `tools/coleta_siga.py` e separados por `tools/preparar_materias.py` em `materias/` (ementas em arquivo próprio, baixado só na primeira ficha)
 - Barra de obrigatórias com a contagem de matérias ao lado dos créditos
 - No celular, as abas rolam de lado em vez de cortar a última
+- Seleção de curso da Minha grade em três níveis (instituição, unidade, curso), com o nome do curso ainda como valor salvo
 
 ### v4.4 alpha
 

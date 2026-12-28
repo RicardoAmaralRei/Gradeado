@@ -378,3 +378,7 @@ body.em-hub .topo{display:none}
 .msel select{margin-top:0}
 /* v4.5: com a quarta aba, no celular as abas rolam de lado em vez de cortar a última */
 @media (max-width:600px){.tabs{overflow-x:auto;max-width:100%;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{padding:10px 12px;white-space:nowrap;flex:0 0 auto}}
+/* v4.5: curso em três níveis na Minha grade. Instituição e unidade lado a lado, curso embaixo. */
+.cursosel{border:0;margin:0 0 12px;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:0 10px;min-width:0}
+.cursosel legend{font-size:14px;color:var(--ink);font-weight:600;padding:0;margin-bottom:6px}
+.cursosel label{margin-bottom:8px}.cursosel .ccur{grid-column:1/-1;margin-bottom:0}
