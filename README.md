@@ -174,14 +174,14 @@ Da mais nova para a mais antiga.
 #### Para o usuário
 
 - Escolha uma estampa para cada matéria: lisa, listras, pontos, linhas, quadriculado, xadrez ou ondas.
-- O estágio e as atividades pessoais agora também deixam escolher a cor e a estampa. Sem escolha, continuam como antes: estágio cinza listrado e atividade pontilhada.
+- O estágio e as atividades pessoais agora também deixam escolher a cor e a estampa, e a mudança aparece na hora, sem precisar salvar. Sem escolha, continuam como antes: estágio cinza listrado e atividade pontilhada.
 
 #### Mudanças
 
 - Campo `estampa` nas matérias, no estágio e nas atividades, gravado só quando difere do padrão do tipo (matéria lisa, estágio com listras, atividade com pontos). As grades antigas não mudam, e as regras do banco também não
 - Estampas como classes `st-*` no CSS, usadas na grade, na prévia, na lista de matérias e na lista de atividades. A borda branca à esquerda vai junto com a estampa de pontos
 - Seletor de estampa com amostra na cor escolhida, no formulário de matéria, no bloco do estágio e no das atividades. Seletor de cor no estágio (cinza e as cores das matérias) e nas atividades (paleta própria e as cores das matérias), com a opção de outra cor
-- Cor e estampa do estágio mudam na hora, sem clicar em Salvar estágio, e entram no Ctrl+Z
+- Cor e estampa do estágio e de uma atividade já salva mudam na hora, sem clicar em Salvar, e entram no Ctrl+Z. Numa atividade nova, a escolha vale quando ela for adicionada
 
 ### v4.8 alpha
 

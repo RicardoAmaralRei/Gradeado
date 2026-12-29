@@ -980,9 +980,11 @@ function mostrarEst(est){
  const naGrade=est?(est.aulas||[]).reduce((s,a)=>s+toMin(a.fim)-toMin(a.ini),0)/60:0;
  $('#estd').textContent=!h?'':(h>20?`Limite de créditos: ${LIM_H}h − ${h}h de estágio = ${limiteCr(h)}.`:`Até 20h o limite continua ${LIM_CR} créditos.`)+
   (naGrade?` Na grade: ${String(Math.round(naGrade*100)/100).replace('.',',')}h de ${h}h.`:'');
- // Cor e estampa são redesenhadas sempre (mudam sem mexer nos horários). Só fora do foco, para não
- // fechar o seletor de cor do navegador enquanto a pessoa escolhe.
- if(!$('#estcor').contains(document.activeElement))desenharEscolhasEst();
+ // Cor e estampa são redesenhadas sempre (mudam sem mexer nos horários). A exceção é o seletor de
+ // "outra cor" do navegador aberto: recriá-lo fecharia a janela de cor no meio da escolha.
+ // (Na primeira versão a exceção valia para todo o bloco de cores, e o botão de cor clicado ficava
+ // com o foco: a grade mudava, mas o bloco continuava marcando a cor antiga.)
+ if(document.activeElement!==$('#estcc'))desenharEscolhasEst();
  const chave=JSON.stringify(est?est.aulas||[]:null);
  if(chave===estVisto&&$('#esta').children.length)return;
  estVisto=chave;$('#esta').innerHTML='';
@@ -1051,7 +1053,10 @@ function renderAtv(){
  const l=mine.materias.filter(m=>m.atv);
  $('#atvl').innerHTML=l.map(m=>`<li><i class="st-${estampaDe(m)}" style="background-color:${cor(m.cor)}"></i><span>${esc(m.nome)}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')||'Sem horário'}</small></span><button type="button" class="btn" data-atved="${esc(m.id)}" title="Abre esta atividade aqui para alterar">Editar</button><button type="button" class="btn ghost" data-atvrm="${esc(m.id)}" aria-label="Remover" title="Remove esta atividade da sua grade (Ctrl+Z desfaz)">✕</button></li>`).join('');
  // Atividade aberta que sumiu (desfeita, apagada na grade): o formulário volta para "nova".
- if(atvEd&&!l.some(m=>m.id===atvEd))abrirAtv(null);
+ if(atvEd&&!l.some(m=>m.id===atvEd))return abrirAtv(null);
+ // Atividade aberta que mudou por fora (Ctrl+Z, outro aparelho): cor e estampa do bloco acompanham.
+ const a=atvEd&&l.find(m=>m.id===atvEd);
+ if(a&&document.activeElement!==$('#atvcc')&&(a.cor!==atvCor||estampaDe(a)!==atvSt)){atvCor=a.cor;atvSt=estampaDe(a);desenharEscolhasAtv()}
 }
 // Cor automática: a próxima da paleta que nenhuma outra atividade usa.
 function corAutoAtv(){
@@ -1088,9 +1093,22 @@ function gravarAtv(){
 $('#atvadd').onclick=()=>linhaHorario(ATV_PADRAO,'#atva');
 $('#atvok').onclick=()=>{gravarAtv();$('#atvok').blur()};
 $('#atvcan').onclick=()=>abrirAtv(null);
-$('#atvcor').onclick=e=>{const c=e.target.dataset.c;if(c){atvCor=c;desenharEscolhasAtv()}};
+// v4.9: numa atividade já salva (aberta para editar), cor e estampa valem na hora, sem clicar em
+// Salvar atividade, como no estágio. Numa atividade nova, a escolha fica no bloco até ela ser criada.
+function aplicarAtv(){
+ desenharEscolhasAtv();
+ const i=atvEd?mine.materias.findIndex(m=>m.id===atvEd):-1;
+ if(i<0)return;
+ const m=mine.materias[i],c=atvCor||m.cor;
+ if(c===m.cor&&atvSt===estampaDe(m))return;
+ guardar();mine.materias[i]=comEstampa({...m,cor:c},atvSt);
+ proxAviso=m.nome+' atualizada na sua grade.';salvar();
+}
+$('#atvcor').onclick=e=>{const c=e.target.dataset.c;if(c){atvCor=c;aplicarAtv()}};
+// Outra cor: enquanto a pessoa arrasta na janela de cor, só a amostra muda; ao fechar, grava.
 $('#atvcor').oninput=e=>{if(e.target.id==='atvcc'){atvCor=e.target.value;seletorEstampa($('#atvst'),atvSt,atvCor)}};
-$('#atvst').onclick=e=>{const b=e.target.closest('[data-st]');if(b){atvSt=b.dataset.st;desenharEscolhasAtv()}};
+$('#atvcor').onchange=e=>{if(e.target.id==='atvcc'){atvCor=e.target.value;aplicarAtv()}};
+$('#atvst').onclick=e=>{const b=e.target.closest('[data-st]');if(b){atvSt=b.dataset.st;aplicarAtv()}};
 
 // ---------- Recolher blocos (v4.8) ----------
 // Sugestões, estágio e atividades ocupam bastante espaço abaixo da grade. O botão no cabeçalho
