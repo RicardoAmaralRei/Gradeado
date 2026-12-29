@@ -265,14 +265,14 @@ Da mais nova para a mais antiga.
 - Testes das regras do banco antes de cada publicação, e um projeto Firebase separado para o teste
 - Links antigos com `?t=` continuam funcionando como antes
 
-### v4.1
+### v4.1 alpha
 
 - Estágio de carga personalizada não trava mais em 30h depois de digitar um valor acima do limite
 - Fluxograma mantém a posição da rolagem ao marcar uma disciplina como concluída
 - Linhas das horas da grade não somem mais com zoom do navegador diferente de 100%
 - Campo de horas do estágio com o mesmo visual dos outros campos
 
-### v4.0
+### v4.0 alpha
 
 - Créditos de cada matéria, estimados pelas horas nas matérias criadas pelo aluno
 - Créditos na busca e no formulário, antes de salvar
@@ -281,136 +281,136 @@ Da mais nova para a mais antiga.
 - Botão de remover todas as matérias
 - No fluxograma, a cadeia do que cada disciplina libera e o "?" na legenda
 
-### v3.9
+### v3.9 alpha
 
 - Créditos do período com o limite de 32 e barra de progresso
 - Caixa de estágio (20h, 30h ou personalizada) que reduz o limite de créditos
 - Horários de estágio hachurados, só na grade pessoal, fora da comparação
 - Disciplina clicada no fluxograma com contorno vermelho
 
-### v3.8
+### v3.8 alpha
 
 - Ao selecionar uma disciplina, o fluxograma destaca também os requisitos dos requisitos
 
-### v3.7
+### v3.7 alpha
 
 - Setas do fluxograma não passam mais por cima dos títulos dos períodos
 
-### v3.6
+### v3.6 alpha
 
 - Modo de edição visível
 - Sugestões também ao editar uma matéria
 - Esc para cancelar a edição
 
-### v3.5
+### v3.5 alpha
 
 - Créditos teóricos e práticos no detalhe de cada disciplina
 
-### v3.4
+### v3.4 alpha
 
 - Exportar a grade para agenda (.ics)
 
-### v3.3
+### v3.3 alpha
 
 - Fluxograma com optativas e atividades complementares
 - Tabela de critérios para conclusão do curso
 
-### v3.2
+### v3.2 alpha
 
 - Disciplinas de fora da engenharia contam na livre escolha com os créditos do histórico
 
-### v3.1
+### v3.1 alpha
 
 - Renomear e apagar o próprio perfil
 
-### v3.0
+### v3.0 alpha
 
 - Aba Fluxograma com o progresso do curso
 - Importação do histórico em PDF, lido só no navegador
 
-### v2.9
+### v2.9 alpha
 
 - Correção do X e das alças de arraste aparecendo na aba Comparar
 
-### v2.8
+### v2.8 alpha
 
 - Catálogo com todas as engenharias da UFRJ
 - Engenharia Matemática na lista de cursos
 
-### v2.7
+### v2.7 alpha
 
 - README novo, com banner e demonstração
 
-### v2.6
+### v2.6 alpha
 
 - README
 - Correção da aba Comparar
 
-### v2.5
+### v2.5 alpha
 
 - Código separado em HTML, CSS e JavaScript
 
-### v2.4
+### v2.4 alpha
 
 - Ctrl+Z e Ctrl+Y para desfazer e refazer
 - X no bloco para apagar a aula
 
-### v2.3
+### v2.3 alpha
 
 - Descrição dos botões ao passar o mouse
 
-### v2.2
+### v2.2 alpha
 
 - Catálogo do SIGA com busca por código ou nome
 
-### v2.1
+### v2.1 alpha
 
 - Períodos até 2035.2
 
-### v2.0
+### v2.0 alpha
 
 - Sugestões de matérias dos amigos
 - Grades separadas por período
 
-### v1.9
+### v1.9 alpha
 
 - Ícone ao lado do nome
 
-### v1.8
+### v1.8 alpha
 
 - Curso opcional e filtro por curso
 
-### v1.7
+### v1.7 alpha
 
 - Nome Gradeado e ícone novo
 
-### v1.6
+### v1.6 alpha
 
 - Número da versão no topo
 
-### v1.5
+### v1.5 alpha
 
 - Arrastar e redimensionar as aulas
 
-### v1.4
+### v1.4 alpha
 
 - Professor da matéria, em itálico
 
-### v1.3
+### v1.3 alpha
 
 - Horário e nomes cabendo dentro do bloco
 
-### v1.2
+### v1.2 alpha
 
 - Mesma matéria vira um bloco só
 - Blocos sozinhos ocupam a coluna inteira
 
-### v1.1
+### v1.1 alpha
 
 - Horários em 24h
 - Fim automático duas horas depois do início
 
-### v1.0
+### v1.0 alpha
 
 - Primeira versão no GitHub Pages com Firebase
 
