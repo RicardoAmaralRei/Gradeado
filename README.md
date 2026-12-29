@@ -176,7 +176,7 @@ Da mais nova para a mais antiga.
 - Nova aba Matérias: pesquise qualquer disciplina de graduação da UFRJ (mais de 10 mil, de 42 unidades) e veja créditos, carga horária, ementa e os cursos que a usam.
 - Siglário na aba Matérias: o que significam as três letras do código (EEL, MAC, IQG...), e o departamento de cada disciplina na ficha, quando houver fonte.
 - No fluxograma, a barra de obrigatórias agora mostra também quantas matérias você já fez.
-- Na Minha grade, o curso agora é escolhido por instituição, unidade e curso.
+- Na Minha grade, o curso agora é escolhido por instituição, unidade e curso, com todos os cursos de graduação da UFRJ.
 - Novo painel de sugestões na Minha grade: mostra as disciplinas que você já pode cursar, que têm turma no período e que cabem na sua grade. Passe o mouse num horário para ver na grade e clique para adicionar.
 - Clique numa aula da grade e aperte Delete ou Backspace para apagar aquele horário. Se for o único horário da matéria, ela sai da grade.
 
@@ -190,6 +190,7 @@ Da mais nova para a mais antiga.
 - Barra de obrigatórias com a contagem de matérias ao lado dos créditos
 - No celular, as abas rolam de lado em vez de cortar a última
 - Seleção de curso da Minha grade em três níveis (instituição, unidade, curso), com o nome do curso ainda como valor salvo
+- Lista de cursos da Minha grade unificada com a do SIGA: 149 cursos de 42 unidades, sem ênfases, habilitações e núcleos comuns, gerada em `materias/ufrj-cursos.js` por `tools/preparar_materias.py`
 - Painel de sugestões: cruza o fluxograma (disciplinas liberadas), o catálogo de turmas e a grade, descarta choques e o que passa do limite de créditos, e ordena por período e pelo que cada disciplina libera
 - Delete ou Backspace apaga a aula selecionada na grade (a matéria sai junto quando era a última aula, exceto o estágio), com Ctrl+Z
 

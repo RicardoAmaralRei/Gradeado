@@ -84,5 +84,49 @@ for prefixo, ementas in grupos.items():
 # O arquivo único das versões antigas, se ainda existir, sai para o site não servir dado velho.
 (pasta / f"{inst}-ementas.json").unlink(missing_ok=True)
 
+# ---------------------------------------------------------------------------
+# Lista de cursos da Minha grade: materias/<inst>-cursos.js
+# A Minha grade e o filtro do Comparar agrupam as pessoas pelo nome do curso. Ênfases, habilitações
+# e núcleos comuns ficam de fora, senão colegas do mesmo curso (Civil Estruturas e Civil Geotecnia)
+# apareceriam separados. Bacharelado, licenciatura, EAD e outro campus continuam separados, porque
+# são cursos diferentes. Lista aprovada pelo Ricardo em dez/2026 (lista_cursos_proposta.txt).
+# Os sufixos "- M" e "- X" viram "(Macaé)" e "(Xerém)": é o nome que os perfis antigos já usam.
+# Sai como módulo JS, e não JSON, para o site ter a lista já ao carregar, antes de ler o perfil.
+# ---------------------------------------------------------------------------
+import re
+NOMES_CURSO = {
+    "Biblioteconomia e Gestão de Unid Informação": "Biblioteconomia e Gestão de Unidades de Informação",
+    "Biblioteconomia Gestão Unid Inform - Cid Univ": "Biblioteconomia e Gestão de Unidades de Informação (Cidade Universitária)",
+    "Ciências Contábeis - Cid Univ": "Ciências Contábeis (Cidade Universitária)",
+    "Gestão Pública Desenv Econômico e Social": "Gestão Pública para o Desenvolvimento Econômico e Social",
+    "Ciências Biológicas: Microbiol e Imunologia": "Ciências Biológicas: Microbiologia e Imunologia",
+    "Ciências Biológicas (Básico)": "Ciências Biológicas",
+    "Comunicação Social (Básico)": "Comunicação Social",
+}
+def e_enfase(n):
+    """Verdadeiro para ênfase, habilitação ou núcleo comum, pelo padrão do nome no SIGA."""
+    if re.search(r"Ênf|Área:|\(NC\)|Núcleo Comum|Disciplinas Transversais|^Engenharia \(Básico\)$", n):
+        return True
+    # Nomes abreviados no SIGA são sempre de ênfase: "Eng Civil - ...", "CMT - ...", "Ciênc Biol: ...".
+    if re.match(r"(CMT|GPDES|CB)[- :]|Eng |Mat Aplicada|Ciênc Biol|Ciênc Contábeis|Bac em Letras", n):
+        return True
+    # "Música - Piano", "Astronomia - Astrofísica": habilitação. Exceções: campus, EAD e cursos próprios.
+    return bool(re.match(r"(Música|Astronomia|Nanotecnologia|Artes Cênicas|Comunicação Social|Ciências Biológicas) - ", n)
+                and not re.search(r" - (M|X|EAD)$|Direção Teatral|Modalidade Médica$", n))
+nome_unidade = {u["id"]: u["nome"] for u in dados["unidades"]}
+base = {}
+for c in dados["cursos"]:
+    if e_enfase(c["nome"]):
+        continue
+    n = NOMES_CURSO.get(c["nome"], c["nome"])
+    n = re.sub(r" - M$", " (Macaé)", re.sub(r" - X$", " (Xerém)", n))
+    lista = base.setdefault(nome_unidade[c["unidade"]], [])
+    if n not in lista:
+        lista.append(n)
+base = {u: sorted(l, key=str.casefold) for u, l in sorted(base.items(), key=lambda x: x[0].casefold())}
+(pasta / f"{inst}-cursos.js").write_text(
+    "// Gerado por tools/preparar_materias.py. Não edite à mão: rode o script de novo.\n"
+    f"export const CURSOS = {json.dumps(base, ensure_ascii=False, indent=1)};\n", encoding="utf-8")
+
 total = sum(len(e) for e in grupos.values())
-print(f"{len(dados['disciplinas'])} disciplinas, {total} ementas em {len(grupos)} arquivos")
+print(f"{len(dados['disciplinas'])} disciplinas, {total} ementas em {len(grupos)} arquivos, {sum(map(len, base.values()))} cursos na Minha grade")

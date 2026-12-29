@@ -7,6 +7,7 @@ import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserW
 
 import{criarFluxograma}from'./fluxograma.js?v=4.5';
 import{criarMaterias}from'./materias.js?v=4.5';
+import{CURSOS as CURSOS_UFRJ}from'./materias/ufrj-cursos.js?v=4.5';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -61,21 +62,13 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
 
 // ---------- Cursos ----------
-// Cursos de engenharia da UFRJ (pesquisa de dez/2026, conferida com o scraping do SIGA):
-// 13 da Escola Politécnica, 3 da Escola de Química, Engenharia Matemática e 3 do campus Macaé.
-// "Outro curso" cobre quem não é de engenharia, enquanto a lista não cresce.
 // v4.5: organizado em instituição > unidade > curso, como na aba Matérias, para quando
 // entrarem outras instituições e cursos. O valor salvo continua sendo só o nome do curso,
 // então os perfis e os grupos antigos não mudam. Suposição: dentro de uma instituição, o nome
 // do curso é único (por isso os de Macaé levam "(Macaé)"). Quando entrar a segunda instituição,
 // o perfil vai precisar guardar também a instituição, porque aí "Engenharia Civil" se repete.
-const INSTITUICOES=[{id:'ufrj',nome:'UFRJ',unidades:{
- 'Escola Politécnica':['Engenharia Ambiental','Engenharia Civil','Engenharia de Computação e Informação','Engenharia de Controle e Automação','Engenharia Elétrica','Engenharia Eletrônica e de Computação','Engenharia de Materiais','Engenharia Mecânica','Engenharia Metalúrgica','Engenharia Naval e Oceânica','Engenharia Nuclear','Engenharia de Petróleo','Engenharia de Produção'],
- 'Escola de Química':['Engenharia Química','Engenharia de Alimentos','Engenharia de Bioprocessos'],
- 'Instituto de Matemática':['Engenharia Matemática'],
- 'Campus Macaé':['Engenharia Civil (Macaé)','Engenharia Mecânica (Macaé)','Engenharia de Produção (Macaé)'],
- 'Outros':['Outro curso']
-}}];
+// v4.5: todos os cursos de graduação da UFRJ, sem ênfases, gerados do SIGA por preparar_materias.py.
+const INSTITUICOES=[{id:'ufrj',nome:'UFRJ',unidades:{...CURSOS_UFRJ,'Outros':['Outro curso']}}];
 const instAtual=()=>INSTITUICOES.find(i=>i.id===$('#cinst').value)||INSTITUICOES[0];
 const unidadeDe=c=>Object.keys(instAtual().unidades).find(u=>instAtual().unidades[u].includes(c))||'';
 // Lista de cursos: só os da unidade escolhida, ou todos agrupados por unidade quando nenhuma está.
