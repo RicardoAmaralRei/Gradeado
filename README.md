@@ -209,6 +209,7 @@ Da mais nova para a mais antiga.
 - Aviso nos currículos de ciclo básico (o total é o do ciclo) e na Medicina (o internato é feito em rodízio)
 - Referência de créditos por grupo de escolha restrita, somada das linhas de atividades optativas da grade do SIGA. Só informa e não bloqueia nada, porque o SIGA exige apenas o total
 - Nomes de grupo sem os dois-pontos que o SIGA usa em 17 currículos ("Grupo : HUMANAS" virou "Grupo HUMANAS")
+- Janelas "O que há de novo" e Novidades mais largas (720 px no computador)
 
 ### v4.4 alpha
 

@@ -413,6 +413,8 @@ body.em-hub .topo{display:none}
 .sigf{padding-left:18px;font-size:13px}.sigf li{margin:4px 0}
 /* A janela padrão é estreita para a tabela do siglário: com ela, a janela alarga. */
 #dlg:has(.sigw){width:min(860px,94vw);max-width:none}
+/* v4.5: "O que há de novo" e Novidades mais largos: estreitos, os itens viravam colunas compridas */
+#dlg:has(.novs){width:min(720px,94vw);max-width:none}
 #sigq{padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;color:var(--ink);font-size:16px;min-height:44px;box-sizing:border-box}
 .sigw{margin-bottom:12px}
 @media (max-width:600px){.sigt th:nth-child(3),.sigt td:nth-child(3){display:none}}
