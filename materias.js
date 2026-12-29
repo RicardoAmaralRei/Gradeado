@@ -60,12 +60,13 @@ export function criarMaterias(ctx = {}) {
     // Índices montados uma vez: curso por id, e o texto de busca de cada disciplina já normalizado.
     d.cursoPor = Object.fromEntries(d.cursos.map(c => [c.id, c]));
     d.unidadePor = Object.fromEntries(d.unidades.map(u => [u.id, u]));
-    // v4.5: nome por extenso. "oficial" vem de documento da UFRJ e vira o nome principal.
-    // "deduzido" é a expansão das abreviações feita na pesquisa (estimativa de ~5% de erro):
-    // fica como "nome provável" na ficha, e a lista continua com o nome do SIGA.
+    // v4.5: nome por extenso. "oficial" (de documento da UFRJ) e "revisado" (expansão conferida
+    // à mão, hoje só na Politécnica) viram o nome principal. "deduzido" é a expansão automática
+    // das abreviações, com erro estimado de alguns por cento: fica só como "nome provável" na
+    // ficha, e a lista continua com o nome do SIGA. Sem nome_completo, vale só o nome do SIGA.
     // A busca procura nos dois, para "Calculo Diferencial" achar "Cálculo Difer e Integral I".
     for (const x of d.disciplinas) {
-      x.exib = x.nome_origem === 'oficial' && x.nome_completo ? x.nome_completo : x.nome;
+      x.exib = (x.nome_origem === 'oficial' || x.nome_origem === 'revisado') && x.nome_completo ? x.nome_completo : x.nome;
       x.busca = norm(x.cod + ' ' + x.nome + ' ' + (x.nome_completo || ''));
       x.cursoSet = new Set(x.cursos || []);
     }
@@ -168,10 +169,11 @@ export function criarMaterias(ctx = {}) {
   $('#msig').onclick = abrirSiglario;
 
   // ---------- Nome por extenso ----------
-  // Oficial: o título já é o nome completo, e a ficha mostra o do SIGA e a fonte.
+  // Oficial e revisado: o título já é o nome completo, e a ficha mostra o do SIGA (e a fonte, no oficial).
   // Deduzido: o título fica com o nome do SIGA, e o provável aparece abaixo com a etiqueta.
   function htmlNomes(x) {
     if (!x.nome_completo || x.nome_completo === x.nome) return '';
+    if (x.nome_origem === 'revisado') return `<p class="mnome">No SIGA: ${esc(x.nome)}</p>`;
     if (x.nome_origem === 'oficial') {
       const f = base.fontePor[x.nome_fonte];
       return `<p class="mnome">No SIGA: ${esc(x.nome)}${f ? ` · nome por extenso de <a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo)}</a>` : ''}</p>`;

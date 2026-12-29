@@ -188,7 +188,7 @@ Da mais nova para a mais antiga.
 - Ementas divididas por prefixo do código (`materias/ufrj-ementas/MAC.json` etc.): cada ficha baixa só o grupo dela
 - Nomes de unidade corrigidos (acentos, sufixos de centro e cursos de várias unidades)
 - Siglário (`materias/ufrj-siglario.json`), levantado em documentos públicos da UFRJ: departamento por prefixo, com status de prova e fontes. Prefixos não confirmados não aparecem, e as disciplinas citadas numa fonte ficam com o departamento dela
-- Nomes por extenso (`nome_completo`): 193 oficiais, vindos de documentos da UFRJ, viram o nome principal. Os 2.729 deduzidos aparecem só na ficha, como "nome provável". A busca usa o nome do SIGA e o completo
+- Nomes por extenso (`nome_completo`): os 193 oficiais (de documentos da UFRJ) e os 305 revisados à mão (Politécnica) viram o nome principal. Os 2.396 deduzidos aparecem só na ficha, como "nome provável". A busca usa o nome do SIGA e o completo
 - Barra de obrigatórias com a contagem de matérias ao lado dos créditos
 - No celular, as abas rolam de lado em vez de cortar a última
 - Corrigido: a aba Matérias continuava aberta embaixo da lista de grupos ao voltar para Meus grupos
