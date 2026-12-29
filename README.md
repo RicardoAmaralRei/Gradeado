@@ -175,6 +175,7 @@ Da mais nova para a mais antiga.
 
 - Nova aba Matérias: pesquise qualquer disciplina de graduação da UFRJ (mais de 10 mil, de 42 unidades) e veja créditos, carga horária, ementa e os cursos que a usam.
 - Siglário na aba Matérias: o que significam as três letras do código (EEL, MAC, IQG...), e o departamento de cada disciplina na ficha, quando houver fonte.
+- Nomes por extenso: quando há documento oficial, a ficha mostra o nome completo da disciplina. Nos demais casos aparece um "nome provável", que pode conter erro, e a busca acha os dois.
 - No fluxograma, a barra de obrigatórias agora mostra também quantas matérias você já fez.
 - Na Minha grade, o curso agora é escolhido por instituição, unidade e curso, com todos os cursos de graduação da UFRJ.
 - Novo painel de sugestões na Minha grade: mostra as disciplinas que você já pode cursar, que têm turma no período e que cabem na sua grade. Passe o mouse num horário para ver na grade e clique para adicionar.
@@ -187,6 +188,7 @@ Da mais nova para a mais antiga.
 - Ementas divididas por prefixo do código (`materias/ufrj-ementas/MAC.json` etc.): cada ficha baixa só o grupo dela
 - Nomes de unidade corrigidos (acentos, sufixos de centro e cursos de várias unidades)
 - Siglário (`materias/ufrj-siglario.json`), levantado em documentos públicos da UFRJ: departamento por prefixo, com status de prova e fontes. Prefixos não confirmados não aparecem, e as disciplinas citadas numa fonte ficam com o departamento dela
+- Nomes por extenso (`nome_completo`): 193 oficiais, vindos de documentos da UFRJ, viram o nome principal. Os 2.729 deduzidos aparecem só na ficha, como "nome provável". A busca usa o nome do SIGA e o completo
 - Barra de obrigatórias com a contagem de matérias ao lado dos créditos
 - No celular, as abas rolam de lado em vez de cortar a última
 - Seleção de curso da Minha grade em três níveis (instituição, unidade, curso), com o nome do curso ainda como valor salvo

@@ -58,8 +58,11 @@ dados["unidades"].sort(key=lambda u: u["nome"].casefold())
 # vira maiúscula. Abreviações não são expandidas, porque não há fonte para o nome completo.
 # ---------------------------------------------------------------------------
 for d in dados["disciplinas"]:
-    if d["nome"][:1].islower():
-        d["nome"] = d["nome"][0].upper() + d["nome"][1:]
+    for campo in ("nome", "nome_completo"):
+        if d.get(campo, "")[:1].islower():
+            d[campo] = d[campo][0].upper() + d[campo][1:]
+# nome_completo, nome_origem ("oficial" ou "deduzido"), nome_fonte e a lista fontes_nomes vêm da
+# pesquisa de nomes por extenso e passam para o site como estão (materias.js decide como mostrar).
 
 # ---------------------------------------------------------------------------
 # Ementas: saem do arquivo principal e vão para um arquivo por prefixo do código

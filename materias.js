@@ -60,7 +60,16 @@ export function criarMaterias(ctx = {}) {
     // Índices montados uma vez: curso por id, e o texto de busca de cada disciplina já normalizado.
     d.cursoPor = Object.fromEntries(d.cursos.map(c => [c.id, c]));
     d.unidadePor = Object.fromEntries(d.unidades.map(u => [u.id, u]));
-    for (const x of d.disciplinas) { x.busca = norm(x.cod + ' ' + x.nome); x.cursoSet = new Set(x.cursos || []); }
+    // v4.5: nome por extenso. "oficial" vem de documento da UFRJ e vira o nome principal.
+    // "deduzido" é a expansão das abreviações feita na pesquisa (estimativa de ~5% de erro):
+    // fica como "nome provável" na ficha, e a lista continua com o nome do SIGA.
+    // A busca procura nos dois, para "Calculo Diferencial" achar "Cálculo Difer e Integral I".
+    for (const x of d.disciplinas) {
+      x.exib = x.nome_origem === 'oficial' && x.nome_completo ? x.nome_completo : x.nome;
+      x.busca = norm(x.cod + ' ' + x.nome + ' ' + (x.nome_completo || ''));
+      x.cursoSet = new Set(x.cursos || []);
+    }
+    d.fontePor = Object.fromEntries((d.fontes_nomes || []).map(f => [f.id, f]));
     base = { ...d, inst: id };
     $('#muni').innerHTML = '<option value="">Todas as unidades</option>' + d.unidades.map(u => `<option value="${esc(u.id)}">${esc(u.nome)}</option>`).join('');
     montarCursos();
@@ -95,8 +104,8 @@ export function criarMaterias(ctx = {}) {
     if (termos.length) l = l.filter(x => termos.every(t => x.busca.includes(t)));
     // Ordem: código exato primeiro, depois código ou nome que começam com o termo, depois o resto.
     const t0 = termos.join(' ');
-    const peso = x => !t0 ? 2 : norm(x.cod) === t0 ? 0 : (norm(x.cod).startsWith(t0) || norm(x.nome).startsWith(t0)) ? 1 : 2;
-    return l.map(x => [peso(x), x]).sort((a, b) => a[0] - b[0] || a[1].nome.localeCompare(b[1].nome, 'pt')).map(p => p[1]);
+    const peso = x => !t0 ? 2 : norm(x.cod) === t0 ? 0 : (norm(x.cod).startsWith(t0) || norm(x.exib).startsWith(t0) || norm(x.nome_completo).startsWith(t0)) ? 1 : 2;
+    return l.map(x => [peso(x), x]).sort((a, b) => a[0] - b[0] || a[1].exib.localeCompare(b[1].exib, 'pt')).map(p => p[1]);
   }
   function filtrar() {
     if (!base) return;
@@ -105,7 +114,7 @@ export function criarMaterias(ctx = {}) {
       : l.length > MAX_LISTA ? `${l.length} disciplinas. Mostrando as primeiras ${MAX_LISTA}: refine a busca para ver as outras.`
       : `${l.length} disciplina${l.length > 1 ? 's' : ''}.`;
     $('#mlista').innerHTML = l.slice(0, MAX_LISTA).map(x =>
-      `<li><button type="button" data-m="${esc(x.cod)}" aria-pressed="${x.cod === sel}"><b>${esc(x.cod)}</b><span>${esc(x.nome)}</span>${x.cr != null ? `<small>${esc(x.cr)} cr</small>` : ''}</button></li>`).join('');
+      `<li><button type="button" data-m="${esc(x.cod)}" aria-pressed="${x.cod === sel}"><b>${esc(x.cod)}</b><span>${esc(x.exib)}</span>${x.cr != null ? `<small>${esc(x.cr)} cr</small>` : ''}</button></li>`).join('');
   }
 
   // ---------- Departamento (siglário) ----------
@@ -158,6 +167,18 @@ export function criarMaterias(ctx = {}) {
   document.addEventListener('input', e => { if (e.target.id === 'sigq' && sig) $('#sigb').innerHTML = linhasSig(e.target.value); });
   $('#msig').onclick = abrirSiglario;
 
+  // ---------- Nome por extenso ----------
+  // Oficial: o título já é o nome completo, e a ficha mostra o do SIGA e a fonte.
+  // Deduzido: o título fica com o nome do SIGA, e o provável aparece abaixo com a etiqueta.
+  function htmlNomes(x) {
+    if (!x.nome_completo || x.nome_completo === x.nome) return '';
+    if (x.nome_origem === 'oficial') {
+      const f = base.fontePor[x.nome_fonte];
+      return `<p class="mnome">No SIGA: ${esc(x.nome)}${f ? ` · nome por extenso de <a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo)}</a>` : ''}</p>`;
+    }
+    return `<p class="mnome">Nome provável: ${esc(x.nome_completo)} <span class="tagind" title="As abreviações do SIGA foram expandidas pela ementa e pelos nomes parecidos, sem documento oficial. Pode conter erro.">nome provável</span></p>`;
+  }
+
   // ---------- Ficha ----------
   // Carga horária só com as partes que existem: "60 h teóricas, 30 h práticas".
   function carga(ch) {
@@ -175,7 +196,8 @@ export function criarMaterias(ctx = {}) {
     const gerado = (base.meta && base.meta.gerado) ? new Date(base.meta.gerado + 'T12:00').toLocaleDateString('pt-BR') : '';
     const f = $('#mficha');
     f.innerHTML = `<button type="button" class="btn mfechar" data-mfechar aria-label="Fechar a ficha">Fechar</button>
-      <h2><span>${esc(x.cod)}</span> ${esc(x.nome)}</h2>
+      <h2><span>${esc(x.cod)}</span> ${esc(x.exib)}</h2>
+      ${htmlNomes(x)}
       <dl>
         ${x.cr != null ? `<dt>Créditos</dt><dd>${esc(x.cr)}</dd>` : ''}
         ${x.ch ? `<dt>Carga horária</dt><dd>${esc(carga(x.ch))}</dd>` : ''}
