@@ -417,7 +417,7 @@ function desenharPreview(){
  let p=null;
  if(prevPainel)p=prevPainel;
  else if(prevSug&&!$('#sug').hidden)p={nome:prevSug.nome,cor:prevSug.tipo==='amigo'?cor(prevSug.cor):corSel,aulas:prevSug.aulas||[]};
- else if(!editando&&$('#fn').value.trim())p={nome:$('#fn').value.trim(),cor:corSel,aulas:aulasForm()};
+ else if(!editando&&$('#fn').value.trim())p={nome:$('#fn').value.trim(),cor:corSel,aulas:aulasForm(),doForm:true};
  if(!p||!p.aulas.length)return;
  const cols=g.querySelectorAll('.col');
  for(const a of p.aulas){
@@ -427,7 +427,10 @@ function desenharPreview(){
   d.className='bl prev'+(choque?' pchoque':'');
   // Com choque, a prévia fica na metade direita da coluna, para a aula que já existe continuar legível.
   d.style.cssText=`top:${y(i)}px;height:${y(f)-y(i)-2}px;left:${choque?'50%':'2px'};width:calc(${choque?50:100}% - 4px);background-color:${cor(p.cor)}`;
-  d.innerHTML=`<b>${esc(p.nome)}</b><small>Prévia ${hhmm(i)}–${hhmm(f)}${choque?' · bate com outra aula':''}</small>`;
+  // v4.5: na prévia do formulário (matéria ainda não salva), a dica das teclas. Só com mouse:
+  // no celular não há Enter nem Esc à mão.
+  const dica=p.doForm&&matchMedia('(pointer: fine)').matches?'<small>Enter salva · Esc descarta</small>':'';
+  d.innerHTML=`<b>${esc(p.nome)}</b><small>Prévia ${hhmm(i)}–${hhmm(f)}${choque?' · bate com outra aula':''}</small>${dica}`;
   cols[a.dia].append(d);
  }
 }
@@ -643,6 +646,22 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();abrirForm();st('Edição cancelada.');
 });
 
+// v4.5: matéria em prévia (preenchida no formulário, ainda não salva). Enter salva e Esc descarta,
+// de qualquer lugar da aba Minha grade, sem precisar voltar ao formulário.
+// Não vale durante a edição de uma matéria (lá o Esc já cancela a edição), com a lista de sugestões
+// aberta (o Esc fecha a lista primeiro), com uma aula selecionada (o Esc tira a seleção) ou com
+// janela ou menu abertos. Dentro do formulário o Enter já envia sozinho, e em botões, links e campos
+// de fora ele tem outra função, então nesses casos a tecla fica com o navegador.
+function emPrevia(){return!editando&&!!$('#fn').value.trim()&&!$('#v1').hidden&&$('#sug').hidden&&!selM&&!$('#dlg').open&&$('#menu').hidden}
+document.addEventListener('keydown',e=>{
+ if((e.key!=='Escape'&&e.key!=='Enter')||e.ctrlKey||e.metaKey||e.altKey||e.repeat||!emPrevia())return;
+ if(e.key==='Escape'){e.preventDefault();const n=$('#fn').value.trim();abrirForm();desenharPreview();st(n+' descartada.');return}
+ // Exceção: num seletor de dia ou horário do formulário o Enter não envia sozinho, e é ali que a
+ // pessoa costuma terminar, então ele também salva.
+ const selForm=e.target.matches('#f select');
+ if(!selForm&&(e.target.closest('#f')||e.target.matches('button,a,input,select,textarea,[contenteditable]')))return;
+ e.preventDefault();$('#f').requestSubmit();
+});
 $('#f').onsubmit=e=>{
  e.preventDefault();
  const aulas=[...$('#fa').children].map(r=>{const[s,i,f]=r.querySelectorAll('select');return{dia:+s.value,ini:i.value,fim:f.value}});
