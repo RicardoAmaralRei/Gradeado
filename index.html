@@ -2,14 +2,14 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gradeado</title>
 <!-- "?v=" muda a cada versão para o navegador não usar CSS/JS antigos do cache. -->
-<link rel="stylesheet" href="styles.css?v=4.7">
+<link rel="stylesheet" href="styles.css?v=4.8">
 <!-- Ícone: SVG para abas de navegador, PNG 180px para a tela inicial do iPhone. -->
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=4.7">
-<link rel="apple-touch-icon" href="icon.png?v=4.7">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=4.8">
+<link rel="apple-touch-icon" href="icon.png?v=4.8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet"></head><body>
 <!-- Versão do site: somar 0.1 a cada mudança publicada.
      Ao mudar, trocar também os "?v=" dos links de styles.css, scripts.js e dos ícones. -->
-<header><div class="marca"><div><span class="ver">v4.7 alpha</span><h1><img class="logo" src="icon.svg?v=4.7" alt="">Gradeado</h1></div></div>
+<header><div class="marca"><div><span class="ver">v4.8 alpha</span><h1><img class="logo" src="icon.svg?v=4.8" alt="">Gradeado</h1></div></div>
 <div class="topo"><label class="per">Período<select id="per" title="Escolhe o período letivo. Cada período tem grades separadas" aria-label="Período"></select></label>
 <nav class="tabs"><button id="t1" aria-selected="true" title="Mostra e edita a sua grade">Minha grade</button><button id="t2" aria-selected="false" title="Sobrepõe as grades dos amigos para ver horários em comum">Comparar</button><button id="t3" aria-selected="false" title="Mostra o fluxograma do seu curso, o que você já concluiu e o que falta">Fluxograma</button><button id="t4" aria-selected="false" title="Pesquisa as disciplinas que existem, com créditos e ementa">Matérias</button></nav></div><button type="button" class="mbt" id="mbt" aria-label="Abrir o menu" aria-controls="menu" aria-expanded="false" title="Menu: conta, importar grade antiga e sair" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></header>
 <div id="st">Carregando...</div>
@@ -83,6 +83,14 @@
   <div class="cr-topo"><h2>Créditos neste período</h2><b id="crn">0 / 32</b></div>
   <div class="cr-barra"><i id="crb"></i></div>
   <p class="dica" id="crd"></p>
+ </div>
+ <!-- v4.5: sugestões de matérias que cabem na grade, a partir do fluxograma e do catálogo. -->
+ <div class="pn sugp">
+  <div class="cr-topo"><h2>Sugestões para o período</h2><button type="button" class="btn" id="sgbt" title="Procura disciplinas que você já pode cursar, que têm turma no período e que não batem com a sua grade">Sugerir matérias</button></div>
+  <div id="sgres"></div>
+ </div>
+ <!-- v4.8: estágio num bloco próprio, abaixo das sugestões (antes ficava junto dos créditos). -->
+ <div class="pn carga estp">
   <div id="estarea">
   <h2>Estágio</h2>
   <div class="est-linha">
@@ -98,10 +106,15 @@
   </div>
   </div>
  </div>
- <!-- v4.5: sugestões de matérias que cabem na grade, a partir do fluxograma e do catálogo. -->
- <div class="pn sugp">
-  <div class="cr-topo"><h2>Sugestões para o período</h2><button type="button" class="btn" id="sgbt" title="Procura disciplinas que você já pode cursar, que têm turma no período e que não batem com a sua grade">Sugerir matérias</button></div>
-  <div id="sgres"></div>
+ <!-- v4.8: atividades pessoais (academia, idioma, trabalho). Não contam créditos e só você vê. -->
+ <div class="pn carga atvp">
+  <h2>Atividades pessoais</h2>
+  <p class="dica">Academia, curso de idioma, trabalho: o que ocupa o seu horário fora da faculdade. Não contam créditos e não entram na comparação com os amigos.</p>
+  <ul id="atvl"></ul>
+  <label>Nome da atividade<input type="text" id="atvn" maxlength="40" placeholder="Ex.: Academia" title="Nome que aparece na grade"></label>
+  <span class="rot">Horários</span>
+  <div id="atva" class="mt6"></div>
+  <div class="row"><button type="button" class="btn" id="atvadd" title="Adiciona mais um dia e horário para esta atividade">+ Horário</button><button type="button" class="btn pri" id="atvok" title="Coloca a atividade na sua grade">Adicionar atividade</button><button type="button" class="btn ghost" id="atvcan" hidden>Cancelar</button></div>
  </div>
  </div>
   <div class="pn">
@@ -183,5 +196,5 @@
 </section>
 </main>
 
-<script type="module" src="scripts.js?v=4.7"></script>
+<script type="module" src="scripts.js?v=4.8"></script>
 </body></html>

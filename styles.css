@@ -236,6 +236,15 @@ main{padding:0 max(4vw,14px) 48px}
 .est-linha{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
 /* Estágio: hachurado por cima da cor do bloco, para não se confundir com aula. */
 .bl.est{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.38) 0 5px,transparent 5px 11px);color:#fff;text-shadow:0 1px 2px #000}
+/* v4.8: atividade pessoal. Pontilhado por cima da cor e borda esquerda grossa, para não se confundir
+   nem com aula (cor lisa) nem com estágio (listras na diagonal). */
+.bl.atv{background-image:radial-gradient(rgba(0,0,0,.42) 1.3px,transparent 1.8px);background-size:8px 8px;border-left:5px solid rgba(255,255,255,.85);color:#fff;text-shadow:0 1px 2px #000}
+#atvl{list-style:none;padding:0;margin:0 0 10px}
+#atvl li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}
+#atvl li:last-child{border-bottom:1px solid var(--ln)}
+#atvl i{width:14px;height:14px;border-radius:4px;flex:none;background-image:radial-gradient(rgba(0,0,0,.5) 1px,transparent 1.5px);background-size:5px 5px}
+#atvl span{flex:1;overflow-wrap:anywhere}#atvl small{color:var(--mut);display:block}
+.atvp .rot{display:block}
 /* Fluxograma: disciplina clicada com contorno vermelho. Vem por último para vencer feita/fonte/ind. */
 .fc.sel,.fc.sel.feita,.fc.sel.fonte{border-color:var(--bad);border-style:solid;box-shadow:0 0 0 3px var(--bad);opacity:1}
 
@@ -412,7 +421,7 @@ body.em-hub .topo{display:none}
 .cursosel .csem{grid-column:1/-1;margin:0}
 .cursosel.sem label:first-of-type{grid-column:1/-1}
 /* ---------- v4.5: sugestões de matérias ---------- */
-.sugp{margin-top:16px}
+.sugp{margin-top:0}
 .sgl{list-style:none;margin:8px 0;padding:0}
 .sgl li{padding:10px 0;border-top:1px solid var(--ln)}
 .sgl li>small{display:block;color:var(--mut);margin-top:2px}

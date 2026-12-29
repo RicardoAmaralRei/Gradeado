@@ -5,9 +5,9 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.7';
-import{criarMaterias}from'./materias.js?v=4.7';
-import{CURSOS as CURSOS_UFRJ}from'./materias/ufrj-cursos.js?v=4.7';
+import{criarFluxograma}from'./fluxograma.js?v=4.8';
+import{criarMaterias}from'./materias.js?v=4.8';
+import{CURSOS as CURSOS_UFRJ}from'./materias/ufrj-cursos.js?v=4.8';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -189,8 +189,8 @@ function grade(el,pessoas,livres,propria=false){
   for(const e of dispor(eventos(pessoas,d))){
    const sub=uma?hhmm(e.ini)+'–<wbr>'+hhmm(e.fim):e.quem.map(q=>`<span class="q">${esc(q)}</span>`).join('');
    // Na própria grade, os créditos da matéria vão junto do horário (estágio não tem créditos).
-   const mm=propria&&!e.est?(pessoas[0].materias||[]).find(x=>x.id===e.mid):null,crb=mm?fmtCr(crInfo(mm)):'';
-   c+=`<div class="bl${propria&&e.x?' x':''}${e.cols>1?' n':''}${e.est?' est':''}${propria&&selM&&e.mid===selM?' sel':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(propria?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background-color:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}${crb?' · '+crb:''}</small>${propria?'<i class="h t"></i><i class="h b"></i><button type="button" class="del" aria-label="Apagar" title="Apaga este horário da grade (Ctrl+Z desfaz)">✕</button>':''}</div>`;
+   const mm=propria&&!e.est&&!e.atv?(pessoas[0].materias||[]).find(x=>x.id===e.mid):null,crb=mm?fmtCr(crInfo(mm)):'';
+   c+=`<div class="bl${propria&&e.x?' x':''}${e.cols>1?' n':''}${e.est?' est':''}${e.atv?' atv':''}${propria&&selM&&e.mid===selM?' sel':''}" data-m="${esc(e.mid)}" data-a="${e.ai}" title="${esc(e.nome+(e.atv?' (atividade pessoal, só você vê)':e.est?' (estágio, só você vê)':'')+(e.profs.length?' (Prof. '+e.profs.join(' / ')+')':'')+' '+hhmm(e.ini)+'–'+hhmm(e.fim)+(propria?'\nArraste para mover. Arraste a borda de cima ou de baixo para mudar o horário. Clique para editar.':uma?'':': '+e.quem.join(', ')))}" style="top:${y(e.ini)}px;height:${Math.max(y(e.fim)-y(e.ini),14)}px;left:calc(${e.col*100/e.cols}% + 2px);width:calc(${100/e.cols}% - 4px);background-color:${cor(e.cor)}"><b>${esc(e.nome)}</b>${e.profs.length?`<em class="pf">Prof. ${e.profs.map(esc).join(' / ')}</em>`:''}<small>${sub}${crb?' · '+crb:''}</small>${propria?'<i class="h t"></i><i class="h b"></i><button type="button" class="del" aria-label="Apagar" title="Apaga este horário da grade (Ctrl+Z desfaz)">✕</button>':''}</div>`;
   }
   h+=`<div class="col" style="height:${H}px">${c}</div>`;
  }
@@ -207,8 +207,8 @@ function eventos(pessoas,d){
   const choques=conflitos(p,d);
   for(const m of p.materias||[])(m.aulas||[]).forEach((a,ai)=>{
    if(+a.dia!==d)return;
-   const k=(m.est?'#est|':'')+norm(m.nome)+'|'+a.ini+'|'+a.fim;
-   if(!g.has(k))g.set(k,{nome:m.nome,cor:m.cor,mid:m.id,ai,est:!!m.est,ini:toMin(a.ini),fim:toMin(a.fim),quem:[],profs:[],x:false});
+   const k=(m.est?'#est|':m.atv?'#atv|'+m.id+'|':'')+norm(m.nome)+'|'+a.ini+'|'+a.fim;
+   if(!g.has(k))g.set(k,{nome:m.nome,cor:m.cor,mid:m.id,ai,est:!!m.est,atv:!!m.atv,ini:toMin(a.ini),fim:toMin(a.fim),quem:[],profs:[],x:false});
    const e=g.get(k);
    if(!e.quem.includes(p.nome||'?'))e.quem.push(p.nome||'?');
    // Professor: junta os nomes distintos. Se duas pessoas escreverem professores diferentes
@@ -253,8 +253,9 @@ function renderMinha(){
  grade($('#g1'),[mine],null,true);
  desenharPreview();
  renderCarga();
- const ms=mine.materias.filter(m=>!m.est);
+ const ms=mine.materias.filter(m=>!ehPriv(m));
  $('#limpar').hidden=!ms.length;
+ renderAtv();
  $('#lista').innerHTML=ms.length?ms.map(m=>`<li><i style="background:${cor(m.cor)}"></i><span>${m.cod?esc(m.cod)+' · ':''}${esc(m.nome)}${crInfo(m)?` <b class="crm" title="${crInfo(m).est?'Estimado pelas horas semanais (matéria fora do SIGA)':'Créditos da disciplina no SIGA'}">${fmtCr(crInfo(m))}</b>`:''}${m.prof?` <em class="pf">Prof. ${esc(m.prof)}</em>`:''}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')}</small></span><button class="btn" data-ed="${esc(m.id)}" title="Abre esta matéria no formulário para alterar">Editar</button><button class="btn ghost" data-rm="${esc(m.id)}" aria-label="Remover" title="Remove esta matéria da sua grade">✕</button></li>`).join(''):'<li class="mut">Nenhuma matéria ainda. Adicione a primeira acima.</li>';
 }
 
@@ -306,7 +307,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.7').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.8').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -347,7 +348,7 @@ const ordenar=l=>l.slice().sort((a,b)=>a.dia-b.dia||toMin(a.ini)-toMin(b.ini));
 let buscaUfrj=null,pedidoBusca=null;
 function carregarBusca(){
  if(semInst())return null;
- if(!pedidoBusca)pedidoBusca=fetch('materias/ufrj-busca.json?v=4.7').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+ if(!pedidoBusca)pedidoBusca=fetch('materias/ufrj-busca.json?v=4.8').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
   .then(l=>{buscaUfrj=l.map(([cod,nome,outro])=>({cod,nome,txt:norm(nome+' '+(outro||'')),c:norm(cod)}));
    // Se a pessoa já está digitando, a lista é refeita com as disciplinas novas.
    if(document.activeElement===$('#fn')&&norm($('#fn').value).length>=2)mostrarSugs(true)})
@@ -361,7 +362,7 @@ function montarSugs(q){
  for(const[id,p]of Object.entries(todos)){
   if(id===me)continue;
   for(const m of p.materias||[]){
-   if(m.est||!m.nome||!bate(m.nome,m.cod))continue;
+   if(ehPriv(m)||!m.nome||!bate(m.nome,m.cod))continue;
    const aulas=ordenar(m.aulas||[]);
    // Mesma matéria, professor e horários = mesma turma, mesmo que várias pessoas tenham.
    const k=norm(m.nome)+'|'+norm(m.prof)+'|'+aulas.map(a=>a.dia+a.ini+a.fim).join(',');
@@ -491,7 +492,7 @@ const nomeTipo={o:'Obrigatória',r:'Escolha restrita',c:'Escolha condicionada'};
 const textoAulas=a=>[...new Set(a.map(x=>`${DIAS[x.dia]} ${x.ini}–${x.fim}`))].join(', ');
 const MAX_TS=4;   // turmas por disciplina antes do "mais horários": Física Experimental tem 30
 const bateGrade=aulas=>aulas.some(a=>mine.materias.some(m=>(m.aulas||[]).some(b=>+b.dia===+a.dia&&toMin(b.ini)<toMin(a.fim)&&toMin(b.fim)>toMin(a.ini))));
-const naGrade=(cod,nome)=>mine.materias.some(m=>!m.est&&((m.cod&&m.cod===cod)||norm(m.nome)===norm(nome)));
+const naGrade=(cod,nome)=>mine.materias.some(m=>!ehPriv(m)&&((m.cod&&m.cod===cod)||norm(m.nome)===norm(nome)));
 // Período das turmas: o escolhido no topo, se o catálogo já tem turmas dele. Senão, o regular mais
 // recente, com aviso, porque o SIGA publica as turmas do próximo período pouco antes da inscrição.
 function periodoSugestoes(){
@@ -576,7 +577,7 @@ $('#g2').addEventListener('click',e=>{
  if(!src)return;
  const chave=m=>norm(m.nome)+'|'+(m.aulas||[]).map(a=>a.dia+a.ini+a.fim).sort().join(',');
  const quem=Object.entries(todos).filter(([,p])=>(p.materias||[]).some(m=>chave(m)===chave(src))).map(([id,p])=>id===me?'você':p.nome);
- const minha=mine.materias.find(m=>!m.est&&((src.cod&&m.cod===src.cod)||norm(m.nome)===norm(src.nome)));
+ const minha=mine.materias.find(m=>!ehPriv(m)&&((src.cod&&m.cod===src.cod)||norm(m.nome)===norm(src.nome)));
  const mesma=minha&&chave(minha)===chave(src);
  const choques=[...new Set(mine.materias.filter(m=>m!==minha&&(m.aulas||[]).some(a=>(src.aulas||[]).some(b=>+a.dia===+b.dia&&toMin(a.ini)<toMin(b.fim)&&toMin(a.fim)>toMin(b.ini)))).map(m=>m.nome))];
  const cr=crInfo(src);
@@ -731,7 +732,7 @@ $('#lista').onclick=e=>{
 // fica, porque não é matéria. Ctrl+Z desfaz enquanto a aba estiver aberta.
 let limparT=null;
 $('#limpar').onclick=()=>{
- const n=mine.materias.filter(m=>!m.est).length,bt=$('#limpar');
+ const n=mine.materias.filter(m=>!ehPriv(m)).length,bt=$('#limpar');
  if(!n)return;
  if(!limparT){
   bt.textContent=`Confirmar: apagar ${n} matéria${n>1?'s':''} de ${periodo}`;bt.classList.add('del');
@@ -739,7 +740,7 @@ $('#limpar').onclick=()=>{
   return;
  }
  clearTimeout(limparT);limparT=null;bt.textContent='Remover todas as matérias';bt.classList.remove('del');
- guardar();mine.materias=mine.materias.filter(m=>m.est);selM=null;selAi=null;
+ guardar();mine.materias=mine.materias.filter(ehPriv);selM=null;selAi=null;   // estágio e atividades pessoais ficam
  if(editando)abrirForm();
  salvar();st(`${n} matéria${n>1?'s':''} removida${n>1?'s':''} de ${periodo}. Ctrl+Z desfaz.`);
 };
@@ -793,6 +794,9 @@ const soltar=()=>{
   // v4.2: clicar no estágio só seleciona (para copiar com Ctrl+C). Antes também focava a caixa
   // do estágio e rolava a tela até ela, o que tirava a grade de vista.
   selM=m.id;selAi=selPend.ai;selPend={};marcarSel();
+ }else if(m.atv){
+  // v4.8: atividade pessoal: seleciona (Ctrl+C, Delete) e abre no bloco das atividades, sem rolar.
+  selM=m.id;selAi=selPend.ai;selPend={};marcarSel();abrirAtv(m);
  }else abrirForm(m);return}
  if(novo){guardar();a.ini=hhmm(novo.ini);a.fim=hhmm(novo.fim);a.dia=novo.dia}
  // Se a matéria arrastada está aberta no formulário, recarrega para não salvar o horário antigo por cima.
@@ -892,8 +896,11 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.7').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.8').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
+// v4.8: estágio e atividades pessoais são "privados": ficam na grade pessoal, não contam créditos,
+// não aparecem na lista de matérias e não vão para a comparação nem para os grupos.
+const ehPriv=m=>!!(m&&(m.est||m.atv));
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
 function crDe(m){
@@ -920,7 +927,7 @@ function renderCarga(){
  // A mesma disciplina cadastrada duas vezes (ex.: teoria e laboratório em entradas separadas) conta uma vez só.
  const vistos=new Set();
  for(const m of mine.materias){
-  if(m.est)continue;const i=crInfo(m);if(!i)continue;
+  if(ehPriv(m))continue;const i=crInfo(m);if(!i)continue;
   // Estimada pelas horas: cada entrada soma as próprias horas (duas entradas = horários diferentes).
   if(i.est){sem.push(m.nome);tot+=i.v;continue}
   const c=i.v,d=!m.cod&&catalogo.find(d=>norm(d.nome)===norm(m.nome)),k=m.cod||(d?d.cod:norm(m.nome));if(vistos.has(k))continue;vistos.add(k);tot+=c;
@@ -983,6 +990,58 @@ $('#estc').onchange=()=>{const v=+$('#estc').value;if(v>MAX_EST)$('#estc').value
 $('#estadd').onclick=()=>linhaHorario({dia:1,ini:'08:00',fim:'12:00'},'#esta');
 $('#estok').onclick=()=>{gravarEst(true);$('#estok').blur()};
 
+// ---------- Atividades pessoais (v4.8) ----------
+// Cada atividade é uma "matéria" marcada com atv:true dentro de materias, como o estágio. Assim as
+// regras do Firestore não mudam e o desfazer, o arrastar e o copiar funcionam igual. Diferente do
+// estágio, podem ser várias. O formulário do bloco serve para criar e para editar (atvEd).
+// Ponto de atenção, o mesmo do estágio: no modo antigo com código de turma, o documento da grade é
+// lido por quem tem o código. O site só não mostra a atividade na comparação.
+let atvEd=null,proxAviso=null;
+const ATV_PADRAO={dia:6,ini:'09:00',fim:'10:00'};   // sábado de manhã: incomum para aula
+// Paleta das atividades, em tons mais apagados que a das matérias, para não ter, por exemplo,
+// a Academia com o mesmo roxo do Cálculo.
+const CORES_ATV=['#5f8f8a','#7a6fa8','#a8735f','#5f7fa8','#8a8f5f','#a85f86'];
+function renderAtv(){
+ const l=mine.materias.filter(m=>m.atv);
+ $('#atvl').innerHTML=l.map(m=>`<li><i style="background-color:${cor(m.cor)}"></i><span>${esc(m.nome)}<small>${(m.aulas||[]).map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', ')||'Sem horário'}</small></span><button type="button" class="btn" data-atved="${esc(m.id)}" title="Abre esta atividade aqui para alterar">Editar</button><button type="button" class="btn ghost" data-atvrm="${esc(m.id)}" aria-label="Remover" title="Remove esta atividade da sua grade (Ctrl+Z desfaz)">✕</button></li>`).join('');
+ // Atividade aberta que sumiu (desfeita, apagada na grade): o formulário volta para "nova".
+ if(atvEd&&!l.some(m=>m.id===atvEd))abrirAtv(null);
+}
+function abrirAtv(m){
+ atvEd=m?m.id:null;
+ $('#atvn').value=m?m.nome:'';
+ $('#atva').innerHTML='';(m&&m.aulas&&m.aulas.length?m.aulas:[ATV_PADRAO]).forEach(a=>linhaHorario(a,'#atva'));
+ $('#atvok').textContent=m?'Salvar atividade':'Adicionar atividade';
+ $('#atvcan').hidden=!m;
+}
+function gravarAtv(){
+ const nome=$('#atvn').value.trim().slice(0,40);
+ if(!nome){$('#atvn').focus();return st('Dê um nome à atividade.',1)}
+ const aulas=[...$('#atva').children].map(r=>{const[s,a,b]=r.querySelectorAll('select');return{dia:+s.value,ini:a.value,fim:b.value}});
+ if(!aulas.length)return st('Coloque pelo menos um horário.',1);
+ if(aulas.some(a=>toMin(a.fim)<=toMin(a.ini)))return st('Há horário com fim antes do início.',1);
+ const i=atvEd?mine.materias.findIndex(m=>m.id===atvEd):-1;
+ // Cor automática: a próxima da paleta que nenhuma outra atividade usa. Ela só separa uma atividade
+ // da outra; o que diferencia atividade de aula é o pontilhado.
+ const usadas=new Set(mine.materias.filter(m=>m.atv&&m.id!==atvEd).map(m=>m.cor));
+ const corN=i>=0?mine.materias[i].cor:(CORES_ATV.find(c=>!usadas.has(c))||CORES_ATV[usadas.size%CORES_ATV.length]);
+ guardar();
+ const m={id:i>=0?mine.materias[i].id:uid(),atv:true,nome,cor:corN,aulas};
+ i>=0?mine.materias[i]=m:mine.materias.push(m);
+ proxAviso=`${nome} ${i>=0?'atualizada':'adicionada'} na sua grade. Não conta créditos e só você vê.`;
+ salvar();abrirAtv(null);
+}
+$('#atvadd').onclick=()=>linhaHorario(ATV_PADRAO,'#atva');
+$('#atvok').onclick=()=>{gravarAtv();$('#atvok').blur()};
+$('#atvcan').onclick=()=>abrirAtv(null);
+$('#atvn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();gravarAtv()}});
+$('#atvl').onclick=e=>{
+ const ed=e.target.closest('[data-atved]'),rm=e.target.closest('[data-atvrm]');
+ if(ed)abrirAtv(mine.materias.find(m=>m.id===ed.dataset.atved));
+ if(rm){const m=mine.materias.find(x=>x.id===rm.dataset.atvrm);if(!m)return;guardar();mine.materias=mine.materias.filter(x=>x!==m);proxAviso=m.nome+' removida da grade. Ctrl+Z desfaz.';salvar()}
+};
+abrirAtv(null);
+
 // ---------- Aba "Comparar" ----------
 function renderComparar(){
  // O filtro só mostra cursos que alguém já escolheu, para não listar 19 opções vazias.
@@ -992,8 +1051,9 @@ function renderComparar(){
  const passa=p=>!filtroCurso||(filtroCurso==='-'?!p.curso:p.curso===filtroCurso);
  const ids=Object.keys(todos).filter(id=>((todos[id].materias||[]).length||id===me)&&passa(todos[id]));
  $('#pes').innerHTML=ids.length?ids.map(id=>`<label title="Marque para incluir esta pessoa na comparação"><input type="checkbox" data-p="${esc(id)}"${fora.has(id)?'':' checked'}>${esc(todos[id].nome||'Sem nome')}${id===me?' (você)':''}${todos[id].curso?` <small>${esc(todos[id].curso)}</small>`:''}</label>`).join(''):'<span class="mut">Ninguém com esse filtro.</span>';
- // Estágio é só para a visualização pessoal: sai da comparação, dos livres em comum e das aulas juntas.
- const ps=ids.filter(id=>!fora.has(id)).map(id=>({...todos[id],materias:(todos[id].materias||[]).filter(m=>!m.est)}));
+ // Estágio e atividades pessoais são só da visualização pessoal: saem da comparação, dos livres em
+ // comum e das aulas juntas.
+ const ps=ids.filter(id=>!fora.has(id)).map(id=>({...todos[id],materias:(todos[id].materias||[]).filter(m=>!ehPriv(m))}));
  const livres=calcLivres(ps);
  grade($('#g2'),ps,ps.length?livres:null);
  // Só lista janelas de 30 min ou mais; janelas menores não servem para encontro.
@@ -1072,6 +1132,10 @@ function renderTudo(){
 // Uma escrita por vez: encadeia as promessas para as gravações chegarem em ordem.
 let fila=Promise.resolve();
 function salvar(){
+ // v4.8: mensagem da ação que pediu a gravação (ex.: atividade adicionada). Aparece quando a gravação
+ // termina, no lugar do "Salvo..." padrão, que sobrescrevia a mensagem da ação e, no caso das
+ // atividades pessoais, dizia que os amigos viam algo que eles não veem.
+ const aviso=proxAviso;proxAviso=null;
  renderTudo();
  if(!me){st('Digite seu nome no campo "Seu nome" para salvar.',1);return}
  if(!db){st('Sem conexão com o banco: nada foi salvo.',1);return}
@@ -1092,7 +1156,7 @@ function salvar(){
    gids.forEach(g=>b.set(doc(db,'grupos',g,'periodos',periodo,'grades',me),{materias:semEst(materias)}));
    if(mudouPerfil){b.set(doc(db,'usuarios',me),perfil);Object.keys(meusGrupos).forEach(g=>b.update(doc(db,'grupos',g,'membros',me),perfil))}
    return b.commit();
-  }).then(()=>{if(mudouPerfil)perfilSalvo=JSON.stringify(perfil);st(fg?'Salvo só neste grupo.':gids.length?'Salvo na sua conta e nos grupos que usam a grade principal.':'Salvo na sua conta.')},
+  }).then(()=>{if(mudouPerfil)perfilSalvo=JSON.stringify(perfil);st(aviso||(fg?'Salvo só neste grupo.':gids.length?'Salvo na sua conta e nos grupos que usam a grade principal.':'Salvo na sua conta.'))},
    async e=>{
     // v4.2: se o dono removeu você de um grupo, a cópia para aquele grupo é recusada e o lote
     // inteiro falha. Confere os grupos, tira os que não valem mais e grava de novo.
@@ -1103,7 +1167,7 @@ function salvar(){
  }
  const dado={nome:mine.nome,curso:mine.curso||'',materias:JSON.parse(JSON.stringify(mine.materias))};
  const alvo=doc(db,...caminho(),me);
- fila=fila.then(()=>setDoc(alvo,dado)).then(()=>st('Salvo. Seus amigos já veem a atualização.'),e=>st('Erro ao salvar: '+(e&&e.message||e),1));
+ fila=fila.then(()=>setDoc(alvo,dado)).then(()=>st(aviso||'Salvo. Seus amigos já veem a atualização.'),e=>st('Erro ao salvar: '+(e&&e.message||e),1));
 }
 
 let pararEscuta=null;   // função que cancela a escuta do período anterior
@@ -1173,7 +1237,7 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'4.7',
+ versao:'4.8',
  // v4.3: nome das disciplinas de fora do currículo (quadro de livre escolha), pelo catálogo do SIGA.
  // v4.5: se não estiver no catálogo do período, tenta o da aba Matérias (quando já foi aberta).
  nomeDe:c=>{const d=catalogo.find(d=>d.cod===c);return d?d.nome:materias.nome(c)},
@@ -1430,7 +1494,7 @@ let membrosG={},gradesG={},pararInfoG=null;
 const emAndamento=new Set();
 // Data do Firestore (Timestamp) em milissegundos. Sem data (ainda gravando), vai para o fim.
 const tempo=t=>t&&typeof t.toMillis==='function'?t.toMillis():t&&t.seconds?t.seconds*1000:Number.MAX_SAFE_INTEGER;
-const semEst=ms=>(ms||[]).filter(m=>!m.est);
+const semEst=ms=>(ms||[]).filter(m=>!ehPriv(m));   // v4.8: sem estágio e sem atividades pessoais
 // Código sem letras e números que se confundem (O e 0, I e 1), fácil de ditar.
 const ALFA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const novoCodigo=()=>Array.from({length:6},()=>ALFA[Math.floor(Math.random()*ALFA.length)]).join('');
