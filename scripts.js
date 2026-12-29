@@ -965,7 +965,7 @@ function juntas(ps){
 
 // ---------- Abas ----------
 // v4.5: aba 4, Matérias. Carrega os dados só na primeira vez que abre.
-const materias=criarMaterias();
+const materias=criarMaterias({caixa});
 function aba(n){
  [1,2,3,4].forEach(i=>{$('#t'+i).setAttribute('aria-selected',n===i);$('#v'+i).hidden=n!==i});
  if(n===2)renderComparar();
