@@ -789,6 +789,29 @@ function colar(){
  }
  salvar();
 }
+// v4.5: Delete ou Backspace apaga a aula selecionada (o bloco clicado). Se era a última aula da
+// matéria, a matéria inteira sai da grade. O estágio é a exceção: perde só o horário e continua
+// valendo para o limite de créditos, que se ajusta no painel dele. Ctrl+Z desfaz, como o resto.
+function apagarSel(){
+ const m=mine.materias.find(x=>x.id===selM),a=m&&m.aulas[selAi];
+ if(!a)return;
+ guardar();
+ m.aulas.splice(selAi,1);
+ const tudo=!m.est&&!m.aulas.length;
+ if(tudo)mine.materias=mine.materias.filter(x=>x!==m);
+ // Formulário aberto nesta matéria: reabre com os horários que sobraram, ou fecha se ela saiu.
+ if(editando===m.id)abrirForm(tudo?undefined:m);
+ // Depois do abrirForm, que reseleciona a matéria: sem seleção, um segundo Delete não apaga outra aula.
+ selM=null;selAi=null;marcarSel();
+ salvar();
+ st((tudo?`${m.nome} removida da grade`:`Horário ${DIAS[a.dia]} ${a.ini}–${a.fim} de ${m.nome} removido`)+'. Ctrl+Z desfaz.');
+}
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Delete'&&e.key!=='Backspace')return;
+ // Só na Minha grade, com uma aula selecionada e fora de campos de texto (lá a tecla apaga letras).
+ if($('#v1').hidden||!selM||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select,[contenteditable]')||$('#dlg').open)return;
+ e.preventDefault();apagarSel();
+});
 // Posição do mouse na grade, em dia e minuto (passo de 15 min), para o Ctrl+V.
 $('#g1').addEventListener('pointermove',e=>{
  const cols=[...$('#g1').querySelectorAll('.col')];

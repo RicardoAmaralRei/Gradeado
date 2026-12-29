@@ -177,6 +177,7 @@ Da mais nova para a mais antiga.
 - No fluxograma, a barra de obrigatórias agora mostra também quantas matérias você já fez.
 - Na Minha grade, o curso agora é escolhido por instituição, unidade e curso.
 - Novo painel de sugestões na Minha grade: mostra as disciplinas que você já pode cursar, que têm turma no período e que cabem na sua grade. Passe o mouse num horário para ver na grade e clique para adicionar.
+- Clique numa aula da grade e aperte Delete ou Backspace para apagar aquele horário. Se for o único horário da matéria, ela sai da grade.
 
 #### Mudanças
 
@@ -186,6 +187,7 @@ Da mais nova para a mais antiga.
 - No celular, as abas rolam de lado em vez de cortar a última
 - Seleção de curso da Minha grade em três níveis (instituição, unidade, curso), com o nome do curso ainda como valor salvo
 - Painel de sugestões: cruza o fluxograma (disciplinas liberadas), o catálogo de turmas e a grade, descarta choques e o que passa do limite de créditos, e ordena por período e pelo que cada disciplina libera
+- Delete ou Backspace apaga a aula selecionada na grade (a matéria sai junto quando era a última aula, exceto o estágio), com Ctrl+Z
 
 ### v4.4 alpha
 
