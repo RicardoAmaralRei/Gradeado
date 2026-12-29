@@ -7,6 +7,7 @@ import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserW
 
 import{criarFluxograma}from'./fluxograma.js?v=4.8';
 import{criarMaterias}from'./materias.js?v=4.8';
+import{ligarBuscaEmListas}from'./listas.js?v=4.8';
 import{CURSOS as CURSOS_UFRJ}from'./materias/ufrj-cursos.js?v=4.8';
 
 // ---------- Configuração do Firebase ----------
@@ -1034,6 +1035,29 @@ function gravarAtv(){
 $('#atvadd').onclick=()=>linhaHorario(ATV_PADRAO,'#atva');
 $('#atvok').onclick=()=>{gravarAtv();$('#atvok').blur()};
 $('#atvcan').onclick=()=>abrirAtv(null);
+
+// ---------- Recolher blocos (v4.8) ----------
+// Sugestões, estágio e atividades ocupam bastante espaço abaixo da grade. O botão no cabeçalho
+// esconde o conteúdo e deixa só o título; o estado de cada bloco fica guardado neste navegador.
+// Pedir sugestões com o bloco recolhido abre o bloco, porque o resultado aparece nele.
+const RECOLHIDOS='gradeado-recolhidos';
+let recolhidos={};try{recolhidos=JSON.parse(localStorage.getItem(RECOLHIDOS)||'{}')}catch(e){}
+function recolher(pn,sim){
+ pn.classList.toggle('recolhido',sim);
+ const b=pn.querySelector('.rbt'),t=pn.querySelector('.rtopo h2').textContent;
+ b.textContent=sim?'Mostrar':'Recolher';b.setAttribute('aria-expanded',!sim);
+ b.title=(sim?'Mostra o bloco ':'Esconde o bloco ')+t+(sim?'':' e deixa só o título');
+ recolhidos[pn.dataset.recolher]=sim;
+ try{localStorage.setItem(RECOLHIDOS,JSON.stringify(recolhidos))}catch(e){}
+}
+document.querySelectorAll('[data-recolher]').forEach(pn=>{
+ const b=document.createElement('button');b.type='button';b.className='btn ghost rbt';
+ pn.querySelector('.rtopo').append(b);
+ b.onclick=()=>recolher(pn,!pn.classList.contains('recolhido'));
+ recolher(pn,!!recolhidos[pn.dataset.recolher]);
+});
+$('#sgbt').addEventListener('click',()=>{const pn=$('#sgbt').closest('[data-recolher]');if(pn.classList.contains('recolhido'))recolher(pn,false)});
+ligarBuscaEmListas();
 $('#atvn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();gravarAtv()}});
 $('#atvl').onclick=e=>{
  const ed=e.target.closest('[data-atved]'),rm=e.target.closest('[data-atvrm]');

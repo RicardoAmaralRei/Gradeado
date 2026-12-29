@@ -453,3 +453,23 @@ body.em-hub .topo{display:none}
 @media (max-width:600px){.sigt th:nth-child(3),.sigt td:nth-child(3){display:none}}
 /* v4.5: nome do SIGA ou nome provável, logo abaixo do título da ficha */
 .mnome{margin:-4px 0 12px;color:var(--mut);font-size:14px}
+
+/* ---------- v4.8: busca dentro das listas (listas.js) ---------- */
+.lbx{position:fixed;z-index:60;display:flex;flex-direction:column;background:#0f1216;border:1px solid var(--ln);border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.55);overflow:hidden}
+.lbx[hidden]{display:none}
+.lbq{margin:8px;width:auto}
+.lbl{list-style:none;margin:0;padding:0 4px 6px;overflow-y:auto;flex:1}
+.lbl li{padding:8px 10px;border-radius:7px;cursor:pointer;color:var(--ink)}
+.lbl li.on{background:#22344f}
+.lbl li.atual{font-weight:600}
+.lbl li.atual::after{content:' ✓';color:var(--acc)}
+.lbl li.lbg{cursor:default;color:var(--mut);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;padding:10px 10px 4px}
+.lbv{margin:0 12px 12px;color:var(--mut);font-size:14px}
+
+/* ---------- v4.8: recolher os blocos de sugestões, estágio e atividades ---------- */
+.rtopo{align-items:center;justify-content:flex-start;gap:8px}
+.rtopo h2{margin-right:auto}
+.rtopo .rbt{min-height:36px;padding:6px 12px;font-size:14px}
+.pn.recolhido>:not(.rtopo){display:none}
+.pn.recolhido .rtopo h2{margin:0 auto 0 0}
+.rtopo h2{margin-bottom:0}
