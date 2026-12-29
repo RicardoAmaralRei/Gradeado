@@ -173,7 +173,7 @@ Da mais nova para a mais antiga.
 
 #### Para o usuário
 
-- Nova aba Matérias: pesquise qualquer disciplina dos cursos da Escola Politécnica e veja créditos, carga horária, ementa e os cursos que a usam.
+- Nova aba Matérias: pesquise qualquer disciplina de graduação da UFRJ (mais de 10 mil, de 42 unidades) e veja créditos, carga horária, ementa e os cursos que a usam.
 - No fluxograma, a barra de obrigatórias agora mostra também quantas matérias você já fez.
 - Na Minha grade, o curso agora é escolhido por instituição, unidade e curso.
 - Novo painel de sugestões na Minha grade: mostra as disciplinas que você já pode cursar, que têm turma no período e que cabem na sua grade. Passe o mouse num horário para ver na grade e clique para adicionar.
@@ -182,7 +182,9 @@ Da mais nova para a mais antiga.
 #### Mudanças
 
 - Aba Matérias com busca por nome ou código e filtros por instituição, unidade e curso
-- Dados coletados das páginas públicas do SIGA por `tools/coleta_siga.py` e separados por `tools/preparar_materias.py` em `materias/` (ementas em arquivo próprio, baixado só na primeira ficha)
+- Dados de toda a graduação da UFRJ (42 unidades, 254 cursos, 10.870 disciplinas) coletados das páginas públicas do SIGA por `tools/coleta_siga.py` e preparados por `tools/preparar_materias.py` em `materias/`
+- Ementas divididas por prefixo do código (`materias/ufrj-ementas/MAC.json` etc.): cada ficha baixa só o grupo dela
+- Nomes de unidade corrigidos (acentos, sufixos de centro e cursos de várias unidades)
 - Barra de obrigatórias com a contagem de matérias ao lado dos créditos
 - No celular, as abas rolam de lado em vez de cortar a última
 - Seleção de curso da Minha grade em três níveis (instituição, unidade, curso), com o nome do curso ainda como valor salvo

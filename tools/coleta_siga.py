@@ -149,9 +149,13 @@ def ler_ementa(html):
     texto = limpar(linha.get_text(" "))
 
     # Muitas páginas trazem a bibliografia no mesmo campo, sempre depois da ementa e com título
-    # próprio. O corte exige o título (básica, recomendada, complementar ou dois-pontos), porque
-    # a palavra "bibliografia" também aparece como conteúdo legítimo, por exemplo na EEL212.
-    texto = re.sub(r"[\s_]*bibliografia\s*(básica|recomendada|complementar|:).*", "", texto, flags=re.I)
+    # próprio. O corte exige inicial maiúscula e um complemento (básica, recomendada, dois-pontos
+    # ou o sobrenome em maiúsculas do primeiro autor), porque a palavra também aparece como
+    # conteúdo legítimo da ementa, por exemplo na EEL212 e na ISC059.
+    # O padrão aceita os erros de digitação que existem no SIGA: "BIBILIOGRAFIA" e "BIBLIOGRAFICA".
+    texto = re.sub(
+        r"[\s_-]*B(?i:ibi?liografic?a)\s*((?i:b[áa]sica|recomendada|complementar|:)|[A-Z]{3,}).*",
+        "", texto)
 
     # "Não cadastrada." é o aviso do SIGA para ementa inexistente, não uma ementa.
     if not texto or texto.lower().rstrip(".") == "não cadastrada":

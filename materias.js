@@ -6,8 +6,9 @@
 //   materias/index.json               lista de instituições. Hoje só a UFRJ, mas o filtro já existe
 //                                     para quando outras entrarem.
 //   materias/<inst>.json              unidades, cursos e disciplinas sem ementa (busca e filtros)
-//   materias/<inst>-ementas.json      { código: ementa }, baixado só na primeira ficha aberta,
-//                                     porque é mais da metade do tamanho e quem só pesquisa não usa.
+//   materias/<inst>-ementas/<P>.json  { código: ementa } das disciplinas cujo código começa com P
+//                                     (3 letras, ex.: MAC). Cada ficha baixa só o grupo dela: com a
+//                                     UFRJ inteira, as ementas num arquivo só passavam de 3 MB.
 //
 // Suposição: o código da disciplina é único dentro de uma instituição, nunca entre instituições.
 // Por isso tudo aqui é guardado por instituição.
@@ -21,8 +22,8 @@ const MAX_LISTA = 400; // cabe um curso inteiro (o maior tem ~220), sem deixar a
 export function criarMaterias() {
   let insts = [];           // [{ id, nome }]
   let base = null;          // dados da instituição escolhida
-  let ementas = null;       // { cod: texto } da instituição escolhida, ou null se ainda não baixou
-  let pedidoEmentas = null; // a Promise do download, para duas fichas seguidas não baixarem duas vezes
+  let ementas = {};         // prefixo -> { cod: texto }, só dos grupos já baixados
+  let pedidos = {};         // prefixo -> Promise do download, para não baixar o mesmo grupo duas vezes
   let sel = '';             // código da disciplina aberta na ficha
   let carregando = null;
 
@@ -42,7 +43,7 @@ export function criarMaterias() {
     return carregando;
   }
   async function trocarInst(id) {
-    base = null; ementas = null; pedidoEmentas = null; sel = '';
+    base = null; ementas = {}; pedidos = {}; sel = '';
     $('#mficha').hidden = true;
     if (!id) return;
     $('#mcont').textContent = 'Carregando...';
@@ -56,14 +57,14 @@ export function criarMaterias() {
     montarCursos();
     filtrar();
   }
-  function baixarEmentas() {
-    if (!pedidoEmentas) {
-      const inst = base.inst;
-      pedidoEmentas = json(`materias/${encodeURIComponent(inst)}-ementas.json`)
-        .then(e => { if (base && base.inst === inst) ementas = e; })
-        .catch(e => { pedidoEmentas = null; throw e; });
-    }
-    return pedidoEmentas;
+  // Prefixo sem ementa nenhuma não tem arquivo: o 404 vale como grupo vazio, não como erro.
+  function baixarEmentas(cod) {
+    const p = cod.slice(0, 3), inst = base.inst;
+    if (!pedidos[p]) pedidos[p] = fetch(`materias/${encodeURIComponent(inst)}-ementas/${encodeURIComponent(p)}.json`, { cache: 'no-cache' })
+      .then(r => r.status === 404 ? {} : r.ok ? r.json() : Promise.reject(new Error('ementas ' + p + ' (' + r.status + ')')))
+      .then(e => { if (base && base.inst === inst) ementas[p] = e; })
+      .catch(e => { delete pedidos[p]; throw e; });
+    return pedidos[p];
   }
 
   // ---------- Filtros e busca ----------
@@ -128,9 +129,9 @@ export function criarMaterias() {
     // No celular a ficha fica abaixo da lista: rola até ela para a pessoa ver que abriu.
     if (matchMedia('(max-width: 800px)').matches) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
     try {
-      await baixarEmentas();
+      await baixarEmentas(cod);
       if (sel !== cod) return; // outra ficha foi aberta enquanto as ementas baixavam
-      const e = ementas && ementas[cod];
+      const e = (ementas[cod.slice(0, 3)] || {})[cod];
       $('#mementa').textContent = e || 'O SIGA não tem ementa cadastrada para esta disciplina.';
       $('#mementa').classList.toggle('mut', !e);
     } catch (err) {
