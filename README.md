@@ -180,7 +180,7 @@ Da mais nova para a mais antiga.
 - Na Minha grade, o curso agora é escolhido por instituição, unidade e curso, com todos os cursos de graduação da UFRJ.
 - Novo painel de sugestões na Minha grade: mostra as disciplinas que você já pode cursar, que têm turma no período e que cabem na sua grade. Passe o mouse num horário para ver na grade e clique para adicionar.
 - Clique numa aula da grade e aperte Delete ou Backspace para apagar aquele horário. Se for o único horário da matéria, ela sai da grade.
-- O fluxograma agora tem todos os cursos de graduação da UFRJ, e não só as engenharias. A lista de currículos é separada por unidade, e o site já abre o currículo do curso que você escolheu na Minha grade.
+- O fluxograma agora tem todos os cursos de graduação da UFRJ, e não só as engenharias. O curso é escolhido por instituição, unidade e curso, como na aba Matérias, e o site já abre o currículo do curso que você escolheu na Minha grade.
 - Disciplinas feitas com código antigo ou equivalente agora contam no fluxograma, pelos quadros de equivalência de cada currículo.
 - Na ficha da aba Matérias, o botão "Marcar como feita no fluxograma" conta a disciplina no seu progresso, por exemplo como livre escolha. No fluxograma, o botão "Procurar disciplinas" leva à aba Matérias.
 - Em cursos com vários grupos de escolha restrita (Música, Filosofia, ênfases da Civil), cada grupo mostra uma referência de quantos créditos cursar dele.
@@ -204,7 +204,7 @@ Da mais nova para a mais antiga.
 - Fora da lista: os 4 currículos sem nenhuma disciplina no SIGA. Os cursos a distância, que o SIGA repete por polo (56 arquivos), viraram um currículo por conteúdo
 - Livre escolha: saíram as 115 entradas que os arquivos antigos traziam em 11 currículos, porque não estão nas páginas públicas do SIGA e não tinham origem conhecida. Os créditos de livre escolha agora vêm do catálogo da aba Matérias, que usa a versão mais recente de cada disciplina
 - Equivalências dos quadros do currículo ("Equações de Equivalência" e "Equivalências por Código Anterior") entram na conta de feitas. Também passam a valer as equivalências com soma do lado esquerdo (ex.: `IQA470 + IQA471 = IQA115`)
-- Seletor de currículo agrupado por unidade. O currículo padrão sai do curso da Minha grade (`tools/cursos_ufrj.py`, as mesmas regras da lista de cursos), no lugar da tabela fixa das engenharias
+- Seletor de currículo em três níveis (instituição, unidade, curso), começando na unidade do currículo aberto. Com "Todas as unidades", a lista completa vem agrupada por unidade. O currículo padrão sai do curso da Minha grade (`tools/cursos_ufrj.py`, as mesmas regras da lista de cursos), no lugar da tabela fixa das engenharias
 - Períodos sem obrigatória aparecem como coluna vazia, para a numeração não pular
 - Aviso nos currículos de ciclo básico (o total é o do ciclo) e na Medicina (o internato é feito em rodízio)
 - Referência de créditos por grupo de escolha restrita, somada das linhas de atividades optativas da grade do SIGA. Só informa e não bloqueia nada, porque o SIGA exige apenas o total

@@ -160,7 +160,11 @@
 </section>
 <section id="v3" hidden>
  <div class="ftopo">
-  <label class="fsel">Currículo<select id="fcur" title="Escolha o currículo do seu curso. Ênfases e versões antigas aparecem separadas"></select></label>
+  <div class="fsels">
+   <label class="msel">Instituição<select id="finst" title="Instituição. Por enquanto só a UFRJ"><option value="ufrj">UFRJ</option></select></label>
+   <label class="msel">Unidade<select id="funi" title="Mostra só os cursos desta unidade"></select></label>
+   <label class="msel">Curso<select id="fcur" title="Escolha o currículo do seu curso. Ênfases e versões antigas aparecem separadas"></select></label>
+  </div>
   <label class="btn pri fup" title="Lê o PDF do histórico do SIGA e marca as disciplinas aprovadas">Importar histórico (PDF)<input type="file" id="fpdf" accept="application/pdf,.pdf" hidden></label>
  </div>
  <p class="mut fpriv">O PDF é lido só no seu navegador. Nenhum dado pessoal sai do seu computador: o site guarda apenas os códigos das disciplinas aprovadas.</p>
