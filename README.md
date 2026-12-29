@@ -173,12 +173,14 @@ Da mais nova para a mais antiga.
 
 #### Para o usuário
 
+- Quem entra pela primeira vez vê um tutorial rápido, em cinco passos. Para rever, abra o menu e clique em Tutorial.
 - Não é da UFRJ? Escolha "Sem instituição" no campo Instituição da Minha grade. O site fica só com a grade e a comparação com os amigos, sem sugerir disciplinas da UFRJ.
 
 #### Mudanças
 
 - Opção "Sem instituição" no seletor de curso, guardada no campo `curso` do perfil com esse texto, para as regras do banco não mudarem. Ela esconde unidade e curso, a busca no catálogo do SIGA, o painel de sugestões e as abas Fluxograma e Matérias. A busca de matérias mostra só as dos amigos, e os créditos passam a ser estimados pelas horas, sem procurar o nome no catálogo da UFRJ
 - Voltar para a UFRJ deixa o curso em "Não informar"
+- Tutorial de boas-vindas no primeiro login de uma conta nova (perfil sem nome salvo), com cinco passos, setas do teclado, Pular e Voltar. Também no menu, em Tutorial. Não guarda nada no banco
 
 ### v4.6 alpha
 

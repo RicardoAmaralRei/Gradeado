@@ -372,6 +372,12 @@ body.em-hub .topo{display:none}
 #fdet p.ok{color:#58d1a0;font-weight:600;margin:6px 0}
 /* v4.4: respiro entre a lista de novidades e o aviso abaixo dela */
 .novs+.dica{margin-top:14px}
+/* v4.7: tutorial de boas-vindas */
+#dlg:has(.tut){width:min(520px,94vw);max-width:none}
+.tut .tnum{font-size:13px;color:var(--mut);margin:0 0 4px}
+.tut h2{margin:0 0 10px}.tut p{line-height:1.5}
+.tpontos{display:flex;gap:6px;margin:14px 0 4px}
+.tdot{width:8px;height:8px;border-radius:50%;background:var(--ln)}.tdot.on{background:var(--acc)}
 /* ---------- v4.5: aba Matérias ---------- */
 .mtopo{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr);gap:12px;align-items:end;margin-bottom:8px}
 .msel{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mut)}

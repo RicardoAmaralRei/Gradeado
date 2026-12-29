@@ -1298,6 +1298,8 @@ $('#ics').hidden=true;   // exportar fica no menu   // renomear e apagar ficam n
   novidadesNoLogin(!!p.nome);
   // Com link de convite, entra direto no grupo. Sem convite, abre o hub.
   if(CONVITE){history.replaceState(null,'',location.pathname);entrarComCodigo(CONVITE)}else telaHub(true);
+  // v4.7: primeira vez da conta (perfil ainda sem nome), sem outra janela aberta: tutorial.
+  if(!p.nome&&!$('#dlg').open)tutorial(0);
  });
 }
 // v4.4: "O que há de novo" uma vez por versão, logo depois do login. A última versão vista fica
@@ -1391,6 +1393,7 @@ $('#menu').onclick=e=>{
  else if(m==='grupos')telaHub(true);
  else if(m==='novidades')abrirNovidades();
  else if(m==='ajuda')abrirAjuda();
+ else if(m==='tutorial')tutorial(0);
  else if(m==='sug')abrirSugestao();
  else if(m==='sair')sair();
 };
@@ -1806,6 +1809,38 @@ async function abrirNovidades(){
   caixa(`<h2>Novidades</h2><div class="novs">${html}</div><p class="dica">Você está na ${esc(VERSAO)}. <a href="https://github.com/RicardoAmaralRei/Gradeado#notas-de-versão" target="_blank" rel="noopener">Ver todas as versões</a></p><div class="row"><button type="button" class="btn" data-fechar>Fechar</button></div>`);
  }catch(e){caixa(`<h2>Novidades</h2><p class="dica erro">Não consegui carregar as notas: ${esc(e.message||e)}</p><div class="row"><button type="button" class="btn" data-fechar>Fechar</button></div>`)}
 }
+// ---------- Tutorial de boas-vindas (v4.7) ----------
+// Cinco passos curtos, um por tela, para quem entra pela primeira vez. Abre sozinho no primeiro login
+// de uma conta nova (perfil ainda sem nome salvo), por cima do hub, e de novo pelo menu, em Tutorial.
+// Não guarda nada no banco: quem fecha antes de salvar o perfil vê de novo no próximo login, o que
+// é aceitável para um tutorial. O último passo lembra onde rever.
+const PASSOS=[
+ ['Boas-vindas ao Gradeado','O Gradeado é para você e seus amigos montarem a grade do período e verem onde os horários batem. São quatro passos rápidos.'],
+ ['Monte a sua grade','Na aba <b>Minha grade</b>, digite o nome ou o código da matéria (ex.: EEL170) e escolha uma sugestão. Os horários do SIGA vêm junto. Antes de salvar, a matéria aparece tracejada na grade: Enter salva e Esc descarta.'],
+ ['Compare com os amigos','Em <b>Meus grupos</b>, crie um grupo e mande o convite, ou entre com o código que recebeu. Dentro do grupo, a aba <b>Comparar</b> mostra os horários em comum.'],
+ ['Acompanhe o seu curso','Na aba <b>Fluxograma</b>, escolha o seu curso e importe o histórico do SIGA em PDF para ver o que já fez, o que está liberado e o que falta. O fluxograma e o estágio só você vê.'],
+ ['Não é da UFRJ?','Escolha <b>Sem instituição</b> no campo Instituição da Minha grade. O site fica só com a grade e os grupos, sem sugerir disciplinas da UFRJ.<br><br>Para rever este tutorial, abra o menu e clique em <b>Tutorial</b>.'],
+];
+function tutorial(i){
+ const [tit,txt]=PASSOS[i],ult=i===PASSOS.length-1;
+ const pontos=PASSOS.map((_,k)=>`<span class="tdot${k===i?' on':''}"></span>`).join('');
+ const html=`<div class="tut" data-passo="${i}"><p class="tnum">Passo ${i+1} de ${PASSOS.length}</p><h2>${tit}</h2><p>${txt}</p>
+  <div class="tpontos" aria-hidden="true">${pontos}</div>
+  <div class="row"><button type="button" class="btn pri" data-tut="${ult?'fim':i+1}">${ult?'Começar':'Próximo'}</button>${i?`<button type="button" class="btn" data-tut="${i-1}">Voltar</button>`:''}${ult?'':'<button type="button" class="btn ghost" data-tut="fim">Pular</button>'}</div></div>`;
+ // Entre passos só troca o conteúdo: a janela já está aberta, e reabrir faria a tela piscar.
+ if($('#dlg').open&&$('#dlgc .tut'))$('#dlgc').innerHTML=html;else caixa(html);
+ $('#dlgc [data-tut]').focus();
+}
+$('#dlgc').addEventListener('click',e=>{
+ const b=e.target.closest('[data-tut]');if(!b)return;
+ b.dataset.tut==='fim'?fecharCaixa():tutorial(+b.dataset.tut);
+});
+// Setas do teclado também passam os passos.
+$('#dlg').addEventListener('keydown',e=>{
+ const t=$('#dlgc .tut');if(!t||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft'))return;
+ const i=+t.dataset.passo+(e.key==='ArrowRight'?1:-1);
+ if(i>=0&&i<PASSOS.length){e.preventDefault();tutorial(i)}
+});
 function abrirAjuda(){
  caixa(`<h2>Como usar</h2><ol class="ajuda">
   <li><b>Escolha o período</b> no topo. Cada período tem a sua grade.</li>
