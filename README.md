@@ -180,6 +180,9 @@ Da mais nova para a mais antiga.
 - Na Minha grade, o curso agora é escolhido por instituição, unidade e curso, com todos os cursos de graduação da UFRJ.
 - Novo painel de sugestões na Minha grade: mostra as disciplinas que você já pode cursar, que têm turma no período e que cabem na sua grade. Passe o mouse num horário para ver na grade e clique para adicionar.
 - Clique numa aula da grade e aperte Delete ou Backspace para apagar aquele horário. Se for o único horário da matéria, ela sai da grade.
+- No login, o olho no campo de senha mostra o que você digitou.
+- Matéria em prévia na grade, ainda não salva: Enter salva e Esc descarta, de qualquer lugar da Minha grade.
+- Ao escolher uma matéria sem turma no SIGA, aparece um aviso em vermelho, e o horário vem como domingo, das 7h às 9h, para ninguém achar que a matéria tem aula nesse horário. Troque pelo horário real antes de salvar.
 - O fluxograma agora tem todos os cursos de graduação da UFRJ, e não só as engenharias. O curso é escolhido por instituição, unidade e curso, como na aba Matérias, e o site já abre o currículo do curso que você escolheu na Minha grade.
 - Disciplinas feitas com código antigo ou equivalente agora contam no fluxograma, pelos quadros de equivalência de cada currículo.
 - Na ficha da aba Matérias, o botão "Marcar como feita no fluxograma" conta a disciplina no seu progresso, por exemplo como livre escolha. No fluxograma, o botão "Procurar disciplinas" leva à aba Matérias.
@@ -209,6 +212,11 @@ Da mais nova para a mais antiga.
 - Aviso nos currículos de ciclo básico (o total é o do ciclo) e na Medicina (o internato é feito em rodízio)
 - Referência de créditos por grupo de escolha restrita, somada das linhas de atividades optativas da grade do SIGA. Só informa e não bloqueia nada, porque o SIGA exige apenas o total
 - Nomes de grupo sem os dois-pontos que o SIGA usa em 17 currículos ("Grupo : HUMANAS" virou "Grupo HUMANAS")
+- Janelas "O que há de novo" e Novidades mais largas (720 px no computador)
+- Matéria sem turma no catálogo: marcador de domingo, das 7h às 9h, no lugar do horário padrão de segunda, das 8h às 10h, e aviso em vermelho no formulário até a pessoa mudar algum horário
+- Atalhos da prévia do formulário: Enter salva a matéria e Esc limpa o formulário e tira a prévia da grade. Não valem durante a edição, com a lista de sugestões aberta, com aula selecionada ou com janela aberta. A prévia mostra a dica das teclas no computador
+- Botão de olho no campo de senha do login: troca o campo entre oculto e visível sem tirar o foco, e a senha volta a ficar oculta ao clicar em Entrar ou Criar conta
+- Seletores da aba Fluxograma alinhados com o botão Importar histórico e afastados do aviso acima. Na ficha da aba Matérias, a linha da fonte ficou separada da lista de cursos
 
 ### v4.4 alpha
 
@@ -257,14 +265,14 @@ Da mais nova para a mais antiga.
 - Testes das regras do banco antes de cada publicação, e um projeto Firebase separado para o teste
 - Links antigos com `?t=` continuam funcionando como antes
 
-### v4.1
+### v4.1 alpha
 
 - Estágio de carga personalizada não trava mais em 30h depois de digitar um valor acima do limite
 - Fluxograma mantém a posição da rolagem ao marcar uma disciplina como concluída
 - Linhas das horas da grade não somem mais com zoom do navegador diferente de 100%
 - Campo de horas do estágio com o mesmo visual dos outros campos
 
-### v4.0
+### v4.0 alpha
 
 - Créditos de cada matéria, estimados pelas horas nas matérias criadas pelo aluno
 - Créditos na busca e no formulário, antes de salvar
@@ -273,136 +281,136 @@ Da mais nova para a mais antiga.
 - Botão de remover todas as matérias
 - No fluxograma, a cadeia do que cada disciplina libera e o "?" na legenda
 
-### v3.9
+### v3.9 alpha
 
 - Créditos do período com o limite de 32 e barra de progresso
 - Caixa de estágio (20h, 30h ou personalizada) que reduz o limite de créditos
 - Horários de estágio hachurados, só na grade pessoal, fora da comparação
 - Disciplina clicada no fluxograma com contorno vermelho
 
-### v3.8
+### v3.8 alpha
 
 - Ao selecionar uma disciplina, o fluxograma destaca também os requisitos dos requisitos
 
-### v3.7
+### v3.7 alpha
 
 - Setas do fluxograma não passam mais por cima dos títulos dos períodos
 
-### v3.6
+### v3.6 alpha
 
 - Modo de edição visível
 - Sugestões também ao editar uma matéria
 - Esc para cancelar a edição
 
-### v3.5
+### v3.5 alpha
 
 - Créditos teóricos e práticos no detalhe de cada disciplina
 
-### v3.4
+### v3.4 alpha
 
 - Exportar a grade para agenda (.ics)
 
-### v3.3
+### v3.3 alpha
 
 - Fluxograma com optativas e atividades complementares
 - Tabela de critérios para conclusão do curso
 
-### v3.2
+### v3.2 alpha
 
 - Disciplinas de fora da engenharia contam na livre escolha com os créditos do histórico
 
-### v3.1
+### v3.1 alpha
 
 - Renomear e apagar o próprio perfil
 
-### v3.0
+### v3.0 alpha
 
 - Aba Fluxograma com o progresso do curso
 - Importação do histórico em PDF, lido só no navegador
 
-### v2.9
+### v2.9 alpha
 
 - Correção do X e das alças de arraste aparecendo na aba Comparar
 
-### v2.8
+### v2.8 alpha
 
 - Catálogo com todas as engenharias da UFRJ
 - Engenharia Matemática na lista de cursos
 
-### v2.7
+### v2.7 alpha
 
 - README novo, com banner e demonstração
 
-### v2.6
+### v2.6 alpha
 
 - README
 - Correção da aba Comparar
 
-### v2.5
+### v2.5 alpha
 
 - Código separado em HTML, CSS e JavaScript
 
-### v2.4
+### v2.4 alpha
 
 - Ctrl+Z e Ctrl+Y para desfazer e refazer
 - X no bloco para apagar a aula
 
-### v2.3
+### v2.3 alpha
 
 - Descrição dos botões ao passar o mouse
 
-### v2.2
+### v2.2 alpha
 
 - Catálogo do SIGA com busca por código ou nome
 
-### v2.1
+### v2.1 alpha
 
 - Períodos até 2035.2
 
-### v2.0
+### v2.0 alpha
 
 - Sugestões de matérias dos amigos
 - Grades separadas por período
 
-### v1.9
+### v1.9 alpha
 
 - Ícone ao lado do nome
 
-### v1.8
+### v1.8 alpha
 
 - Curso opcional e filtro por curso
 
-### v1.7
+### v1.7 alpha
 
 - Nome Gradeado e ícone novo
 
-### v1.6
+### v1.6 alpha
 
 - Número da versão no topo
 
-### v1.5
+### v1.5 alpha
 
 - Arrastar e redimensionar as aulas
 
-### v1.4
+### v1.4 alpha
 
 - Professor da matéria, em itálico
 
-### v1.3
+### v1.3 alpha
 
 - Horário e nomes cabendo dentro do bloco
 
-### v1.2
+### v1.2 alpha
 
 - Mesma matéria vira um bloco só
 - Blocos sozinhos ocupam a coluna inteira
 
-### v1.1
+### v1.1 alpha
 
 - Horários em 24h
 - Fim automático duas horas depois do início
 
-### v1.0
+### v1.0 alpha
 
 - Primeira versão no GitHub Pages com Firebase
 

@@ -275,6 +275,7 @@ function abrirForm(m){
  corSel=m?cor(m.cor):CORES[mine.materias.length%CORES.length];
  renderCores();$('#fa').innerHTML='';
  (m?m.aulas:[undefined]).forEach(a=>linhaHorario(a));
+ avisoSemHorario(false);
 }
 
 // ---------- Catálogo do SIGA ----------
@@ -358,6 +359,13 @@ function mostrarSugs(digitou){
  el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}${fmtCr(crInfo(x))?` <span class="crs">${fmtCr(crInfo(x))}</span>`:''}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):(x.per?'SIGA '+esc(x.per):'SIGA, sem turma publicada')}</small></span></li>`).join('');
  el.hidden=false;$('#fn').setAttribute('aria-expanded','true');
 }
+// v4.5: matéria sem turma no catálogo. Antes o formulário vinha com o horário padrão de segunda,
+// das 8h às 10h, e quem não prestasse atenção salvava a matéria como se tivesse aula nesse horário.
+// Agora o marcador é domingo, das 7h às 9h, um horário que quase nenhuma aula tem e que salta aos
+// olhos na grade, e o aviso em vermelho fica no formulário até a pessoa mexer em algum horário.
+const SEM_HORARIO={dia:0,ini:'07:00',fim:'09:00'};
+function avisoSemHorario(on){$('#fsemh').hidden=!on}
+$('#fa').addEventListener('change',()=>avisoSemHorario(false));
 function escolherSug(i){
  const x=sugs[i];if(!x)return;
  // Escolher uma sugestão durante a edição quer dizer procurar outra matéria, não trocar a que
@@ -366,12 +374,13 @@ function escolherSug(i){
  if(editando)abrirForm();
  $('#fn').value=x.nome;$('#fp').value=x.prof;codSel=x.cod;
  if(x.tipo==='amigo'){corSel=cor(x.cor);renderCores()}
- $('#fa').innerHTML='';(x.aulas.length?x.aulas:[undefined]).forEach(a=>linhaHorario(a));
+ $('#fa').innerHTML='';(x.aulas.length?x.aulas:[SEM_HORARIO]).forEach(a=>linhaHorario(a));
  crForm();$('#sug').hidden=true;$('#fn').setAttribute('aria-expanded','false');
+ avisoSemHorario(!x.aulas.length);
  // Horários do catálogo são do período em que o scraping foi feito, não necessariamente do escolhido.
  st(x.tipo==='amigo'?'Preenchido igual à matéria de '+x.quem.join(', ')+'. Confira e clique em Salvar matéria.'
   :x.aulas.length?'Preenchido com os horários do SIGA '+x.per+(x.per!==periodo?' (você está no período '+periodo+', os horários podem ter mudado)':'')+'. Confira e clique em Salvar matéria.'
-  :'Esta matéria não tem turma publicada no catálogo. Preencha os horários.',x.tipo==='siga'&&!!x.aulas.length&&x.per!==periodo);
+  :'Esta matéria não tem turma publicada no catálogo. Troque o horário de domingo pelo horário real.',(x.tipo==='siga'&&!!x.aulas.length&&x.per!==periodo)||!x.aulas.length);
  if(saiuDe)st('Saiu da edição de '+saiuDe+' (ela continua na grade). '+$('#st').textContent);
 }
 // Digitar à mão desfaz o vínculo com o código escolhido antes.
@@ -408,7 +417,7 @@ function desenharPreview(){
  let p=null;
  if(prevPainel)p=prevPainel;
  else if(prevSug&&!$('#sug').hidden)p={nome:prevSug.nome,cor:prevSug.tipo==='amigo'?cor(prevSug.cor):corSel,aulas:prevSug.aulas||[]};
- else if(!editando&&$('#fn').value.trim())p={nome:$('#fn').value.trim(),cor:corSel,aulas:aulasForm()};
+ else if(!editando&&$('#fn').value.trim())p={nome:$('#fn').value.trim(),cor:corSel,aulas:aulasForm(),doForm:true};
  if(!p||!p.aulas.length)return;
  const cols=g.querySelectorAll('.col');
  for(const a of p.aulas){
@@ -418,7 +427,10 @@ function desenharPreview(){
   d.className='bl prev'+(choque?' pchoque':'');
   // Com choque, a prévia fica na metade direita da coluna, para a aula que já existe continuar legível.
   d.style.cssText=`top:${y(i)}px;height:${y(f)-y(i)-2}px;left:${choque?'50%':'2px'};width:calc(${choque?50:100}% - 4px);background-color:${cor(p.cor)}`;
-  d.innerHTML=`<b>${esc(p.nome)}</b><small>Prévia ${hhmm(i)}–${hhmm(f)}${choque?' · bate com outra aula':''}</small>`;
+  // v4.5: na prévia do formulário (matéria ainda não salva), a dica das teclas. Só com mouse:
+  // no celular não há Enter nem Esc à mão.
+  const dica=p.doForm&&matchMedia('(pointer: fine)').matches?'<small>Enter salva · Esc descarta</small>':'';
+  d.innerHTML=`<b>${esc(p.nome)}</b><small>Prévia ${hhmm(i)}–${hhmm(f)}${choque?' · bate com outra aula':''}</small>${dica}`;
   cols[a.dia].append(d);
  }
 }
@@ -634,6 +646,22 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();abrirForm();st('Edição cancelada.');
 });
 
+// v4.5: matéria em prévia (preenchida no formulário, ainda não salva). Enter salva e Esc descarta,
+// de qualquer lugar da aba Minha grade, sem precisar voltar ao formulário.
+// Não vale durante a edição de uma matéria (lá o Esc já cancela a edição), com a lista de sugestões
+// aberta (o Esc fecha a lista primeiro), com uma aula selecionada (o Esc tira a seleção) ou com
+// janela ou menu abertos. Dentro do formulário o Enter já envia sozinho, e em botões, links e campos
+// de fora ele tem outra função, então nesses casos a tecla fica com o navegador.
+function emPrevia(){return!editando&&!!$('#fn').value.trim()&&!$('#v1').hidden&&$('#sug').hidden&&!selM&&!$('#dlg').open&&$('#menu').hidden}
+document.addEventListener('keydown',e=>{
+ if((e.key!=='Escape'&&e.key!=='Enter')||e.ctrlKey||e.metaKey||e.altKey||e.repeat||!emPrevia())return;
+ if(e.key==='Escape'){e.preventDefault();const n=$('#fn').value.trim();abrirForm();desenharPreview();st(n+' descartada.');return}
+ // Exceção: num seletor de dia ou horário do formulário o Enter não envia sozinho, e é ali que a
+ // pessoa costuma terminar, então ele também salva.
+ const selForm=e.target.matches('#f select');
+ if(!selForm&&(e.target.closest('#f')||e.target.matches('button,a,input,select,textarea,[contenteditable]')))return;
+ e.preventDefault();$('#f').requestSubmit();
+});
 $('#f').onsubmit=e=>{
  e.preventDefault();
  const aulas=[...$('#fa').children].map(r=>{const[s,i,f]=r.querySelectorAll('select');return{dia:+s.value,ini:i.value,fim:f.value}});
@@ -1249,6 +1277,24 @@ async function novidadesNoLogin(antigo){
 }
 // Botões da tela de login.
 const lEmail=()=>$('#lmail').value.trim(),lSenha=()=>$('#lsenha').value;
+// ---------- Mostrar senha (v4.5) ----------
+// O olho troca o campo entre password e text. O ícone mostra o que o clique vai fazer: olho aberto
+// para mostrar, olho riscado para esconder. A senha volta a ficar oculta ao enviar o formulário,
+// para não ficar visível na tela depois do login.
+const OLHO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OLHO_RISCADO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function verSenha(ver){
+ $('#lsenha').type=ver?'text':'password';
+ const b=$('#lolho');b.innerHTML=ver?OLHO_RISCADO:OLHO;b.setAttribute('aria-pressed',ver);
+ b.setAttribute('aria-label',ver?'Esconder senha':'Mostrar senha');b.title=b.getAttribute('aria-label');
+}
+verSenha(false);
+// mousedown com preventDefault: o clique no olho não tira o foco do campo, então o teclado do celular
+// continua aberto e o cursor fica onde estava.
+$('#lolho').addEventListener('mousedown',e=>e.preventDefault());
+$('#lolho').onclick=()=>verSenha($('#lsenha').type==='password');
+$('#lform').addEventListener('submit',()=>verSenha(false),true);
+$('#lcriar').addEventListener('click',()=>verSenha(false));
 const lMsg=(t,erro)=>{$('#lmsg').textContent=t;$('#lmsg').classList.toggle('erro',!!erro)};
 $('#lgoogle').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>lMsg(msgErro(e),1));
 $('#lentrar').onclick=()=>signInWithEmailAndPassword(auth,lEmail(),lSenha()).catch(e=>lMsg(msgErro(e),1));
