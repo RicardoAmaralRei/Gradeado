@@ -49,7 +49,8 @@ dados = json.loads(Path(entrada).read_text(encoding="utf-8"))
 # ---------------------------------------------------------------------------
 for u in dados["unidades"]:
     u["nome"] = NOMES.get(u["id"], u["nome"])
-dados["unidades"].sort(key=lambda u: u["nome"])
+# casefold: sem ele "Escola Politécnica" vinha antes de "Escola de ..." (maiúscula antes de minúscula).
+dados["unidades"].sort(key=lambda u: u["nome"].casefold())
 
 # ---------------------------------------------------------------------------
 # Ementas: saem do arquivo principal e vão para um arquivo por prefixo do código
