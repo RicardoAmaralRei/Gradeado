@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-1e56b8?style=for-the-badge" alt="Site no ar"></a>
   <img src="https://img.shields.io/badge/status-alpha%2C%20em%20desenvolvimento-f3c74d?style=for-the-badge" alt="Status: alpha, em desenvolvimento">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-4.8%20alpha-0f2f6b?style=for-the-badge" alt="Versão 4.8 alpha">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-4.9%20alpha-0f2f6b?style=for-the-badge" alt="Versão 4.9 alpha">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -168,6 +168,20 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 ## Notas de versão
 
 Da mais nova para a mais antiga.
+
+### v4.9 alpha (em teste)
+
+#### Para o usuário
+
+- Escolha uma estampa para cada matéria: lisa, listras, pontos, linhas, quadriculado, xadrez ou ondas.
+- O estágio e as atividades pessoais agora também deixam escolher a cor e a estampa. Sem escolha, continuam como antes: estágio cinza listrado e atividade pontilhada.
+
+#### Mudanças
+
+- Campo `estampa` nas matérias, no estágio e nas atividades, gravado só quando difere do padrão do tipo (matéria lisa, estágio com listras, atividade com pontos). As grades antigas não mudam, e as regras do banco também não
+- Estampas como classes `st-*` no CSS, usadas na grade, na prévia, na lista de matérias e na lista de atividades. A borda branca à esquerda vai junto com a estampa de pontos
+- Seletor de estampa com amostra na cor escolhida, no formulário de matéria, no bloco do estágio e no das atividades. Seletor de cor no estágio (cinza e as cores das matérias) e nas atividades (paleta própria e as cores das matérias), com a opção de outra cor
+- Cor e estampa do estágio mudam na hora, sem clicar em Salvar estágio, e entram no Ctrl+Z
 
 ### v4.8 alpha
 

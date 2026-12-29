@@ -235,14 +235,28 @@ main{padding:0 max(4vw,14px) 48px}
 .carga .dica:empty{display:none}
 .est-linha{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
 /* Estágio: hachurado por cima da cor do bloco, para não se confundir com aula. */
-.bl.est{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.38) 0 5px,transparent 5px 11px);color:#fff;text-shadow:0 1px 2px #000}
+/* v4.9: estampas escolhidas pela pessoa (classe st-*). As padrão são as de antes: matéria lisa,
+   estágio listrado e atividade pessoal pontilhada. Estágio e atividade mantêm o texto branco. */
+.bl.est,.bl.atv{color:#fff;text-shadow:0 1px 2px #000}
+.st-listras{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.38) 0 5px,transparent 5px 11px)}
+.st-pontos{background-image:radial-gradient(rgba(0,0,0,.42) 1.3px,transparent 1.8px);background-size:8px 8px}
+.bl.st-pontos{border-left:5px solid rgba(255,255,255,.85)}
+.st-linhas{background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.32) 0 3px,transparent 3px 9px)}
+.st-quadriculado{background-image:linear-gradient(rgba(0,0,0,.34) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.34) 1px,transparent 1px);background-size:10px 10px}
+.st-xadrez{background-image:conic-gradient(rgba(0,0,0,.3) 25%,transparent 0 50%,rgba(0,0,0,.3) 0 75%,transparent 0);background-size:14px 14px}
+.st-ondas{background-image:radial-gradient(circle at 50% 0,transparent 5px,rgba(0,0,0,.32) 5.5px 7px,transparent 7.5px);background-size:14px 8px}
+/* Seletor de estampa: amostra com a cor escolhida e o nome embaixo */
+.estampas{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.estampas button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--mut);font-size:12px;cursor:pointer;padding:2px;min-width:52px}
+.estampas button i{display:block;width:44px;height:30px;border-radius:7px;border:2px solid transparent}
+.estampas button[aria-pressed=true]{color:var(--ink)}
+.estampas button[aria-pressed=true] i{border-color:var(--ink)}
 /* v4.8: atividade pessoal. Pontilhado por cima da cor e borda esquerda grossa, para não se confundir
    nem com aula (cor lisa) nem com estágio (listras na diagonal). */
-.bl.atv{background-image:radial-gradient(rgba(0,0,0,.42) 1.3px,transparent 1.8px);background-size:8px 8px;border-left:5px solid rgba(255,255,255,.85);color:#fff;text-shadow:0 1px 2px #000}
 #atvl{list-style:none;padding:0;margin:0 0 10px}
 #atvl li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}
 #atvl li:last-child{border-bottom:1px solid var(--ln)}
-#atvl i{width:14px;height:14px;border-radius:4px;flex:none;background-image:radial-gradient(rgba(0,0,0,.5) 1px,transparent 1.5px);background-size:5px 5px}
+#atvl i{width:14px;height:14px;border-radius:4px;flex:none;background-size:6px 6px}
 #atvl span{flex:1;overflow-wrap:anywhere}#atvl small{color:var(--mut);display:block}
 .atvp .rot{display:block}
 /* Fluxograma: disciplina clicada com contorno vermelho. Vem por último para vencer feita/fonte/ind. */
