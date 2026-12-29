@@ -5,9 +5,9 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.5';
-import{criarMaterias}from'./materias.js?v=4.5';
-import{CURSOS as CURSOS_UFRJ}from'./materias/ufrj-cursos.js?v=4.5';
+import{criarFluxograma}from'./fluxograma.js?v=4.6';
+import{criarMaterias}from'./materias.js?v=4.6';
+import{CURSOS as CURSOS_UFRJ}from'./materias/ufrj-cursos.js?v=4.6';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -285,7 +285,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.5').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.6').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -359,7 +359,7 @@ function mostrarSugs(digitou){
  el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}${fmtCr(crInfo(x))?` <span class="crs">${fmtCr(crInfo(x))}</span>`:''}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):(x.per?'SIGA '+esc(x.per):'SIGA, sem turma publicada')}</small></span></li>`).join('');
  el.hidden=false;$('#fn').setAttribute('aria-expanded','true');
 }
-// v4.5: matéria sem turma no catálogo. Antes o formulário vinha com o horário padrão de segunda,
+// v4.6: matéria sem turma no catálogo. Antes o formulário vinha com o horário padrão de segunda,
 // das 8h às 10h, e quem não prestasse atenção salvava a matéria como se tivesse aula nesse horário.
 // Agora o marcador é domingo, das 7h às 9h, um horário que quase nenhuma aula tem e que salta aos
 // olhos na grade, e o aviso em vermelho fica no formulário até a pessoa mexer em algum horário.
@@ -427,7 +427,7 @@ function desenharPreview(){
   d.className='bl prev'+(choque?' pchoque':'');
   // Com choque, a prévia fica na metade direita da coluna, para a aula que já existe continuar legível.
   d.style.cssText=`top:${y(i)}px;height:${y(f)-y(i)-2}px;left:${choque?'50%':'2px'};width:calc(${choque?50:100}% - 4px);background-color:${cor(p.cor)}`;
-  // v4.5: na prévia do formulário (matéria ainda não salva), a dica das teclas. Só com mouse:
+  // v4.6: na prévia do formulário (matéria ainda não salva), a dica das teclas. Só com mouse:
   // no celular não há Enter nem Esc à mão.
   const dica=p.doForm&&matchMedia('(pointer: fine)').matches?'<small>Enter salva · Esc descarta</small>':'';
   d.innerHTML=`<b>${esc(p.nome)}</b><small>Prévia ${hhmm(i)}–${hhmm(f)}${choque?' · bate com outra aula':''}</small>${dica}`;
@@ -646,7 +646,7 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();abrirForm();st('Edição cancelada.');
 });
 
-// v4.5: matéria em prévia (preenchida no formulário, ainda não salva). Enter salva e Esc descarta,
+// v4.6: matéria em prévia (preenchida no formulário, ainda não salva). Enter salva e Esc descarta,
 // de qualquer lugar da aba Minha grade, sem precisar voltar ao formulário.
 // Não vale durante a edição de uma matéria (lá o Esc já cancela a edição), com a lista de sugestões
 // aberta (o Esc fecha a lista primeiro), com uma aula selecionada (o Esc tira a seleção) ou com
@@ -849,7 +849,7 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.5').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.6').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
@@ -1128,7 +1128,7 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'4.5',
+ versao:'4.6',
  // v4.3: nome das disciplinas de fora do currículo (quadro de livre escolha), pelo catálogo do SIGA.
  // v4.5: se não estiver no catálogo do período, tenta o da aba Matérias (quando já foi aberta).
  nomeDe:c=>{const d=catalogo.find(d=>d.cod===c);return d?d.nome:materias.nome(c)},
@@ -1277,7 +1277,7 @@ async function novidadesNoLogin(antigo){
 }
 // Botões da tela de login.
 const lEmail=()=>$('#lmail').value.trim(),lSenha=()=>$('#lsenha').value;
-// ---------- Mostrar senha (v4.5) ----------
+// ---------- Mostrar senha (v4.6) ----------
 // O olho troca o campo entre password e text. O ícone mostra o que o clique vai fazer: olho aberto
 // para mostrar, olho riscado para esconder. A senha volta a ficar oculta ao enviar o formulário,
 // para não ficar visível na tela depois do login.
