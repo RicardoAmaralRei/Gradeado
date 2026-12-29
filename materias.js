@@ -189,6 +189,14 @@ export function criarMaterias(ctx = {}) {
     const total = (ch.teorica || 0) + (ch.pratica || 0) + (ch.extensao || 0);
     return p.length > 1 ? `${total} h (${p.join(', ')})` : p[0] || '0 h';
   }
+  // v4.5: liga a ficha ao fluxograma. Serve sobretudo para a livre escolha, em que vale qualquer
+  // disciplina da UFRJ e o fluxograma não tem lista. Também cobre quem não importou o histórico.
+  // Sem ctx.fluxo (outro uso do módulo), a ficha fica sem o botão.
+  function botaoFeita(cod) {
+    if (!ctx.fluxo) return '';
+    const f = ctx.fluxo.feita(cod);
+    return `<p><button type="button" class="btn${f ? ' ok' : ''}" data-mfeita aria-pressed="${f}">${f ? '✓ Feita no fluxograma' : 'Marcar como feita no fluxograma'}</button></p>`;
+  }
   async function abrir(cod) {
     const x = base.disciplinas.find(d => d.cod === cod);
     if (!x) return;
@@ -205,6 +213,7 @@ export function criarMaterias(ctx = {}) {
         ${x.ch ? `<dt>Carga horária</dt><dd>${esc(carga(x.ch))}</dd>` : ''}
         ${htmlDepto(x.cod)}
       </dl>
+      ${botaoFeita(x.cod)}
       <h3>Ementa</h3><p id="mementa" class="mut">Carregando...</p>
       <h3>Cursos que usam esta disciplina</h3>
       ${cursos.length ? `<ul class="mcursos">${cursos.map(c => `<li>${esc(c.nome)}</li>`).join('')}</ul>` : '<p class="mut">Nenhum curso cadastrado.</p>'}
@@ -229,8 +238,19 @@ export function criarMaterias(ctx = {}) {
   $('#mcur').onchange = filtrar;
   $('#mq').oninput = filtrar;
   $('#mlista').onclick = e => { const b = e.target.closest('[data-m]'); if (b) abrir(b.dataset.m); };
-  $('#mficha').onclick = e => { if (e.target.closest('[data-mfechar]')) { sel = ''; $('#mficha').hidden = true; filtrar(); } };
+  $('#mficha').onclick = async e => {
+    if (e.target.closest('[data-mfechar]')) { sel = ''; $('#mficha').hidden = true; filtrar(); return; }
+    const b = e.target.closest('[data-mfeita]');
+    if (!b || !sel) return;
+    const cod = sel, x = base.disciplinas.find(d => d.cod === cod);
+    const f = await ctx.fluxo.alternar(cod, x && x.cr);
+    if (sel === cod) b.outerHTML = botaoFeita(cod);
+    if (ctx.status) ctx.status(cod + (f ? ' marcada como feita no fluxograma.' : ' desmarcada no fluxograma.'));
+  };
 
   // Foco na busca só com mouse: no celular, focar abriria o teclado por cima da lista.
-  return { mostrar: () => carregar().then(() => { if (matchMedia('(pointer: fine)').matches) $('#mq').focus({ preventScroll: true }); }) };
+  return {
+    // Nome por extenso para outros módulos (quadro de livre escolha), se a aba já foi aberta.
+    nome: cod => { const x = base && base.disciplinas.find(d => d.cod === cod); return x ? x.exib : ''; },
+    mostrar: () => carregar().then(() => { if (matchMedia('(pointer: fine)').matches) $('#mq').focus({ preventScroll: true }); }) };
 }

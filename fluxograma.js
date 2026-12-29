@@ -3,14 +3,15 @@
 //   1. obrigatórias por período, com todas as setas de requisito;
 //   2. optativas de escolha condicionada, com as disciplinas que elas exigem numa coluna à esquerda;
 //   3. optativas de escolha restrita, uma seção por grupo (Humanas, Grupo 1...);
-//   4. livre escolha: as do currículo e as de outros cursos já aprovadas (v4.3);
+//   4. livre escolha: as disciplinas de outros cursos já aprovadas (v4.3), com atalho para a aba Matérias (v4.5);
 //   5. atividades medidas em horas (Grupo ACE, atividades complementares);
 //   6. tabela com os critérios de conclusão do curso: exigido, concluído e o que falta.
 // A pessoa marca o que concluiu (ou importa o histórico em PDF) e vê o que está liberado.
 //
 // Dados: fluxogramas/index.json (lista de currículos e créditos de todas as disciplinas) e
 // fluxogramas/<id>.json (um por currículo, baixado só quando escolhido). São gerados por
-// tools/gerar_fluxogramas.py a partir do scraping do SIGA.
+// tools/gerar_fluxogramas.py a partir da coleta do SIGA. Desde a v4.5 são os 272 currículos
+// vigentes da UFRJ, e não só as engenharias.
 // O Firebase fica em scripts.js: aqui só chamamos ctx.gravar() e recebemos receber(doc).
 
 // ---------- Utilitários ----------
@@ -25,21 +26,6 @@ const CW = 156, CH = 70, GX = 64, GY = 30, MARG = 16;
 const COLS_OPT = 8;
 // Uma cor por disciplina de origem, para seguir as setas de cada uma.
 const CORES = ['#e5645a', '#2aa7c9', '#3fbf86', '#c77dd8', '#e8b04a', '#7d8cf0', '#ef8a3c', '#4fc1b8', '#d65c9c', '#9bc53d', '#5b8def', '#b07d4f'];
-
-// Curso escolhido na aba Minha grade -> currículo padrão. Onde há mais de um (ênfases,
-// Macaé antigo e novo), a pessoa troca na lista ou importa o histórico.
-const PADRAO = {
-  'Engenharia Ambiental': '3601011000', 'Engenharia Civil': '3601010100',
-  'Engenharia de Computação e Informação': '3601012000', 'Engenharia de Controle e Automação': '3601013000',
-  'Engenharia Elétrica': '3601011500', 'Engenharia Eletrônica e de Computação': '3601010900',
-  'Engenharia de Materiais': '3601010800', 'Engenharia Mecânica': '3601010400',
-  'Engenharia Metalúrgica': '3601010500', 'Engenharia Naval e Oceânica': '3601011600',
-  'Engenharia Nuclear': '3601011700', 'Engenharia de Petróleo': '3601014000',
-  'Engenharia de Produção': '3601010700', 'Engenharia Química': '3602010100',
-  'Engenharia de Alimentos': '3602010300', 'Engenharia de Bioprocessos': '3602010400',
-  'Engenharia Matemática': '3101080000', 'Engenharia Civil (Macaé)': '3803070400',
-  'Engenharia Mecânica (Macaé)': '3803070500', 'Engenharia de Produção (Macaé)': '3803070600',
-};
 
 export function criarFluxograma(ctx) {
   // ---------- Estado ----------
@@ -72,13 +58,19 @@ export function criarFluxograma(ctx) {
       for (const o of c.obrig) { o.req = o.req || []; c.porCod[o.cod] = o; }
       for (const o of c.opt) { o.req = o.req || []; o.opt = true; c.porCod[o.cod] = o; }
       c.horasGrupo = new Set(c.horas_grupos || []);
-      // v4.3: equivalências por disciplina. O SIGA só publica equivalências dentro dos requisitos
-      // (ex.: "MAD201 = EEI201" no requisito de EEI541), então elas são juntadas aqui por código.
-      // Servem para dar a disciplina como feita quando o histórico traz o código equivalente.
+      // Equivalências por código, de duas fontes, juntadas aqui: as que aparecem dentro dos
+      // requisitos de cada disciplina (ex.: "MAD201 = EEI201" no requisito de EEI541, desde a v4.3)
+      // e, desde a v4.5, os quadros de equivalência do próprio currículo (c.eqc), que trazem os
+      // códigos antigos (EEL355 -> EEL280) e as equações (EEE387 = EEE391). Servem para dar a
+      // disciplina como feita quando o histórico traz o código equivalente.
       c.eqDe = {};
-      for (const o of [...c.obrig, ...c.opt]) for (const [r, alts] of Object.entries(o.eq || {})) {
-        const l = c.eqDe[r] = c.eqDe[r] || [];
-        for (const a of alts) if (!l.some(b => b.join() === a.join())) l.push(a);
+      const junta = (r, a) => { const l = c.eqDe[r] = c.eqDe[r] || []; if (!l.some(b => b.join() === a.join())) l.push(a); };
+      for (const o of [...c.obrig, ...c.opt]) for (const [r, alts] of Object.entries(o.eq || {})) alts.forEach(a => junta(r, a));
+      // Nos quadros do currículo a equivalência vale para os dois lados. O lado com um código só é a
+      // disciplina que fica feita, e o outro é o que precisa constar no histórico.
+      for (const [esq, dir] of c.eqc || []) {
+        if (esq.length === 1) junta(esq[0], dir);
+        if (dir.length === 1) junta(dir[0], esq);
       }
       cache[id] = c;
     }
@@ -89,10 +81,18 @@ export function criarFluxograma(ctx) {
     sel = null;
     render();
   }
-  const rotulo = c => c.nome.replace(/ - M$/, ' (Macaé)') + ' · currículo ' + String(c.versao).split(' ')[0];
+  // Nome na lista: os sufixos do SIGA viram texto por extenso.
+  const nomeExib = n => n.replace(/ - EAD \(demais polos\)$/, ' (a distância, demais polos)').replace(/ - EAD \((.+)\)$/, ' (a distância: $1)').replace(/ - EAD\b/, ' (a distância)')
+    .replace(/ - M\b/, ' (Macaé)').replace(/ - X\b/, ' (Xerém)');
+  const rotulo = c => nomeExib(c.nome) + ' · currículo ' + String(c.versao).split(' ')[0];
+  // v4.5: currículo que abre para quem ainda não escolheu um, pelo curso da Minha grade. Substitui a
+  // tabela fixa das engenharias. Entre os currículos do curso, vale nesta ordem: o do próprio curso
+  // (e não de uma ênfase), o turno integral e a versão mais recente (Macaé tem a de 2011 e a de 2024).
   function idPadrao() {
-    const cod = PADRAO[ctx.curso()];
-    const c = indice.curriculos.find(x => x.codigo === cod && !/noite|tarde/i.test(x.nome));
+    const nome = ctx.curso();
+    const turno = c => /\((Manhã|Tarde|Noite)/.test(c.nome);
+    const c = indice.curriculos.filter(x => nome && x.curso === nome)
+      .sort((a, b) => (b.base || 0) - (a.base || 0) || turno(a) - turno(b) || String(b.versao).localeCompare(String(a.versao)))[0];
     return c ? c.id : null;
   }
 
@@ -211,7 +211,10 @@ export function criarFluxograma(ctx) {
   // Obrigatórias: uma coluna por período. Os cartões de cada período são ordenados pela posição
   // média dos requisitos e dos dependentes, em algumas passadas, para encurtar e descruzar setas.
   function layoutObrig() {
-    const per = [...new Set(cur.obrig.map(o => o.per))].sort((a, b) => a - b);
+    // v4.5: todas as colunas de 1 até o último período, mesmo as sem obrigatória (Filosofia só tem
+    // obrigatórias no 1º, 5º e 7º). Antes a numeração pulava e parecia que faltava período.
+    const tem = new Set(cur.obrig.map(o => o.per)), ult = Math.max(0, ...tem);
+    const per = [...(tem.has(0) ? [0] : []), ...Array.from({ length: ult }, (_, i) => i + 1)];
     const cols = per.map(p => cur.obrig.filter(o => o.per === p));
     const pos = {};
     const atualiza = () => cols.forEach((l, ci) => l.forEach((o, ri) => { pos[o.cod] = { c: ci, r: ri }; }));
@@ -344,21 +347,29 @@ export function criarFluxograma(ctx) {
       cr: Number(indice.creditos[c] ?? extras[c]) || '', req: [], fora: true, livreFora: true,
     }));
   }
-  // Quadro abaixo das restritas: as optativas de livre escolha listadas no próprio currículo e
-  // as disciplinas de outros cursos já aprovadas (normalmente vindas do histórico).
+  // Quadro abaixo das restritas: as disciplinas de outros cursos já aprovadas (do histórico ou
+  // marcadas na aba Matérias). O SIGA não publica lista de livre escolha, porque vale qualquer
+  // disciplina de fora do currículo: para escolher uma, o botão leva à aba Matérias (v4.5).
   function secaoLivre(p) {
     const itens = [...cur.opt.filter(o => o.tipo === 'l'), ...livresFora()];
     if (!itens.length && !p.cat.l.exige) return '';
-    const tit = `<h3 class="fsec">Livre escolha <small>${p.cat.l.conta}/${p.cat.l.exige} créditos</small></h3>`;
-    if (!itens.length) return tit + '<p class="mut fdesc">Nenhuma disciplina de livre escolha ainda. As disciplinas de outros cursos aparecem aqui quando você importa o histórico.</p>';
-    return tit + '<p class="mut fdesc">Aqui ficam as optativas de livre escolha do currículo e as disciplinas de outros cursos que você já fez. Desmarcar uma de outro curso tira a disciplina da contagem.</p><div class="fscroll">' + desenharSecao(layoutOpt(itens), false) + '</div>';
+    const bt = ctx.procurar ? ' <button type="button" class="btn ghost fproc" data-fproc>Procurar disciplinas</button>' : '';
+    const tit = `<h3 class="fsec">Livre escolha <small>${p.cat.l.conta}/${p.cat.l.exige} créditos</small>${bt}</h3>`;
+    const como = 'Vale qualquer disciplina de outro curso. Elas aparecem aqui quando você importa o histórico ou marca uma como feita na aba Matérias.';
+    if (!itens.length) return tit + `<p class="mut fdesc">Nenhuma disciplina de livre escolha ainda. ${como}</p>`;
+    return tit + `<p class="mut fdesc">${como} Desmarcar uma tira a disciplina da contagem.</p><div class="fscroll">` + desenharSecao(layoutOpt(itens), false) + '</div>';
   }
 
   // ---------- Página ----------
   function render() {
     const el = $('#flx');
     if (!indice) { el.innerHTML = `<p class="mut">${erro ? 'Fluxogramas não carregaram: ' + esc(erro) : 'Carregando fluxogramas...'}</p>`; return; }
-    $('#fcur').innerHTML = '<option value="">Escolha o seu currículo</option>' + indice.curriculos.map(c => `<option value="${esc(c.id)}"${cur && c.id === cur.id ? ' selected' : ''}>${esc(rotulo(c))}</option>`).join('');
+    // v4.5: lista agrupada por unidade, como o seletor de curso da Minha grade (são 272 currículos).
+    const porUni = {};
+    for (const c of indice.curriculos) (porUni[c.unidade || 'Outros'] = porUni[c.unidade || 'Outros'] || []).push(c);
+    const opc = c => `<option value="${esc(c.id)}"${cur && c.id === cur.id ? ' selected' : ''}>${esc(rotulo(c))}</option>`;
+    $('#fcur').innerHTML = '<option value="">Escolha o seu currículo</option>' + Object.keys(porUni).sort((a, b) => a.localeCompare(b, 'pt'))
+      .map(u => `<optgroup label="${esc(u)}">${porUni[u].sort((a, b) => rotulo(a).localeCompare(rotulo(b), 'pt')).map(opc).join('')}</optgroup>`).join('');
     if (!cur) {
       el.innerHTML = `<p class="mut">${erro ? esc(erro) + '. ' : ''}Escolha o seu currículo na lista acima, ou importe o histórico em PDF para o site descobrir sozinho.</p>`;
       $('#fprog').innerHTML = ''; $('#ftab').innerHTML = ''; $('#fdet').hidden = true; return;
@@ -380,12 +391,23 @@ export function criarFluxograma(ctx) {
 
     // Seções na ordem do fluxograma impresso.
     const secao = (titulo, extra, L, horas, desc) => `<h3 class="fsec">${titulo}${extra ? ' <small>' + extra + '</small>' : ''}</h3>${desc ? '<p class="mut fdesc">' + desc + '</p>' : ''}<div class="fscroll">${desenharSecao(L, horas)}</div>`;
-    let h = secao('Disciplinas obrigatórias', '', layoutObrig(), false);
+    // Aviso do currículo (ciclo básico, internato da Medicina), vindo do gerador.
+    let h = cur.aviso ? `<p class="faviso">${esc(cur.aviso)}</p>` : '';
+    h += secao('Disciplinas obrigatórias', '', layoutObrig(), false);
     const cond = cur.opt.filter(o => o.tipo === 'c');
     if (cond.length) h += secao('Optativas de escolha condicionada', `${p.cat.c.conta}/${p.cat.c.exige} créditos`, layoutOpt(cond), false, 'À esquerda, as disciplinas exigidas por elas.');
     const grupos = [...new Set(cur.opt.filter(o => o.tipo === 'r').map(o => o.grupo || ''))];
-    for (const g of grupos.filter(g => !cur.horasGrupo.has(g)))
-      h += secao('Optativas de escolha restrita' + (g ? ' (' + esc(g) + ')' : ''), `${p.cat.r.conta}/${p.cat.r.exige} créditos`, layoutOpt(cur.opt.filter(o => o.tipo === 'r' && (o.grupo || '') === g)), false, 'Requisitos de outros cursos aparecem à esquerda, com contorno azul.');
+    // v4.5: em currículos com vários grupos de crédito (Música, Filosofia, ênfases da Civil), cada
+    // grupo mostra a referência que vem da grade do SIGA. Ela não bloqueia nada: o SIGA só exige o
+    // total da escolha restrita, e a referência é a soma do que a grade sugere cursar de cada grupo.
+    const ref = cur.ref_grupos || {};
+    for (const g of grupos.filter(g => !cur.horasGrupo.has(g))) {
+      const itens = cur.opt.filter(o => o.tipo === 'r' && (o.grupo || '') === g);
+      const noGrupo = itens.filter(o => estado(o) === 'feita').reduce((s, o) => s + o.cr, 0);
+      const extra = ref[g] ? `${noGrupo}/${ref[g]} créditos neste grupo (referência) · ${p.cat.r.conta}/${p.cat.r.exige} no total` : `${p.cat.r.conta}/${p.cat.r.exige} créditos`;
+      const desc = (ref[g] ? 'O SIGA exige só o total da escolha restrita. A referência do grupo é o que a grade sugere cursar dele. ' : '') + 'Requisitos de outros cursos aparecem à esquerda, com contorno azul.';
+      h += secao('Optativas de escolha restrita' + (g ? ' (' + esc(g) + ')' : ''), extra, layoutOpt(itens), false, desc);
+    }
     h += secaoLivre(p);
     for (const g of grupos.filter(g => cur.horasGrupo.has(g)))
       h += secao('Atividades complementares' + (g ? ' (' + esc(g) + ')' : ''), `${p.cat.a.conta}/${p.cat.a.exige} horas`, layoutOpt(cur.opt.filter(o => o.tipo === 'r' && (o.grupo || '') === g)), true, 'Não valem créditos: contam horas. Marque as que você já fez.');
@@ -487,6 +509,7 @@ export function criarFluxograma(ctx) {
   // ---------- Interação ----------
   // Clique no círculo marca ou desmarca; no resto do cartão seleciona. Vale para todas as seções.
   $('#flx').addEventListener('click', e => {
+    if (e.target.closest('[data-fproc]')) { ctx.procurar(); return; }
     const card = e.target.closest('.fc');
     if (!card) { if (sel) { sel = null; render(); } return; }
     const cod = card.dataset.c;
@@ -616,6 +639,17 @@ export function criarFluxograma(ctx) {
       const obrig = cur.obrig.filter(o => estado(o) === 'livre').map(item);
       const opt = cur.opt.filter(o => ((o.tipo === 'r' && !cur.horasGrupo.has(o.grupo || '') && falta('r')) || (o.tipo === 'c' && falta('c'))) && estado(o) === 'livre').map(item);
       return { curriculo: rotulo(cur), feitas: feitas.size, lista: [...obrig, ...opt] };
+    },
+    // v4.5: usados pela ficha da aba Matérias ("Marcar como feita no fluxograma").
+    // feita() diz se o código está marcado. alternar() marca ou desmarca e grava; cr é o crédito
+    // da ficha, guardado só se o índice não conhece o código (o mesmo papel dos créditos do histórico).
+    feita: cod => feitas.has(cod),
+    async alternar(cod, cr) {
+      await pronto;
+      if (feitas.has(cod)) feitas.delete(cod);
+      else { feitas.add(cod); if (indice && indice.creditos[cod] == null && Number(cr) > 0 && Number(cr) <= 30) extras[cod] = Number(cr); }
+      gravar();
+      return feitas.has(cod);
     },
     // Troca de pessoa: começa do zero até o documento dela chegar.
     reiniciar() { feitas = new Set(); extras = {}; cur = null; sel = null; idDesejado = null; },

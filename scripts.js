@@ -958,7 +958,9 @@ function juntas(ps){
 
 // ---------- Abas ----------
 // v4.5: aba 4, Matérias. Carrega os dados só na primeira vez que abre.
-const materias=criarMaterias({caixa});
+// v4.5: a ficha marca disciplinas como feitas no fluxograma. As funções chamam flux só no clique,
+// depois de ele existir (é criado mais abaixo), por isso ficam embrulhadas em funções.
+const materias=criarMaterias({caixa,status:st,fluxo:{feita:c=>flux.feita(c),alternar:(c,cr)=>flux.alternar(c,cr)}});
 function aba(n){
  [1,2,3,4].forEach(i=>{$('#t'+i).setAttribute('aria-selected',n===i);$('#v'+i).hidden=n!==i});
  if(n===2)renderComparar();
@@ -1100,7 +1102,10 @@ function escutarAluno(){
 const flux=criarFluxograma({
  versao:'4.5',
  // v4.3: nome das disciplinas de fora do currículo (quadro de livre escolha), pelo catálogo do SIGA.
- nomeDe:c=>{const d=catalogo.find(d=>d.cod===c);return d?d.nome:''},
+ // v4.5: se não estiver no catálogo do período, tenta o da aba Matérias (quando já foi aberta).
+ nomeDe:c=>{const d=catalogo.find(d=>d.cod===c);return d?d.nome:materias.nome(c)},
+ // Botão "Procurar disciplinas" do quadro de livre escolha: abre a aba Matérias.
+ procurar:()=>aba(4),
  curso:()=>mine.curso||$('#curso').value,
  salvo:()=>alunoDoc,
  status:st,
