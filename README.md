@@ -177,6 +177,7 @@ Da mais nova para a mais antiga.
 - Matéria em prévia na grade, ainda não salva: Enter salva e Esc descarta, de qualquer lugar da Minha grade.
 - Ao escolher uma matéria sem turma no SIGA, aparece um aviso em vermelho, e o horário vem como domingo, das 7h às 9h, para ninguém achar que a matéria tem aula nesse horário. Troque pelo horário real antes de salvar.
 - Janelas de novidades mais largas, mais fáceis de ler no computador.
+- No fluxograma, os currículos em desativação no SIGA aparecem marcados e no fim da lista, e o site prefere o currículo ativo do seu curso.
 - A busca de matérias da Minha grade agora acha qualquer disciplina da UFRJ, e não só as das engenharias. Isso ajuda a montar a livre escolha. As de fora das engenharias não têm horário no site: preencha o horário real.
 
 #### Mudanças
@@ -188,6 +189,9 @@ Da mais nova para a mais antiga.
 - Seletores da aba Fluxograma alinhados com o botão Importar histórico e afastados do aviso acima. Na ficha da aba Matérias, a linha da fonte ficou separada da lista de cursos
 - Todas as versões das notas marcadas como alpha, da v1.0 em diante
 - Busca da Minha grade com as 10.870 disciplinas da UFRJ: além do `catalogo.json` das engenharias, usa `materias/ufrj-busca.json` (código e nome, 125 KB compactado), gerado por `tools/preparar_materias.py` e baixado no primeiro foco do campo. As do catálogo vêm primeiro, e as de fora entram sem horário. Os créditos saem do índice dos fluxogramas
+- Situação de cada currículo no SIGA (`situacao` do `_indice.json`): 20 dos 254 estão em desativação. No seletor eles ficam no fim de cada unidade, num grupo "Em desativação no SIGA", e o currículo aberto mostra um aviso. Os ativos não recebem marca, porque "Ativo" no SIGA não garante que o curso recebe ingressantes
+- Currículo padrão prefere o ativo. Quando o curso não tem currículo próprio ativo e tem mais de uma habilitação (Comunicação Social), o site não escolhe sozinho: abre na unidade do curso para a pessoa escolher
+- Lista de cursos da Minha grade sem os cursos que não têm nenhuma disciplina no SIGA ("Bacharelado em Letras" e "Letras"): 147 cursos
 - Na lista da busca, as matérias sem turma não repetem mais "Sem turma publicada" em duas linhas
 
 ### v4.5 alpha

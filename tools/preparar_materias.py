@@ -117,9 +117,12 @@ for prefixo, ementas in grupos.items():
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cursos_ufrj import e_enfase, nome_base
 nome_unidade = {u["id"]: u["nome"] for u in dados["unidades"]}
+# v4.6: curso sem nenhuma disciplina no SIGA também sai. São páginas de ciclo básico vazias
+# ("Bacharelado em Letras" e "Letras"): quem faz Letras está numa habilitação, como Português-Inglês.
+com_disciplina = {c for d in dados["disciplinas"] for c in d.get("cursos", [])}
 base = {}
 for c in dados["cursos"]:
-    if e_enfase(c["nome"]):
+    if e_enfase(c["nome"]) or c["id"] not in com_disciplina:
         continue
     n = nome_base(c["nome"])
     lista = base.setdefault(nome_unidade[c["unidade"]], [])

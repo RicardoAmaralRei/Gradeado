@@ -100,8 +100,6 @@ export const CURSOS = {
   "Fisioterapia"
  ],
  "Faculdade de Letras": [
-  "Bacharelado em Letras",
-  "Letras",
   "Letras - Libras",
   "Letras - Libras (Bacharelado)",
   "Letras: Português-Alemão",

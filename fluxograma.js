@@ -87,17 +87,30 @@ export function criarFluxograma(ctx) {
   // Nome na lista: os sufixos do SIGA viram texto por extenso.
   const nomeExib = n => n.replace(/ - EAD \(demais polos\)$/, ' (a distância, demais polos)').replace(/ - EAD \((.+)\)$/, ' (a distância: $1)').replace(/ - EAD\b/, ' (a distância)')
     .replace(/ - M\b/, ' (Macaé)').replace(/ - X\b/, ' (Xerém)');
-  const rotulo = c => nomeExib(c.nome) + ' · currículo ' + String(c.versao).split(' ')[0];
+  // v4.6: currículo em desativação no SIGA leva a marca no nome. Só esse estado é destacado:
+  // "Ativo" não garante que o curso recebe ingressantes, então o site não diz nada sobre os ativos.
+  const desativ = c => /desativa/i.test(c.situacao || '');
+  const rotulo = c => nomeExib(c.nome) + ' · currículo ' + String(c.versao).split(' ')[0] + (desativ(c) ? ' · em desativação' : '');
   // v4.5: currículo que abre para quem ainda não escolheu um, pelo curso da Minha grade. Substitui a
   // tabela fixa das engenharias. Entre os currículos do curso, vale nesta ordem: o do próprio curso
   // (e não de uma ênfase), o turno integral e a versão mais recente (Macaé tem a de 2011 e a de 2024).
-  function idPadrao() {
+  // v4.6: antes de tudo, o que não está em desativação no SIGA (Comunicação Social tem o ciclo básico
+  // em desativação e as habilitações ativas).
+  function candidatos() {
     const nome = ctx.curso();
     const turno = c => /\((Manhã|Tarde|Noite)/.test(c.nome);
-    const c = indice.curriculos.filter(x => nome && x.curso === nome)
-      .sort((a, b) => (b.base || 0) - (a.base || 0) || turno(a) - turno(b) || String(b.versao).localeCompare(String(a.versao)))[0];
-    return c ? c.id : null;
+    return indice.curriculos.filter(x => nome && x.curso === nome)
+      .sort((a, b) => desativ(a) - desativ(b) || (b.base || 0) - (a.base || 0) || turno(a) - turno(b) || String(b.versao).localeCompare(String(a.versao)));
   }
+  function idPadrao() {
+    const l = candidatos(), c = l[0];
+    // Sem o currículo do próprio curso ativo e com mais de uma habilitação ativa (Comunicação Social:
+    // Produção Editorial, Publicidade, Radialismo), qualquer escolha seria um chute. Nesse caso o site
+    // não abre nenhum e deixa a lista na unidade do curso, para a pessoa escolher a habilitação.
+    if (!c || (!c.base && l.filter(x => !x.base && !desativ(x)).length > 1)) return null;
+    return c.id;
+  }
+
 
   // ---------- Requisitos e estados ----------
   const noCur = cod => !!(cur && cur.porCod[cod]);
@@ -370,16 +383,21 @@ export function criarFluxograma(ctx) {
   // o mesmo até a pessoa escolher outro.
   const uniDe = c => c.unidade || 'Outros';
   function seletores() {
-    if (uniSel === null) uniSel = cur ? uniDe(indice.curriculos.find(c => c.id === cur.id) || cur) : '';
+    // Sem currículo aberto, a unidade do curso da Minha grade (quando o site não escolheu por ela).
+    if (uniSel === null) { const c = cur ? indice.curriculos.find(x => x.id === cur.id) || cur : candidatos()[0]; uniSel = c ? uniDe(c) : ''; }
     const porUni = {};
     for (const c of indice.curriculos) (porUni[uniDe(c)] = porUni[uniDe(c)] || []).push(c);
     const unis = Object.keys(porUni).sort((a, b) => a.localeCompare(b, 'pt'));
     if (uniSel && !porUni[uniSel]) uniSel = '';
     $('#funi').innerHTML = '<option value="">Todas as unidades</option>' + unis.map(u => `<option value="${esc(u)}"${u === uniSel ? ' selected' : ''}>${esc(u)}</option>`).join('');
-    const ordem = l => l.slice().sort((a, b) => rotulo(a).localeCompare(rotulo(b), 'pt'));
-    const opc = c => `<option value="${esc(c.id)}"${cur && c.id === cur.id ? ' selected' : ''}>${esc(rotulo(c))}</option>`;
-    const lista = uniSel ? ordem(porUni[uniSel]).map(opc).join('')
-      : unis.map(u => `<optgroup label="${esc(u)}">${ordem(porUni[u]).map(opc).join('')}</optgroup>`).join('');
+    // Em cada unidade, os em desativação vão para o fim. Com uma unidade escolhida eles ficam num grupo
+    // próprio; com todas, os grupos já são as unidades, e a marca no nome basta.
+    const ordem = l => l.slice().sort((a, b) => desativ(a) - desativ(b) || rotulo(a).localeCompare(rotulo(b), 'pt'));
+    const opc = (c, semMarca) => `<option value="${esc(c.id)}"${cur && c.id === cur.id ? ' selected' : ''}>${esc(semMarca ? rotulo(c).replace(/ · em desativação$/, '') : rotulo(c))}</option>`;
+    const daUni = l => { const o = ordem(l), at = o.filter(c => !desativ(c)), de = o.filter(desativ);
+      return at.map(c => opc(c)).join('') + (de.length ? `<optgroup label="Em desativação no SIGA">${de.map(c => opc(c, true)).join('')}</optgroup>` : ''); };
+    const lista = uniSel ? daUni(porUni[uniSel])
+      : unis.map(u => `<optgroup label="${esc(u)}">${ordem(porUni[u]).map(c => opc(c)).join('')}</optgroup>`).join('');
     $('#fcur').innerHTML = '<option value="">Escolha o curso</option>' + lista;
   }
 
@@ -411,6 +429,7 @@ export function criarFluxograma(ctx) {
     const secao = (titulo, extra, L, horas, desc) => `<h3 class="fsec">${titulo}${extra ? ' <small>' + extra + '</small>' : ''}</h3>${desc ? '<p class="mut fdesc">' + desc + '</p>' : ''}<div class="fscroll">${desenharSecao(L, horas)}</div>`;
     // Aviso do currículo (ciclo básico, internato da Medicina), vindo do gerador.
     let h = cur.aviso ? `<p class="faviso">${esc(cur.aviso)}</p>` : '';
+    if (desativ(cur)) h += '<p class="faviso">Este currículo está em desativação no SIGA. Ele continua valendo para quem já está nele.</p>';
     h += secao('Disciplinas obrigatórias', '', layoutObrig(), false);
     const cond = cur.opt.filter(o => o.tipo === 'c');
     if (cond.length) h += secao('Optativas de escolha condicionada', `${p.cat.c.conta}/${p.cat.c.exige} créditos`, layoutOpt(cond), false, 'À esquerda, as disciplinas exigidas por elas.');

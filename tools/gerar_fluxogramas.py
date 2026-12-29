@@ -193,6 +193,11 @@ def ler_curriculo(d, item, meta):
         cur["ref_grupos"] = ref
     if eqc:
         cur["eqc"] = eqc
+    # Situação no SIGA ("Ativo" ou "Em desativação"), como está na página. "Ativo" não garante que o
+    # curso recebe ingressantes (a Licenciatura em Psicologia consta como ativa, mas foi extinta),
+    # então o site só destaca "Em desativação" e nunca promete vaga.
+    if item.get("situacao"):
+        cur["situacao"] = item["situacao"]
     aviso = AVISO_NUCLEO if cur["codigo"] in NUCLEO_COMUM else AVISO_MEDICINA if cur["codigo"] in MEDICINA else ""
     if aviso:
         cur["aviso"] = aviso
@@ -281,7 +286,7 @@ def gerar(pasta, catalogo, saida):
         if x.get("cr") is not None:
             creditos[x["cod"]] = x["cr"]
 
-    campos = ("id", "codigo", "nome", "versao", "unidade", "curso", "base")
+    campos = ("id", "codigo", "nome", "versao", "unidade", "curso", "base", "situacao")
     lista = sorted(({k: c[k] for k in campos if c.get(k)} for c in curriculos), key=lambda c: c["nome"])
     idx = {"meta": {"extraido_em": indice.get("extraido_em"), "fonte": "SIGA UFRJ (repositório público)"},
            "curriculos": lista, "creditos": dict(sorted(creditos.items()))}
