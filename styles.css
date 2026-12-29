@@ -174,6 +174,10 @@ main{padding:0 max(4vw,14px) 48px}
 .fsec{font-size:20px;margin:26px 0 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .fsec small{font-size:14px;font-weight:600;color:var(--acc)}
 .fdesc{font-size:13px;margin:-4px 0 8px}
+/* v4.5: botão do quadro de livre escolha, aviso do currículo e botão da ficha da aba Matérias */
+.fsec .fproc{font-size:13px;padding:4px 10px;margin-left:auto}
+.faviso{border-left:3px solid var(--acc);background:rgba(77,140,245,.08);padding:8px 12px;border-radius:6px;font-size:14px;margin:8px 0 0}
+#mficha .btn.ok{border-color:#3fbf86;color:#3fbf86}
 /* Coluna de requisitos das seções de optativas: contorno azul, como no fluxograma do DEL. */
 .fc.fonte{border-color:#5b8def;box-shadow:inset 0 0 0 1px #5b8def}
 .fc.fonte.feita{border-color:#58d1a0}
@@ -352,3 +356,62 @@ body.em-hub .topo{display:none}
 #fdet p.ok{color:#58d1a0;font-weight:600;margin:6px 0}
 /* v4.4: respiro entre a lista de novidades e o aviso abaixo dela */
 .novs+.dica{margin-top:14px}
+/* ---------- v4.5: aba Matérias ---------- */
+.mtopo{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr);gap:12px;align-items:end;margin-bottom:8px}
+.msel{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mut)}
+.msel select,.msel input{width:100%}
+.mcorpo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.mlista{list-style:none;margin:0;padding:0;max-height:70vh;overflow:auto;border:1px solid var(--ln);border-radius:10px}
+.mlista li+li{border-top:1px solid var(--ln)}
+.mlista button{display:flex;gap:10px;align-items:baseline;width:100%;padding:10px 12px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mlista button:hover{background:rgba(77,140,245,.08)}
+.mlista button[aria-pressed=true]{background:rgba(77,140,245,.18);box-shadow:inset 3px 0 0 var(--acc)}
+.mlista b{flex:0 0 4.6em;font-variant-numeric:tabular-nums}
+.mlista span{flex:1}
+.mlista small{color:var(--mut);white-space:nowrap}
+.mficha{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.mficha h2{margin:0 0 10px;font-size:20px;padding-right:70px}.mficha h2 span{color:var(--acc)}
+.mficha h3{font-size:15px;margin:16px 0 6px}
+.mficha dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
+.mficha dt{color:var(--mut)}.mficha dd{margin:0}
+.mficha #mementa{line-height:1.55;margin:0}
+.mcursos{margin:0;padding-left:20px}.mcursos li{margin:2px 0}
+.mfechar{float:right;margin-left:10px}
+@media (max-width:800px){.mtopo{grid-template-columns:1fr 1fr}.mbusca{grid-column:1/-1}.mcorpo{grid-template-columns:1fr}.mlista{max-height:50vh}.mficha{position:static;max-height:none}}
+.msel input[type=search]{margin-top:0;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;color:var(--ink);font-size:16px;min-height:44px}
+.msel select{margin-top:0}
+/* v4.5: com a quarta aba, no celular as abas rolam de lado em vez de cortar a última */
+@media (max-width:600px){.tabs{overflow-x:auto;max-width:100%;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{padding:10px 12px;white-space:nowrap;flex:0 0 auto}}
+/* v4.5: curso em três níveis na Minha grade. Instituição e unidade lado a lado, curso embaixo. */
+.cursosel{border:0;margin:0 0 12px;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:0 10px;min-width:0}
+.cursosel legend{font-size:14px;color:var(--ink);font-weight:600;padding:0;margin-bottom:6px}
+.cursosel label{margin-bottom:8px}.cursosel .ccur{grid-column:1/-1;margin-bottom:0}
+/* ---------- v4.5: sugestões de matérias ---------- */
+.sugp{margin-top:16px}
+.sgl{list-style:none;margin:8px 0;padding:0}
+.sgl li{padding:10px 0;border-top:1px solid var(--ln)}
+.sgl li>small{display:block;color:var(--mut);margin-top:2px}
+.sgl .sgco{color:#e8b04a}
+.sgcab b{color:var(--acc)}
+.sgts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sgt{min-height:36px;padding:6px 10px;font-size:13px}
+.dica.aviso{color:#e8b04a}
+.sgl .crm{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
+#sgmais{margin-bottom:8px}
+/* ---------- v4.5: siglário ---------- */
+.mlinha{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 10px}.mlinha p{margin:0}
+.tagind{font-size:12px;color:#e8b04a;border:1px solid rgba(232,176,74,.5);border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+#sigq{width:100%;margin:6px 0 10px}
+.sigw{max-height:50vh;overflow:auto;border:1px solid var(--ln);border-radius:8px}
+.sigt{width:100%;border-collapse:collapse;font-size:14px}
+.sigt th{position:sticky;top:0;background:var(--pn,#1b1f26);text-align:left;padding:8px;border-bottom:1px solid var(--ln)}
+.sigt td{padding:7px 8px;border-top:1px solid var(--ln);vertical-align:top}
+.sigt td:last-child,.sigt th:last-child{text-align:right}
+.sigf{padding-left:18px;font-size:13px}.sigf li{margin:4px 0}
+/* A janela padrão é estreita para a tabela do siglário: com ela, a janela alarga. */
+#dlg:has(.sigw){width:min(860px,94vw);max-width:none}
+#sigq{padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0f1216;color:var(--ink);font-size:16px;min-height:44px;box-sizing:border-box}
+.sigw{margin-bottom:12px}
+@media (max-width:600px){.sigt th:nth-child(3),.sigt td:nth-child(3){display:none}}
+/* v4.5: nome do SIGA ou nome provável, logo abaixo do título da ficha */
+.mnome{margin:-4px 0 12px;color:var(--mut);font-size:14px}

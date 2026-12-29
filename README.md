@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-1e56b8?style=for-the-badge" alt="Site no ar"></a>
   <img src="https://img.shields.io/badge/status-alpha%2C%20em%20desenvolvimento-f3c74d?style=for-the-badge" alt="Status: alpha, em desenvolvimento">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-4.4%20alpha-0f2f6b?style=for-the-badge" alt="Versão 4.4 alpha">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-4.5%20alpha-0f2f6b?style=for-the-badge" alt="Versão 4.5 alpha">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -168,6 +168,47 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 ## Notas de versão
 
 Da mais nova para a mais antiga.
+
+### v4.5 alpha
+
+#### Para o usuário
+
+- Nova aba Matérias: pesquise qualquer disciplina de graduação da UFRJ (mais de 10 mil, de 42 unidades) e veja créditos, carga horária, ementa e os cursos que a usam.
+- Siglário na aba Matérias: o que significam as três letras do código (EEL, MAC, IQG...), e o departamento de cada disciplina na ficha, quando houver fonte.
+- Nomes por extenso: quando há documento oficial, a ficha mostra o nome completo da disciplina. Nos demais casos aparece um "nome provável", que pode conter erro, e a busca acha os dois.
+- No fluxograma, a barra de obrigatórias agora mostra também quantas matérias você já fez.
+- Na Minha grade, o curso agora é escolhido por instituição, unidade e curso, com todos os cursos de graduação da UFRJ.
+- Novo painel de sugestões na Minha grade: mostra as disciplinas que você já pode cursar, que têm turma no período e que cabem na sua grade. Passe o mouse num horário para ver na grade e clique para adicionar.
+- Clique numa aula da grade e aperte Delete ou Backspace para apagar aquele horário. Se for o único horário da matéria, ela sai da grade.
+- O fluxograma agora tem todos os cursos de graduação da UFRJ, e não só as engenharias. A lista de currículos é separada por unidade, e o site já abre o currículo do curso que você escolheu na Minha grade.
+- Disciplinas feitas com código antigo ou equivalente agora contam no fluxograma, pelos quadros de equivalência de cada currículo.
+- Na ficha da aba Matérias, o botão "Marcar como feita no fluxograma" conta a disciplina no seu progresso, por exemplo como livre escolha. No fluxograma, o botão "Procurar disciplinas" leva à aba Matérias.
+- Em cursos com vários grupos de escolha restrita (Música, Filosofia, ênfases da Civil), cada grupo mostra uma referência de quantos créditos cursar dele.
+
+#### Mudanças
+
+- Aba Matérias com busca por nome ou código e filtros por instituição, unidade e curso
+- Dados de toda a graduação da UFRJ (42 unidades, 254 cursos, 10.870 disciplinas) coletados das páginas públicas do SIGA por `tools/coleta_siga.py` e preparados por `tools/preparar_materias.py` em `materias/`
+- Ementas divididas por prefixo do código (`materias/ufrj-ementas/MAC.json` etc.): cada ficha baixa só o grupo dela
+- Nomes de unidade corrigidos (acentos, sufixos de centro e cursos de várias unidades)
+- Siglário (`materias/ufrj-siglario.json`), levantado em documentos públicos da UFRJ: departamento por prefixo, com status de prova e fontes. Prefixos não confirmados não aparecem, e as disciplinas citadas numa fonte ficam com o departamento dela
+- Nomes por extenso (`nome_completo`): os 193 oficiais (de documentos da UFRJ) e os 305 revisados à mão (Politécnica) viram o nome principal. Os 2.396 deduzidos aparecem só na ficha, como "nome provável". A busca usa o nome do SIGA e o completo
+- Barra de obrigatórias com a contagem de matérias ao lado dos créditos
+- No celular, as abas rolam de lado em vez de cortar a última
+- Corrigido: a aba Matérias continuava aberta embaixo da lista de grupos ao voltar para Meus grupos
+- Seleção de curso da Minha grade em três níveis (instituição, unidade, curso), com o nome do curso ainda como valor salvo
+- Lista de cursos da Minha grade unificada com a do SIGA: 149 cursos de 42 unidades, sem ênfases, habilitações e núcleos comuns, gerada em `materias/ufrj-cursos.js` por `tools/preparar_materias.py`
+- Painel de sugestões: cruza o fluxograma (disciplinas liberadas), o catálogo de turmas e a grade, descarta choques e o que passa do limite de créditos, e ordena por período e pelo que cada disciplina libera
+- Delete ou Backspace apaga a aula selecionada na grade (a matéria sai junto quando era a última aula, exceto o estágio), com Ctrl+Z
+- Fluxogramas de toda a graduação: 272 currículos, coletados por `tools/coleta_siga.py --fluxogramas` em 28/12/2026 e gerados por `tools/gerar_fluxogramas.py`. Os 37 ids antigos continuam iguais, então o progresso salvo não se perde
+- Fora da lista: os 4 currículos sem nenhuma disciplina no SIGA. Os cursos a distância, que o SIGA repete por polo (56 arquivos), viraram um currículo por conteúdo
+- Livre escolha: saíram as 115 entradas que os arquivos antigos traziam em 11 currículos, porque não estão nas páginas públicas do SIGA e não tinham origem conhecida. Os créditos de livre escolha agora vêm do catálogo da aba Matérias, que usa a versão mais recente de cada disciplina
+- Equivalências dos quadros do currículo ("Equações de Equivalência" e "Equivalências por Código Anterior") entram na conta de feitas. Também passam a valer as equivalências com soma do lado esquerdo (ex.: `IQA470 + IQA471 = IQA115`)
+- Seletor de currículo agrupado por unidade. O currículo padrão sai do curso da Minha grade (`tools/cursos_ufrj.py`, as mesmas regras da lista de cursos), no lugar da tabela fixa das engenharias
+- Períodos sem obrigatória aparecem como coluna vazia, para a numeração não pular
+- Aviso nos currículos de ciclo básico (o total é o do ciclo) e na Medicina (o internato é feito em rodízio)
+- Referência de créditos por grupo de escolha restrita, somada das linhas de atividades optativas da grade do SIGA. Só informa e não bloqueia nada, porque o SIGA exige apenas o total
+- Nomes de grupo sem os dois-pontos que o SIGA usa em 17 currículos ("Grupo : HUMANAS" virou "Grupo HUMANAS")
 
 ### v4.4 alpha
 
