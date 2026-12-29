@@ -169,7 +169,7 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 
 Da mais nova para a mais antiga.
 
-### v4.6 alpha (em teste)
+### v4.6 alpha
 
 #### Para o usuário
 
