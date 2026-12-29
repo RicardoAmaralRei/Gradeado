@@ -115,6 +115,9 @@ main{padding:0 max(4vw,14px) 48px}
 /* ---------- Aba Fluxograma ---------- */
 .ftopo{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:6px}
 .fsel{flex:1 1 320px;max-width:560px;margin:0}
+/* v4.5: instituição, unidade e curso na aba Fluxograma, como na aba Matérias */
+.fsels{flex:1 1 640px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:800px){.fsels{grid-template-columns:1fr}}
 .fup{display:inline-flex;align-items:center;cursor:pointer;margin:0}
 .fpriv{font-size:13px;margin:4px 0 14px}
 #fimp{margin-bottom:14px}#fimp p{margin:0 0 8px}

@@ -39,6 +39,7 @@ export function criarFluxograma(ctx) {
   let sel = null;          // código selecionado (destaca as setas dele em todas as seções)
   let importado = null;    // leitura do PDF aguardando confirmação
   let idDesejado = null;   // currículo salvo no banco, aplicado quando a aba abrir
+  let uniSel = null;       // unidade escolhida no seletor (null: a do currículo em uso; '': todas)
 
   // ---------- Carregamento ----------
   const v = '?v=' + ctx.versao;
@@ -78,6 +79,8 @@ export function criarFluxograma(ctx) {
   }
   async function usar(id) {
     try { cur = await carregar(id); } catch (e) { cur = null; erro = String(e.message || e); }
+    // Currículo novo (escolhido, salvo ou o padrão do curso): a unidade do seletor passa a ser a dele.
+    if (cur) uniSel = null;
     sel = null;
     render();
   }
@@ -360,16 +363,31 @@ export function criarFluxograma(ctx) {
     return tit + `<p class="mut fdesc">${como} Desmarcar uma tira a disciplina da contagem.</p><div class="fscroll">` + desenharSecao(layoutOpt(itens), false) + '</div>';
   }
 
+  // ---------- Seletores: instituição, unidade e curso ----------
+  // v4.5: como na aba Matérias. Uma lista única com os 272 currículos ficava comprida demais.
+  // A unidade começa na do currículo em uso. Com "Todas as unidades", a lista de cursos volta a ser
+  // a completa, agrupada por unidade. Trocar a unidade só filtra a lista: o currículo aberto continua
+  // o mesmo até a pessoa escolher outro.
+  const uniDe = c => c.unidade || 'Outros';
+  function seletores() {
+    if (uniSel === null) uniSel = cur ? uniDe(indice.curriculos.find(c => c.id === cur.id) || cur) : '';
+    const porUni = {};
+    for (const c of indice.curriculos) (porUni[uniDe(c)] = porUni[uniDe(c)] || []).push(c);
+    const unis = Object.keys(porUni).sort((a, b) => a.localeCompare(b, 'pt'));
+    if (uniSel && !porUni[uniSel]) uniSel = '';
+    $('#funi').innerHTML = '<option value="">Todas as unidades</option>' + unis.map(u => `<option value="${esc(u)}"${u === uniSel ? ' selected' : ''}>${esc(u)}</option>`).join('');
+    const ordem = l => l.slice().sort((a, b) => rotulo(a).localeCompare(rotulo(b), 'pt'));
+    const opc = c => `<option value="${esc(c.id)}"${cur && c.id === cur.id ? ' selected' : ''}>${esc(rotulo(c))}</option>`;
+    const lista = uniSel ? ordem(porUni[uniSel]).map(opc).join('')
+      : unis.map(u => `<optgroup label="${esc(u)}">${ordem(porUni[u]).map(opc).join('')}</optgroup>`).join('');
+    $('#fcur').innerHTML = '<option value="">Escolha o curso</option>' + lista;
+  }
+
   // ---------- Página ----------
   function render() {
     const el = $('#flx');
     if (!indice) { el.innerHTML = `<p class="mut">${erro ? 'Fluxogramas não carregaram: ' + esc(erro) : 'Carregando fluxogramas...'}</p>`; return; }
-    // v4.5: lista agrupada por unidade, como o seletor de curso da Minha grade (são 272 currículos).
-    const porUni = {};
-    for (const c of indice.curriculos) (porUni[c.unidade || 'Outros'] = porUni[c.unidade || 'Outros'] || []).push(c);
-    const opc = c => `<option value="${esc(c.id)}"${cur && c.id === cur.id ? ' selected' : ''}>${esc(rotulo(c))}</option>`;
-    $('#fcur').innerHTML = '<option value="">Escolha o seu currículo</option>' + Object.keys(porUni).sort((a, b) => a.localeCompare(b, 'pt'))
-      .map(u => `<optgroup label="${esc(u)}">${porUni[u].sort((a, b) => rotulo(a).localeCompare(rotulo(b), 'pt')).map(opc).join('')}</optgroup>`).join('');
+    seletores();
     if (!cur) {
       el.innerHTML = `<p class="mut">${erro ? esc(erro) + '. ' : ''}Escolha o seu currículo na lista acima, ou importe o histórico em PDF para o site descobrir sozinho.</p>`;
       $('#fprog').innerHTML = ''; $('#ftab').innerHTML = ''; $('#fdet').hidden = true; return;
@@ -522,6 +540,7 @@ export function criarFluxograma(ctx) {
     render();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel && !$('#v3').hidden) { sel = null; render(); } });
+  $('#funi').addEventListener('change', () => { uniSel = $('#funi').value; seletores(); });
   $('#fcur').addEventListener('change', async () => { await usar($('#fcur').value); idDesejado = cur ? cur.id : null; gravar(); });
 
   function gravar() {
@@ -599,7 +618,7 @@ export function criarFluxograma(ctx) {
     if (!x) return;
     if (x === 'ok' && importado) {
       const imp = importado;
-      if (imp.curso) { cur = await carregar(imp.curso.id); idDesejado = cur.id; }
+      if (imp.curso) { cur = await carregar(imp.curso.id); idDesejado = cur.id; uniSel = null; }
       imp.aprov.forEach(c => { feitas.add(c); if (indice.creditos[c] == null && imp.cred[c]) extras[c] = imp.cred[c]; });
       gravar(); sel = null; render();
       ctx.status('Histórico importado: ' + imp.aprov.size + ' disciplinas aprovadas.');
@@ -652,7 +671,7 @@ export function criarFluxograma(ctx) {
       return feitas.has(cod);
     },
     // Troca de pessoa: começa do zero até o documento dela chegar.
-    reiniciar() { feitas = new Set(); extras = {}; cur = null; sel = null; idDesejado = null; },
+    reiniciar() { feitas = new Set(); extras = {}; cur = null; sel = null; idDesejado = null; uniSel = null; },
     async mostrar() {
       await pronto;
       if (indice) {
