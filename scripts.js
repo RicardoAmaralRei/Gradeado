@@ -5,9 +5,9 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,collection,doc,setDoc,getDoc,getDocs,addDoc,serverTimestamp,writeBatch,onSnapshot}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-import{criarFluxograma}from'./fluxograma.js?v=4.6';
-import{criarMaterias}from'./materias.js?v=4.6';
-import{CURSOS as CURSOS_UFRJ}from'./materias/ufrj-cursos.js?v=4.6';
+import{criarFluxograma}from'./fluxograma.js?v=4.7';
+import{criarMaterias}from'./materias.js?v=4.7';
+import{CURSOS as CURSOS_UFRJ}from'./materias/ufrj-cursos.js?v=4.7';
 
 // ---------- Configuração do Firebase ----------
 // Dois projetos: o oficial (grade-comum, exibido como "Gradeado") e o de teste (gradeado-teste).
@@ -70,6 +70,23 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 // v4.5: todos os cursos de graduação da UFRJ, sem ênfases, gerados do SIGA por preparar_materias.py.
 const INSTITUICOES=[{id:'ufrj',nome:'UFRJ',unidades:{...CURSOS_UFRJ,'Outros':['Outro curso']}}];
 const instAtual=()=>INSTITUICOES.find(i=>i.id===$('#cinst').value)||INSTITUICOES[0];
+// v4.7: "Sem instituição", para quem não é da UFRJ e usa o site só para montar a grade e comparar.
+// Fica guardado no próprio campo curso, com este texto. Assim as regras do banco, que só aceitam
+// nome e curso no perfil, não mudam, e quem está num grupo aparece como "Sem instituição" no
+// filtro do Comparar. Quando o perfil passar a guardar a instituição (segunda instituição no site),
+// este valor vira inst vazia.
+// Com ela, tudo o que depende dos dados da UFRJ some: a busca no catálogo do SIGA, os créditos
+// achados pelo nome, o painel de sugestões e as abas Fluxograma e Matérias.
+const SEM_INST='Sem instituição';
+const semInst=()=>mine.curso===SEM_INST;
+function aplicarInst(){
+ const s=semInst();
+ $('#cinst').value=s?'nenhuma':'ufrj';
+ document.querySelector('.cursosel').classList.toggle('sem',s);   // instituição na largura toda
+ document.querySelector('.cursosel .cuni').hidden=s;document.querySelector('.cursosel .ccur').hidden=s;$('#csem').hidden=!s;
+ $('#t3').hidden=s;$('#t4').hidden=s;document.querySelector('.sugp').hidden=s;
+ if(s&&(!$('#v3').hidden||!$('#v4').hidden))aba(1);
+}
 const unidadeDe=c=>Object.keys(instAtual().unidades).find(u=>instAtual().unidades[u].includes(c))||'';
 // Lista de cursos: só os da unidade escolhida, ou todos agrupados por unidade quando nenhuma está.
 // Um curso salvo que não está mais na lista entra como opção, para não sumir do perfil.
@@ -86,12 +103,16 @@ function montarCursos(valor){
  $('#curso').value=visivel?valor:'?';
 }
 // Mostra um curso salvo: escolhe a unidade dele e monta a lista. Usada em vez de $('#curso').value=.
-function mostrarCurso(c){$('#cuni').value=unidadeDe(c);montarCursos(c)}
-$('#cinst').innerHTML=INSTITUICOES.map(i=>`<option value="${esc(i.id)}">${esc(i.nome)}</option>`).join('');
+function mostrarCurso(c){$('#cuni').value=unidadeDe(c);montarCursos(c);aplicarInst()}
+$('#cinst').innerHTML=INSTITUICOES.map(i=>`<option value="${esc(i.id)}">${esc(i.nome)}</option>`).join('')+`<option value="nenhuma">${SEM_INST}</option>`;
 $('#cuni').innerHTML='<option value="">Todas as unidades</option>'+Object.keys(INSTITUICOES[0].unidades).map(u=>`<option>${esc(u)}</option>`).join('');
 // Trocar a unidade só filtra a lista. O curso salvo só muda quando a pessoa escolhe outro curso.
 $('#cuni').onchange=()=>montarCursos(mine.curso);
-$('#cinst').onchange=()=>{$('#cuni').innerHTML='<option value="">Todas as unidades</option>'+Object.keys(instAtual().unidades).map(u=>`<option>${esc(u)}</option>`).join('');montarCursos(mine.curso)};
+$('#cinst').onchange=()=>{
+ // Escolher "Sem instituição" grava na hora. Voltar para a UFRJ começa sem curso ("Não informar").
+ if($('#cinst').value==='nenhuma'){mine.curso=SEM_INST;salvar();aplicarInst();return}
+ if(semInst()){mine.curso='';salvar()}
+ $('#cuni').innerHTML='<option value="">Todas as unidades</option>'+Object.keys(instAtual().unidades).map(u=>`<option>${esc(u)}</option>`).join('');montarCursos(mine.curso);aplicarInst()};
 montarCursos('');
 let filtroCurso='';  // '' = todos, '-' = sem curso informado, ou o nome do curso
 
@@ -285,7 +306,7 @@ function abrirForm(m){
 // só sem as sugestões do catálogo.
 let catalogo=[],catErro='';
 const okHora=t=>/^\d\d:\d\d$/.test(t);
-fetch('catalogo.json?v=4.6').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
+fetch('catalogo.json?v=4.7').then(r=>{if(!r.ok)throw new Error('arquivo não encontrado ('+r.status+')');return r.json()}).then(j=>{
  if(!j||!Array.isArray(j.disciplinas))throw new Error('arquivo sem a lista "disciplinas"');
  catalogo=j.disciplinas.map(d=>({
   cod:String(d.cod||''),nome:String(d.nome||''),
@@ -325,7 +346,8 @@ const ordenar=l=>l.slice().sort((a,b)=>a.dia-b.dia||toMin(a.ini)-toMin(b.ini));
 // aviso de matéria sem turma. O texto de busca de cada uma é montado uma vez, ao carregar.
 let buscaUfrj=null,pedidoBusca=null;
 function carregarBusca(){
- if(!pedidoBusca)pedidoBusca=fetch('materias/ufrj-busca.json?v=4.6').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+ if(semInst())return null;
+ if(!pedidoBusca)pedidoBusca=fetch('materias/ufrj-busca.json?v=4.7').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
   .then(l=>{buscaUfrj=l.map(([cod,nome,outro])=>({cod,nome,txt:norm(nome+' '+(outro||'')),c:norm(cod)}));
    // Se a pessoa já está digitando, a lista é refeita com as disciplinas novas.
    if(document.activeElement===$('#fn')&&norm($('#fn').value).length>=2)mostrarSugs(true)})
@@ -350,7 +372,7 @@ function montarSugs(q){
  const amigos=[...g.values()].sort((a,b)=>b.quem.length-a.quem.length||a.nome.localeCompare(b.nome)).slice(0,5);
  // Catálogo só a partir de 2 letras, senão a lista vira as quase 1.900 disciplinas.
  const cat=[];
- if(q.length>=2)for(const d of catalogo){
+ if(q.length>=2&&!semInst())for(const d of catalogo){
   if(!bate(d.nome,d.cod))continue;
   const per=periodoDoCatalogo(d),doCurso=!!mine.curso&&d.cursos.includes(mine.curso);
   const base={tipo:'siga',nome:d.nome,cod:d.cod,per,doCurso};
@@ -358,7 +380,7 @@ function montarSugs(q){
   else cat.push({...base,turma:'',prof:'',aulas:[]});
  }
  // v4.6: o resto da UFRJ, sem repetir o que o catálogo já trouxe.
- if(q.length>=2&&buscaUfrj){
+ if(q.length>=2&&buscaUfrj&&!semInst()){
   const ja=new Set(catalogo.map(d=>d.cod));
   for(const d of buscaUfrj)if(!ja.has(d.cod)&&(d.txt.includes(q)||d.c.includes(qc)))
    cat.push({tipo:'siga',nome:d.nome,cod:d.cod,per:'',doCurso:false,fora:true,turma:'',prof:'',aulas:[]});
@@ -691,7 +713,7 @@ $('#f').onsubmit=e=>{
  if(aulas.some(a=>toMin(a.fim)<=toMin(a.ini)))return st('Há horário com fim antes do início.',1);
  // Matéria digitada à mão com o nome exato de uma do catálogo já sai com o código, para a conta de
  // créditos não depender do catálogo ter carregado quando a grade for aberta de novo.
- const nomeF=$('#fn').value.trim(),porNome=!codSel&&catalogo.find(d=>norm(d.nome)===norm(nomeF));
+ const nomeF=$('#fn').value.trim(),porNome=!codSel&&!semInst()&&catalogo.find(d=>norm(d.nome)===norm(nomeF));
  const m={id:editando||uid(),nome:nomeF,cod:codSel||(porNome?porNome.cod:''),prof:$('#fp').value.trim(),cor:corSel,aulas};
  const i=mine.materias.findIndex(x=>x.id===m.id);
  guardar();
@@ -870,13 +892,15 @@ $('#g1').addEventListener('pointerleave',()=>{mouse=null});
 const LIM_CR=32,LIM_H=52,MAX_EST=30;   // 30h: teto da Lei 11.788/2008 para ensino superior
 // Créditos por código vêm de fluxogramas/index.json (o mesmo arquivo da aba Fluxograma).
 let creditos={};
-fetch('fluxogramas/index.json?v=4.6').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
+fetch('fluxogramas/index.json?v=4.7').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.creditos)creditos=j.creditos;renderMinha()}).catch(()=>{});
 const estDe=()=>mine.materias.find(m=>m.est);
 const limiteCr=h=>Math.max(0,Math.min(LIM_CR,LIM_H-h));
 // Créditos de uma matéria: pelo código; sem código (digitada à mão), tenta o nome exato no catálogo.
 function crDe(m){
  if(m.cod&&creditos[m.cod]!=null)return+creditos[m.cod];
- const d=catalogo.find(d=>norm(d.nome)===norm(m.nome));
+ // Sem instituição, o nome não é procurado no catálogo da UFRJ: uma "Cálculo I" de outra faculdade
+ // não tem os créditos da MAC118. Os créditos são estimados pelas horas, como numa matéria à mão.
+ const d=!semInst()&&catalogo.find(d=>norm(d.nome)===norm(m.nome));
  return d&&creditos[d.cod]!=null?+creditos[d.cod]:null;
 }
 // v4.0: matéria criada pelo aluno (fora do SIGA) vale as horas semanais dela, a regra pedida pelo
@@ -1149,7 +1173,7 @@ function escutarAluno(){
   e=>st('Erro ao ler o progresso: '+(e&&e.message||e),1));
 }
 const flux=criarFluxograma({
- versao:'4.6',
+ versao:'4.7',
  // v4.3: nome das disciplinas de fora do currículo (quadro de livre escolha), pelo catálogo do SIGA.
  // v4.5: se não estiver no catálogo do período, tenta o da aba Matérias (quando já foi aberta).
  nomeDe:c=>{const d=catalogo.find(d=>d.cod===c);return d?d.nome:materias.nome(c)},

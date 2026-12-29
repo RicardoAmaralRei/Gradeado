@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://ricardoamaralrei.github.io/Gradeado/"><img src="https://img.shields.io/badge/site-no%20ar-1e56b8?style=for-the-badge" alt="Site no ar"></a>
   <img src="https://img.shields.io/badge/status-alpha%2C%20em%20desenvolvimento-f3c74d?style=for-the-badge" alt="Status: alpha, em desenvolvimento">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-4.6%20alpha-0f2f6b?style=for-the-badge" alt="Versão 4.6 alpha">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-4.7%20alpha-0f2f6b?style=for-the-badge" alt="Versão 4.7 alpha">
   <img src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sem%20build-121418?style=for-the-badge" alt="HTML, CSS e JavaScript sem build">
   <img src="https://img.shields.io/badge/Firebase-Firestore-e8b04a?style=for-the-badge" alt="Firebase Firestore">
 </p>
@@ -168,6 +168,17 @@ Se a mudança criar um campo novo nas grades, atualize também o `firestore.rule
 ## Notas de versão
 
 Da mais nova para a mais antiga.
+
+### v4.7 alpha (em teste)
+
+#### Para o usuário
+
+- Não é da UFRJ? Escolha "Sem instituição" no campo Instituição da Minha grade. O site fica só com a grade e a comparação com os amigos, sem sugerir disciplinas da UFRJ.
+
+#### Mudanças
+
+- Opção "Sem instituição" no seletor de curso, guardada no campo `curso` do perfil com esse texto, para as regras do banco não mudarem. Ela esconde unidade e curso, a busca no catálogo do SIGA, o painel de sugestões e as abas Fluxograma e Matérias. A busca de matérias mostra só as dos amigos, e os créditos passam a ser estimados pelas horas, sem procurar o nome no catálogo da UFRJ
+- Voltar para a UFRJ deixa o curso em "Não informar"
 
 ### v4.6 alpha
 

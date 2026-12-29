@@ -402,6 +402,9 @@ body.em-hub .topo{display:none}
 .cursosel{border:0;margin:0 0 12px;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:0 10px;min-width:0}
 .cursosel legend{font-size:14px;color:var(--ink);font-weight:600;padding:0;margin-bottom:6px}
 .cursosel label{margin-bottom:8px}.cursosel .ccur{grid-column:1/-1;margin-bottom:0}
+/* v4.7: explicação de "Sem instituição", na largura toda do bloco do curso */
+.cursosel .csem{grid-column:1/-1;margin:0}
+.cursosel.sem label:first-of-type{grid-column:1/-1}
 /* ---------- v4.5: sugestões de matérias ---------- */
 .sugp{margin-top:16px}
 .sgl{list-style:none;margin:8px 0;padding:0}
