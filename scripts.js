@@ -318,6 +318,20 @@ let sugs=[],sugI=-1,codSel='';
 let prevSug=null;
 let prevPainel=null;   // v4.5: turma sob o mouse no painel de sugestões
 const ordenar=l=>l.slice().sort((a,b)=>a.dia-b.dia||toMin(a.ini)-toMin(b.ini));
+// ---------- Busca em toda a UFRJ (v4.6) ----------
+// O catalogo.json tem só as disciplinas das engenharias (com as turmas). As outras 9 mil da UFRJ
+// vêm de materias/ufrj-busca.json, que tem só código e nome e é baixado na primeira vez que a pessoa
+// foca o campo de nome. Elas entram na lista depois das do catálogo e sem horário, então caem no
+// aviso de matéria sem turma. O texto de busca de cada uma é montado uma vez, ao carregar.
+let buscaUfrj=null,pedidoBusca=null;
+function carregarBusca(){
+ if(!pedidoBusca)pedidoBusca=fetch('materias/ufrj-busca.json?v=4.6').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+  .then(l=>{buscaUfrj=l.map(([cod,nome,outro])=>({cod,nome,txt:norm(nome+' '+(outro||'')),c:norm(cod)}));
+   // Se a pessoa já está digitando, a lista é refeita com as disciplinas novas.
+   if(document.activeElement===$('#fn')&&norm($('#fn').value).length>=2)mostrarSugs(true)})
+  .catch(()=>{pedidoBusca=null});   // falhou: tenta de novo no próximo foco
+ return pedidoBusca;
+}
 function montarSugs(q){
  q=norm(q);const qc=q.replace(/\s/g,'');
  const bate=(nome,cod)=>!q||norm(nome).includes(q)||(cod&&norm(cod).includes(qc));
@@ -343,9 +357,16 @@ function montarSugs(q){
   if(per)for(const t of d.turmas[per])cat.push({...base,turma:t.nome,prof:t.prof,aulas:ordenar(t.aulas)});
   else cat.push({...base,turma:'',prof:'',aulas:[]});
  }
+ // v4.6: o resto da UFRJ, sem repetir o que o catálogo já trouxe.
+ if(q.length>=2&&buscaUfrj){
+  const ja=new Set(catalogo.map(d=>d.cod));
+  for(const d of buscaUfrj)if(!ja.has(d.cod)&&(d.txt.includes(q)||d.c.includes(qc)))
+   cat.push({tipo:'siga',nome:d.nome,cod:d.cod,per:'',doCurso:false,fora:true,turma:'',prof:'',aulas:[]});
+ }
  // Ordem: código que começa com o que foi digitado (EEL1 mostra EEL170 primeiro), depois as
- // disciplinas do curso escolhido no formulário, depois as que têm turma com horário.
- cat.sort((a,b)=>(norm(b.cod).startsWith(qc)-norm(a.cod).startsWith(qc))||(b.doCurso-a.doCurso)||(b.aulas.length>0)-(a.aulas.length>0)||a.cod.localeCompare(b.cod));
+ // disciplinas do curso escolhido no formulário, depois as que têm turma com horário, depois as do
+ // catálogo das engenharias e por fim as do resto da UFRJ.
+ cat.sort((a,b)=>(norm(b.cod).startsWith(qc)-norm(a.cod).startsWith(qc))||(b.doCurso-a.doCurso)||(b.aulas.length>0)-(a.aulas.length>0)||(!!a.fora-!!b.fora)||a.cod.localeCompare(b.cod));
  return amigos.concat(cat.slice(0,12-amigos.length));
 }
 // digitou: true quando veio de digitação. Ao editar uma matéria que já existe, a lista não abre
@@ -356,7 +377,7 @@ function mostrarSugs(digitou){
  const aviso=ativo&&norm($('#fn').value).length>=2&&!catalogo.length?`<li class="av">Catálogo do SIGA não carregou: ${esc(catErro||'carregando...')}. Confira se o arquivo catalogo.json está no GitHub, na mesma pasta do index.html.</li>`:'';
  if(!sugs.length&&!aviso){el.hidden=true;$('#fn').setAttribute('aria-expanded','false');return}
  const hor=x=>x.aulas.length?x.aulas.map(a=>DIAS[a.dia]+' '+esc(a.ini)+'–'+esc(a.fim)).join(', '):'Sem turma publicada';
- el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}${fmtCr(crInfo(x))?` <span class="crs">${fmtCr(crInfo(x))}</span>`:''}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):(x.per?'SIGA '+esc(x.per):'SIGA, sem turma publicada')}</small></span></li>`).join('');
+ el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}${fmtCr(crInfo(x))?` <span class="crs">${fmtCr(crInfo(x))}</span>`:''}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}${x.aulas.length||x.tipo==='amigo'?`<small>${hor(x)}</small>`:''}<small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):(x.per?'SIGA '+esc(x.per):'SIGA, sem turma publicada')}</small></span></li>`).join('');
  el.hidden=false;$('#fn').setAttribute('aria-expanded','true');
 }
 // v4.6: matéria sem turma no catálogo. Antes o formulário vinha com o horário padrão de segunda,
@@ -395,7 +416,7 @@ function crForm(){
 }
 $('#f').addEventListener('input',crForm);$('#f').addEventListener('change',crForm);
 new MutationObserver(crForm).observe($('#fa'),{childList:true});
-$('#fn').onfocus=()=>mostrarSugs(false);
+$('#fn').onfocus=()=>{carregarBusca();mostrarSugs(false)};
 // Pequeno atraso no blur para o clique na sugestão chegar antes de a lista sumir.
 $('#fn').onblur=()=>setTimeout(()=>{$('#sug').hidden=true},150);
 // mousedown com preventDefault: o campo não perde o foco antes de escolher.

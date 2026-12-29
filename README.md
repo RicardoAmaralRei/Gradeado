@@ -177,6 +177,7 @@ Da mais nova para a mais antiga.
 - Matéria em prévia na grade, ainda não salva: Enter salva e Esc descarta, de qualquer lugar da Minha grade.
 - Ao escolher uma matéria sem turma no SIGA, aparece um aviso em vermelho, e o horário vem como domingo, das 7h às 9h, para ninguém achar que a matéria tem aula nesse horário. Troque pelo horário real antes de salvar.
 - Janelas de novidades mais largas, mais fáceis de ler no computador.
+- A busca de matérias da Minha grade agora acha qualquer disciplina da UFRJ, e não só as das engenharias. Isso ajuda a montar a livre escolha. As de fora das engenharias não têm horário no site: preencha o horário real.
 
 #### Mudanças
 
@@ -186,6 +187,8 @@ Da mais nova para a mais antiga.
 - Botão de olho no campo de senha do login: troca o campo entre oculto e visível sem tirar o foco, e a senha volta a ficar oculta ao clicar em Entrar ou Criar conta
 - Seletores da aba Fluxograma alinhados com o botão Importar histórico e afastados do aviso acima. Na ficha da aba Matérias, a linha da fonte ficou separada da lista de cursos
 - Todas as versões das notas marcadas como alpha, da v1.0 em diante
+- Busca da Minha grade com as 10.870 disciplinas da UFRJ: além do `catalogo.json` das engenharias, usa `materias/ufrj-busca.json` (código e nome, 125 KB compactado), gerado por `tools/preparar_materias.py` e baixado no primeiro foco do campo. As do catálogo vêm primeiro, e as de fora entram sem horário. Os créditos saem do índice dos fluxogramas
+- Na lista da busca, as matérias sem turma não repetem mais "Sem turma publicada" em duas linhas
 
 ### v4.5 alpha
 

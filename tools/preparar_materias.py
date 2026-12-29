@@ -78,6 +78,23 @@ pasta.mkdir(exist_ok=True)
 compacto = dict(ensure_ascii=False, separators=(",", ":"))
 (pasta / f"{inst}.json").write_text(json.dumps(dados, **compacto), encoding="utf-8")
 
+# ---------------------------------------------------------------------------
+# Índice de busca da Minha grade: materias/<inst>-busca.json (v4.6)
+# A busca do formulário usava só o catalogo.json das engenharias (1.864 disciplinas), e a livre
+# escolha de outros cursos não aparecia. Aqui vão todas, só com código e nome, para o arquivo ficar
+# leve: os créditos o site já tem no índice dos fluxogramas, e as turmas, no catalogo.json.
+# Cada linha: [código, nome mostrado, outro nome para a busca]. O nome mostrado segue a regra da aba
+# Matérias (por extenso só quando oficial ou revisado). O terceiro campo é o nome do SIGA ou o
+# provável, quando diferente, para a busca achar pelos dois; sem ele a linha tem só dois campos.
+# ---------------------------------------------------------------------------
+busca = []
+for d in dados["disciplinas"]:
+    completo = d.get("nome_completo")
+    exib = completo if completo and d.get("nome_origem") in ("oficial", "revisado") else d["nome"]
+    outro = d["nome"] if exib != d["nome"] else (completo or "")
+    busca.append([d["cod"], exib] + ([outro] if outro and outro != exib else []))
+(pasta / f"{inst}-busca.json").write_text(json.dumps(busca, **compacto), encoding="utf-8")
+
 # A pasta é recriada inteira, para não sobrar prefixo que deixou de existir.
 pasta_em = pasta / f"{inst}-ementas"
 shutil.rmtree(pasta_em, ignore_errors=True)
