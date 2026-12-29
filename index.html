@@ -66,7 +66,9 @@
   <p class="ou">ou com e-mail e senha</p>
   <form id="lform">
    <label>E-mail<input type="email" id="lmail" autocomplete="email" maxlength="120"></label>
-   <label>Senha<input type="password" id="lsenha" autocomplete="current-password" maxlength="100" placeholder="Pelo menos 6 caracteres"></label>
+   <!-- v4.5: rótulo separado do campo, porque um botão dentro do <label> seria acionado ao clicar na palavra "Senha". -->
+   <label for="lsenha" class="lsen">Senha</label>
+   <span class="senha"><input type="password" id="lsenha" autocomplete="current-password" maxlength="100" placeholder="Pelo menos 6 caracteres"><button type="button" class="olho" id="lolho" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"></button></span>
    <div class="row"><button type="submit" class="btn pri" id="lentrar">Entrar</button><button type="button" class="btn" id="lcriar">Criar conta</button><button type="button" class="btn ghost" id="lesqueci">Esqueci a senha</button></div>
   </form>
   <p class="dica" id="lmsg" aria-live="polite"></p>
