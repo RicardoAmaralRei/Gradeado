@@ -1195,7 +1195,7 @@ const msgErro=e=>{
 function telaLogin(mostrar){
  $('#v0').hidden=!mostrar;
  document.body.classList.toggle('sem-conta',mostrar);
- if(mostrar){[1,2,3].forEach(i=>$('#v'+i).hidden=true);$('#lemb').hidden=!embutido}
+ if(mostrar){[1,2,3,4].forEach(i=>$('#v'+i).hidden=true);$('#lemb').hidden=!embutido}
 }
 function iniciarConta(app){
  auth=getAuth(app);auth.languageCode='pt';
@@ -1380,7 +1380,7 @@ function renderHub(){
 // Hub aparece no lugar das abas. O período e as abas somem, porque não valem para a lista de grupos.
 function telaHub(mostrar){
  $('#vh').hidden=!mostrar;document.body.classList.toggle('em-hub',mostrar);
- if(mostrar){[1,2,3].forEach(i=>$('#v'+i).hidden=true);$('#gbar').hidden=true;$('#hmsg').textContent='';st('');renderHub()}
+ if(mostrar){[1,2,3,4].forEach(i=>$('#v'+i).hidden=true);$('#gbar').hidden=true;$('#hmsg').textContent='';st('');renderHub()}
 }
 $('#hcards').onclick=e=>{const c=e.target.closest('.hcard');if(c)abrirGrupo(c.dataset.g||null)};
 function abrirGrupo(g){

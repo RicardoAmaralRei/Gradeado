@@ -191,6 +191,7 @@ Da mais nova para a mais antiga.
 - Nomes por extenso (`nome_completo`): 193 oficiais, vindos de documentos da UFRJ, viram o nome principal. Os 2.729 deduzidos aparecem só na ficha, como "nome provável". A busca usa o nome do SIGA e o completo
 - Barra de obrigatórias com a contagem de matérias ao lado dos créditos
 - No celular, as abas rolam de lado em vez de cortar a última
+- Corrigido: a aba Matérias continuava aberta embaixo da lista de grupos ao voltar para Meus grupos
 - Seleção de curso da Minha grade em três níveis (instituição, unidade, curso), com o nome do curso ainda como valor salvo
 - Lista de cursos da Minha grade unificada com a do SIGA: 149 cursos de 42 unidades, sem ênfases, habilitações e núcleos comuns, gerada em `materias/ufrj-cursos.js` por `tools/preparar_materias.py`
 - Painel de sugestões: cruza o fluxograma (disciplinas liberadas), o catálogo de turmas e a grade, descarta choques e o que passa do limite de créditos, e ordena por período e pelo que cada disciplina libera
