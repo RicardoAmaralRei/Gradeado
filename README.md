@@ -181,6 +181,7 @@ Da mais nova para a mais antiga.
 - Novo painel de sugestões na Minha grade: mostra as disciplinas que você já pode cursar, que têm turma no período e que cabem na sua grade. Passe o mouse num horário para ver na grade e clique para adicionar.
 - Clique numa aula da grade e aperte Delete ou Backspace para apagar aquele horário. Se for o único horário da matéria, ela sai da grade.
 - No login, o olho no campo de senha mostra o que você digitou.
+- Ao escolher uma matéria sem turma no SIGA, aparece um aviso em vermelho, e o horário vem como domingo, das 7h às 9h, para ninguém achar que a matéria tem aula nesse horário. Troque pelo horário real antes de salvar.
 - O fluxograma agora tem todos os cursos de graduação da UFRJ, e não só as engenharias. O curso é escolhido por instituição, unidade e curso, como na aba Matérias, e o site já abre o currículo do curso que você escolheu na Minha grade.
 - Disciplinas feitas com código antigo ou equivalente agora contam no fluxograma, pelos quadros de equivalência de cada currículo.
 - Na ficha da aba Matérias, o botão "Marcar como feita no fluxograma" conta a disciplina no seu progresso, por exemplo como livre escolha. No fluxograma, o botão "Procurar disciplinas" leva à aba Matérias.
@@ -211,6 +212,7 @@ Da mais nova para a mais antiga.
 - Referência de créditos por grupo de escolha restrita, somada das linhas de atividades optativas da grade do SIGA. Só informa e não bloqueia nada, porque o SIGA exige apenas o total
 - Nomes de grupo sem os dois-pontos que o SIGA usa em 17 currículos ("Grupo : HUMANAS" virou "Grupo HUMANAS")
 - Janelas "O que há de novo" e Novidades mais largas (720 px no computador)
+- Matéria sem turma no catálogo: marcador de domingo, das 7h às 9h, no lugar do horário padrão de segunda, das 8h às 10h, e aviso em vermelho no formulário até a pessoa mudar algum horário
 - Botão de olho no campo de senha do login: troca o campo entre oculto e visível sem tirar o foco, e a senha volta a ficar oculta ao clicar em Entrar ou Criar conta
 - Seletores da aba Fluxograma alinhados com o botão Importar histórico e afastados do aviso acima. Na ficha da aba Matérias, a linha da fonte ficou separada da lista de cursos
 

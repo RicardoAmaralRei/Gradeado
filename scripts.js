@@ -275,6 +275,7 @@ function abrirForm(m){
  corSel=m?cor(m.cor):CORES[mine.materias.length%CORES.length];
  renderCores();$('#fa').innerHTML='';
  (m?m.aulas:[undefined]).forEach(a=>linhaHorario(a));
+ avisoSemHorario(false);
 }
 
 // ---------- Catálogo do SIGA ----------
@@ -358,6 +359,13 @@ function mostrarSugs(digitou){
  el.innerHTML=aviso+sugs.map((x,i)=>`<li role="option" data-i="${i}" aria-selected="false"><i style="background:${x.tipo==='amigo'?cor(x.cor):'transparent;border:1px solid var(--mut)'}"></i><span><b>${x.cod?esc(x.cod)+' · ':''}${esc(x.nome)}${fmtCr(crInfo(x))?` <span class="crs">${fmtCr(crInfo(x))}</span>`:''}</b>${x.turma?`<small>${esc(x.turma)}</small>`:''}${x.prof?`<small><em>Prof. ${esc(x.prof)}</em></small>`:''}<small>${hor(x)}</small><small>${x.tipo==='amigo'?x.quem.map(esc).join(', '):(x.per?'SIGA '+esc(x.per):'SIGA, sem turma publicada')}</small></span></li>`).join('');
  el.hidden=false;$('#fn').setAttribute('aria-expanded','true');
 }
+// v4.5: matéria sem turma no catálogo. Antes o formulário vinha com o horário padrão de segunda,
+// das 8h às 10h, e quem não prestasse atenção salvava a matéria como se tivesse aula nesse horário.
+// Agora o marcador é domingo, das 7h às 9h, um horário que quase nenhuma aula tem e que salta aos
+// olhos na grade, e o aviso em vermelho fica no formulário até a pessoa mexer em algum horário.
+const SEM_HORARIO={dia:0,ini:'07:00',fim:'09:00'};
+function avisoSemHorario(on){$('#fsemh').hidden=!on}
+$('#fa').addEventListener('change',()=>avisoSemHorario(false));
 function escolherSug(i){
  const x=sugs[i];if(!x)return;
  // Escolher uma sugestão durante a edição quer dizer procurar outra matéria, não trocar a que
@@ -366,12 +374,13 @@ function escolherSug(i){
  if(editando)abrirForm();
  $('#fn').value=x.nome;$('#fp').value=x.prof;codSel=x.cod;
  if(x.tipo==='amigo'){corSel=cor(x.cor);renderCores()}
- $('#fa').innerHTML='';(x.aulas.length?x.aulas:[undefined]).forEach(a=>linhaHorario(a));
+ $('#fa').innerHTML='';(x.aulas.length?x.aulas:[SEM_HORARIO]).forEach(a=>linhaHorario(a));
  crForm();$('#sug').hidden=true;$('#fn').setAttribute('aria-expanded','false');
+ avisoSemHorario(!x.aulas.length);
  // Horários do catálogo são do período em que o scraping foi feito, não necessariamente do escolhido.
  st(x.tipo==='amigo'?'Preenchido igual à matéria de '+x.quem.join(', ')+'. Confira e clique em Salvar matéria.'
   :x.aulas.length?'Preenchido com os horários do SIGA '+x.per+(x.per!==periodo?' (você está no período '+periodo+', os horários podem ter mudado)':'')+'. Confira e clique em Salvar matéria.'
-  :'Esta matéria não tem turma publicada no catálogo. Preencha os horários.',x.tipo==='siga'&&!!x.aulas.length&&x.per!==periodo);
+  :'Esta matéria não tem turma publicada no catálogo. Troque o horário de domingo pelo horário real.',(x.tipo==='siga'&&!!x.aulas.length&&x.per!==periodo)||!x.aulas.length);
  if(saiuDe)st('Saiu da edição de '+saiuDe+' (ela continua na grade). '+$('#st').textContent);
 }
 // Digitar à mão desfaz o vínculo com o código escolhido antes.

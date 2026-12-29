@@ -412,6 +412,8 @@ body.em-hub .topo{display:none}
 .sgts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .sgt{min-height:36px;padding:6px 10px;font-size:13px}
 .dica.aviso{color:#e8b04a}
+/* v4.5: matéria sem turma no SIGA. Vermelho, porque o horário do formulário é só um marcador. */
+.semh{color:#ff8a80;background:rgba(229,100,90,.12);border:1px solid #e5645a;border-radius:8px;padding:8px 10px;font-size:14px;margin:6px 0 8px}
 .sgl .crm{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 #sgmais{margin-bottom:8px}
 /* ---------- v4.5: siglário ---------- */
