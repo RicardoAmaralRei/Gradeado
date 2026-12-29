@@ -185,6 +185,7 @@ Da mais nova para a mais antiga.
 - Estágio e atividades pessoais saem juntos da lista de matérias, da contagem de créditos, das sugestões, da comparação e das cópias enviadas aos grupos (`ehPriv`). "Remover todas as matérias" mantém os dois
 - Coluna da esquerda reorganizada: créditos, sugestões, estágio e atividades pessoais, cada um no seu bloco
 - Botão Recolher nos blocos de sugestões, estágio e atividades pessoais, com o estado guardado no navegador (`gradeado-recolhidos`). Pedir sugestões com o bloco recolhido abre o bloco
+- Resultado das sugestões com 14 px de espaço abaixo do cabeçalho: o aviso de período ficava colado no botão Sugerir matérias
 - Busca dentro das listas (`listas.js`): todo `<select>` com 8 opções ou mais abre uma caixa com filtro por palavras, sem acento e em qualquer ordem, que também procura no nome do grupo. O `<select>` continua sendo a fonte da verdade e recebe o evento `change`, então o resto do código não mudou. Ficam de fora os seletores de dia e hora das linhas de horário. Teclado: Enter, Espaço ou uma letra abrem, setas navegam e Esc fecha. No celular, a caixa acompanha a tela quando o teclado abre
 - Ao salvar ou remover uma atividade, a mensagem da ação aparece quando a gravação termina, em vez do "Salvo. Seus amigos já veem a atualização." padrão (`proxAviso` em `salvar`)
 
