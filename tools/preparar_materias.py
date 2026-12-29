@@ -53,6 +53,15 @@ for u in dados["unidades"]:
 dados["unidades"].sort(key=lambda u: u["nome"].casefold())
 
 # ---------------------------------------------------------------------------
+# Nomes de disciplina: o SIGA guarda alguns com a primeira letra minúscula quando o título começa
+# com artigo ou abreviação ("a Fábula de Esopo", "at Av Proj Urbano e Infra"). Só a primeira letra
+# vira maiúscula. Abreviações não são expandidas, porque não há fonte para o nome completo.
+# ---------------------------------------------------------------------------
+for d in dados["disciplinas"]:
+    if d["nome"][:1].islower():
+        d["nome"] = d["nome"][0].upper() + d["nome"][1:]
+
+# ---------------------------------------------------------------------------
 # Ementas: saem do arquivo principal e vão para um arquivo por prefixo do código
 # ---------------------------------------------------------------------------
 grupos = {}
